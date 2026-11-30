@@ -111,8 +111,27 @@ public class KhachHangController {
 
     // Xử lý lưu Sửa
     @PostMapping("/sua")
-    public String sua(@ModelAttribute("khachHang") KhachHang khachHang) {
-        khachHangService.save(khachHang);
+    public String sua(
+            @Valid @ModelAttribute("khachHang") KhachHang khachHang,
+            BindingResult bindingResult,
+            Model model,
+            RedirectAttributes redirectAttributes
+    ) {
+        if (khachHang.getMaKhachHang() == null) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Không tìm thấy khách hàng.");
+            return "redirect:/khach-hang";
+        }
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("loaiKhachHangs", Arrays.asList(LoaiKhachHang.values()));
+            model.addAttribute("fromSale", false);
+            return "khachhang/form";
+        }
+        try {
+            khachHangService.updateCustomer(khachHang.getMaKhachHang(), khachHang);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã cập nhật khách hàng.");
+        } catch (IllegalStateException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+        }
         return "redirect:/khach-hang";
     }
 

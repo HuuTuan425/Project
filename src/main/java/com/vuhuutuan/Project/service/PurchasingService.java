@@ -190,8 +190,14 @@ public class PurchasingService {
             String paymentTerms,
             List<PurchaseOrderLineForm> requestedLines
     ) {
+        if (supplierId == null) {
+            throw new IllegalArgumentException("Vui lòng chọn nhà cung cấp.");
+        }
         Supplier supplier = supplierRepository.findById(supplierId)
                 .orElseThrow(() -> new IllegalArgumentException("Nhà cung cấp không tồn tại."));
+        if (supplier.isDeleted()) {
+            throw new IllegalArgumentException("Nhà cung cấp đã bị xóa, không thể lập phiếu nhập.");
+        }
         AppUser creator = appUserRepository.findById(creatorId)
                 .orElseThrow(() -> new IllegalArgumentException("Tài khoản tạo phiếu không tồn tại."));
         if (expectedDeliveryDate != null && expectedDeliveryDate.isBefore(LocalDate.now())) {

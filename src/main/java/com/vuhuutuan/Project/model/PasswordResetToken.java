@@ -12,7 +12,7 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "password_reset_token")
+@Table(name = "password_reset")
 public class PasswordResetToken {
     @Id
     @Column(name = "account_id")

@@ -5,7 +5,7 @@ public enum AccountRole {
     CASHIER("Nhân viên bán hàng"),
     WAREHOUSE("Thủ kho"),
     PURCHASING("Nhân viên mua hàng"),
-    MANAGER("Quản lý cửa hàng"),
+    MANAGER("Quản lý siêu thị"),
     KHAC("Tài khoản khác (không còn phân quyền)");
 
     private final String displayName;

@@ -26,7 +26,16 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
             HttpServletResponse response,
             Object handler
     ) throws Exception {
-        String path = request.getServletPath();
+        // getServletPath() is empty under MockMvc and for some servlet mappings, so derive
+        // the application path from the request URI instead.
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        int pathParameters = path.indexOf(';');
+        if (pathParameters >= 0) {
+            path = path.substring(0, pathParameters);
+        }
+        if (path.isEmpty()) {
+            path = "/";
+        }
         if (isPublicPath(path)) {
             return true;
         }
@@ -44,10 +53,18 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
         if (account == null || account.isDeleted() || !account.isEnabled()
                 || account.getRole() != sessionUser.role()
                 || !account.getPasswordHash().equals(sessionUser.passwordHash())) {
-            if (session != null) {
-                session.invalidate();
+            String reason;
+            if (account == null || account.isDeleted()) {
+                reason = "deleted";
+            } else if (!account.isEnabled()) {
+                reason = "locked";
+            } else if (account.getRole() != sessionUser.role()) {
+                reason = "roleChanged";
+            } else {
+                reason = "passwordChanged";
             }
-            response.sendRedirect(request.getContextPath() + "/dang-nhap?locked");
+            session.invalidate();
+            response.sendRedirect(request.getContextPath() + "/dang-nhap?" + reason);
             return false;
         }
 
@@ -117,7 +134,10 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
         if (path.startsWith("/nhap-hang/nha-cung-cap/")) {
             return "POST".equals(method) && role == AccountRole.PURCHASING;
         }
-        if (path.equals("/nhap-hang") || path.equals("/nhap-hang/tao")) {
+        if (path.equals("/nhap-hang/tao")) {
+            return role == AccountRole.PURCHASING;
+        }
+        if (path.equals("/nhap-hang")) {
             return "GET".equals(method)
                     ? role == AccountRole.PURCHASING || role == AccountRole.WAREHOUSE
                     || role == AccountRole.MANAGER

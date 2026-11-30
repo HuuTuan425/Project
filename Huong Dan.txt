@@ -2,6 +2,16 @@
 
 ## Đăng nhập và vai trò tài khoản
 
+Mật khẩu MySQL không nằm trong mã nguồn. Tạo file `application-local.properties`
+ở thư mục gốc dự án (file này đã nằm trong .gitignore, không bị commit):
+
+```properties
+spring.datasource.password=mat-khau-mysql-cua-ban
+```
+
+Hoặc đặt biến môi trường `DB_PASSWORD`. Có thể đổi thêm `DB_USERNAME` (mặc
+định `root`) và `DB_URL` (mặc định `jdbc:mysql://localhost:3306/quan_ly_sieu_thi`).
+
 Ứng dụng tự động tạo bảng `tai_khoan` khi khởi động. Trước lần chạy đầu tiên,
 hãy đặt biến môi trường `BOOTSTRAP_ADMIN_USERNAME`,
 `BOOTSTRAP_ADMIN_PASSWORD` và `BOOTSTRAP_ADMIN_EMAIL` để tạo tài khoản quản trị
@@ -14,6 +24,7 @@ Trong Windows PowerShell, hãy đặt các biến trong terminal sẽ dùng đ�
 ứng dụng:
 
 ```powershell
+$env:DB_PASSWORD = "mat-khau-mysql-cua-ban"
 $env:BOOTSTRAP_ADMIN_USERNAME = "admin"
 $env:BOOTSTRAP_ADMIN_PASSWORD = "choose-a-unique-password"
 $env:BOOTSTRAP_ADMIN_EMAIL = "admin@example.com"

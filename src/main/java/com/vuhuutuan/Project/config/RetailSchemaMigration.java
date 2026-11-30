@@ -53,14 +53,19 @@ public class RetailSchemaMigration implements ApplicationRunner {
                     "ALTER TABLE tai_khoan ADD COLUMN dang_nhap_lan_cuoi DATETIME NULL");
             ensureColumn(statement, metadata, catalog, "tai_khoan", "da_xoa_luc",
                     "ALTER TABLE tai_khoan ADD COLUMN da_xoa_luc DATETIME NULL");
+            // Bảng mã đặt lại mật khẩu trước đây tên là password_reset_token; đổi tên, giữ nguyên dữ liệu.
+            if (tableExists(metadata, catalog, "password_reset_token")
+                    && !tableExists(metadata, catalog, "password_reset")) {
+                statement.executeUpdate("RENAME TABLE password_reset_token TO password_reset");
+            }
             statement.executeUpdate("""
-                    CREATE TABLE IF NOT EXISTS password_reset_token (
+                    CREATE TABLE IF NOT EXISTS password_reset (
                         account_id BIGINT NOT NULL,
                         token_hash CHAR(64) NOT NULL,
                         expires_at DATETIME(6) NOT NULL,
                         PRIMARY KEY (account_id),
-                        UNIQUE KEY uk_password_reset_token_hash (token_hash),
-                        CONSTRAINT fk_password_reset_token_account
+                        UNIQUE KEY uk_password_reset_hash (token_hash),
+                        CONSTRAINT fk_password_reset_account
                             FOREIGN KEY (account_id) REFERENCES tai_khoan(id) ON DELETE CASCADE
                     )
                     """);
@@ -120,6 +125,22 @@ public class RetailSchemaMigration implements ApplicationRunner {
                     "CREATE INDEX idx_lo_hang_fefo ON lo_hang (ma_mat_hang, han_su_dung, ma_lo_hang)");
             ensureIndex(statement, metadata, catalog, "hoa_don", "idx_hoa_don_ngay",
                     "CREATE INDEX idx_hoa_don_ngay ON hoa_don (thoi_gian_thanh_toan)");
+            // Nhân viên bán hàng của hóa đơn và lô đã xuất của chi tiết hóa đơn: khai báo khóa ngoại thật.
+            // Cột vẫn cho phép NULL để giữ hóa đơn cũ; giá trị trỏ tới bản ghi không tồn tại được đưa về NULL trước.
+            statement.executeUpdate(
+                    "UPDATE hoa_don h LEFT JOIN tai_khoan t ON t.id = h.ma_thu_ngan "
+                            + "SET h.ma_thu_ngan = NULL WHERE h.ma_thu_ngan IS NOT NULL AND t.id IS NULL"
+            );
+            ensureForeignKey(statement, metadata, catalog, "hoa_don", "fk_hoa_don_thu_ngan",
+                    "ALTER TABLE hoa_don ADD CONSTRAINT fk_hoa_don_thu_ngan "
+                            + "FOREIGN KEY (ma_thu_ngan) REFERENCES tai_khoan(id)");
+            statement.executeUpdate(
+                    "UPDATE chi_tiet_hoa_don c LEFT JOIN lo_hang l ON l.ma_lo_hang = c.ma_lo_hang "
+                            + "SET c.ma_lo_hang = NULL WHERE c.ma_lo_hang IS NOT NULL AND l.ma_lo_hang IS NULL"
+            );
+            ensureForeignKey(statement, metadata, catalog, "chi_tiet_hoa_don", "fk_cthd_lo_hang",
+                    "ALTER TABLE chi_tiet_hoa_don ADD CONSTRAINT fk_cthd_lo_hang "
+                            + "FOREIGN KEY (ma_lo_hang) REFERENCES lo_hang(ma_lo_hang)");
 
             statement.executeUpdate(
                     "UPDATE hoa_don SET diem_thuong_dung = 0 WHERE diem_thuong_dung IS NULL"
@@ -236,16 +257,27 @@ public class RetailSchemaMigration implements ApplicationRunner {
     private void ensureResetTokenExpiryPrecision(
             Statement statement, DatabaseMetaData metadata, String catalog
     ) throws SQLException {
-        try (ResultSet columns = metadata.getColumns(catalog, null, "password_reset_token", "expires_at")) {
+        try (ResultSet columns = metadata.getColumns(catalog, null, "password_reset", "expires_at")) {
             if (!columns.next()) {
                 throw new IllegalStateException("Password reset expiry column does not exist.");
             }
             if (columns.getInt("DECIMAL_DIGITS") < 6) {
                 statement.executeUpdate(
-                        "ALTER TABLE password_reset_token MODIFY COLUMN expires_at DATETIME(6) NOT NULL"
+                        "ALTER TABLE password_reset MODIFY COLUMN expires_at DATETIME(6) NOT NULL"
                 );
             }
         }
+    }
+
+    private boolean tableExists(DatabaseMetaData metadata, String catalog, String table) throws SQLException {
+        try (ResultSet tables = metadata.getTables(catalog, null, "%", new String[]{"TABLE"})) {
+            while (tables.next()) {
+                if (table.equalsIgnoreCase(tables.getString("TABLE_NAME"))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void ensureColumn(

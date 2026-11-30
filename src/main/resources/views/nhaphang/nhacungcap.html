@@ -189,6 +189,7 @@
                 </div>
             </dialog>
             <form id="supplier-delete-form" method="post" hidden>
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
             </form>
             <script>
                 const supplierDeleteDialog = document.getElementById('supplier-delete-confirmation');

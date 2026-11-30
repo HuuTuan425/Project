@@ -37,6 +37,28 @@ public class KhachHangService {
         khachHangRepository.save(khachHang);
     }
 
+    /**
+     * Cập nhật thông tin cá nhân của khách hàng. Điểm thưởng không lấy từ biểu mẫu mà giữ
+     * nguyên giá trị trong CSDL, vì điểm chỉ thay đổi qua lập và hủy hóa đơn. Dòng khách hàng
+     * được khóa như khi lập hóa đơn, để thao tác sửa không ghi đè điểm vừa được cộng hoặc trừ.
+     */
+    @Transactional
+    public void updateCustomer(Long id, KhachHang changes) {
+        KhachHang customer = khachHangRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalStateException("Không tìm thấy khách hàng."));
+        if (customer.isDeleted()) {
+            throw new IllegalStateException("Khách hàng đã được xóa.");
+        }
+        customer.setHoTen(changes.getHoTen().trim());
+        customer.setSoCMND(changes.getSoCMND() == null ? "" : changes.getSoCMND().trim());
+        customer.setNgaySinh(changes.getNgaySinh());
+        customer.setDiaChi(changes.getDiaChi());
+        customer.setEmail(changes.getEmail());
+        customer.setSoDienThoai(changes.getSoDienThoai());
+        customer.setLoaiKhachHang(changes.getLoaiKhachHang());
+        khachHangRepository.save(customer);
+    }
+
     @Transactional
     public void deleteById(Long id) {
         KhachHang khachHang = khachHangRepository.findById(id)

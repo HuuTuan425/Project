@@ -202,6 +202,7 @@
                 </div>
             </dialog>
             <form id="account-delete-form" method="post" hidden>
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
             </form>
             <script>
                 const accountDeleteDialog = document.getElementById('account-delete-confirmation');

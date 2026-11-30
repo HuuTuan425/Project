@@ -871,25 +871,8 @@ body.auth-page {
 .login-options {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     margin: -4px 0 8px;
-}
-
-.remember-login {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: #64748b;
-    font-size: 0.86rem;
-    cursor: pointer;
-}
-
-.remember-login input {
-    width: 16px;
-    height: 16px;
-    margin: 0;
-    accent-color: #2563eb;
-    cursor: pointer;
 }
 
 .login-options > a {

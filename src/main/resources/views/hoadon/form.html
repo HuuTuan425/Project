@@ -17,7 +17,7 @@
                 <strong>Chưa có mặt hàng còn tồn để bán.</strong>
                 <p th:if="${isAdmin}">Hãy kiểm tra mặt hàng, tạo phiếu nhập và xác nhận đã nhận hàng trước khi lập hóa đơn.</p>
                 <p th:if="${isCashier}">Vui lòng báo quản lý nhập hàng và xác nhận phiếu nhập. Sau đó tải lại trang bán hàng.</p>
-                <div th:if="${isAdmin}">
+                <div th:if="${isAdmin}" class="message-actions">
                     <a th:href="@{/mat-hang}" class="btn btn-primary">Kiểm tra mặt hàng</a>
                     <a th:href="@{/nhap-hang/nha-cung-cap}" class="btn btn-primary">Quản lý nhà cung cấp</a>
                     <a th:href="@{/nhap-hang/tao}" class="btn btn-success">Tạo phiếu nhập kho</a>

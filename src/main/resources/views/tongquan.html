@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Tổng quan')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section class="dashboard">
+            <div class="page-heading">
+                <div>
+                    <h1>Tổng quan</h1>
+                    <p class="dashboard-subtitle"
+                       th:text="${'Tình hình kinh doanh của siêu thị, cập nhật đến ngày ' + #temporals.format(today, 'dd/MM/yyyy')}"></p>
+                </div>
+                <div class="dashboard-actions">
+                    <a th:if="${isAdmin}" th:href="@{/hoa-don/lap}" class="btn btn-success">Bán hàng</a>
+                    <a th:href="@{/hoa-don/bao-cao}" class="btn btn-primary">Xem báo cáo</a>
+                </div>
+            </div>
+
+            <div class="report-stat-grid dashboard-stats">
+                <article class="report-stat-card is-revenue">
+                    <span class="report-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M15 9.5c-.5-1-1.5-1.5-3-1.5-1.7 0-3 1-3 2.3 0 3.4 6 1.4 6 4.4 0 1.3-1.3 2.3-3 2.3-1.5 0-2.5-.5-3-1.5"/></svg>
+                    </span>
+                    <div>
+                        <p>Doanh thu hôm nay</p>
+                        <strong th:text="${#numbers.formatDecimal(revenueToday, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                    </div>
+                </article>
+                <article class="report-stat-card is-invoices">
+                    <span class="report-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3Z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+                    </span>
+                    <div>
+                        <p>Hóa đơn hôm nay</p>
+                        <strong th:text="${invoicesToday}"></strong>
+                    </div>
+                </article>
+                <article class="report-stat-card is-profit">
+                    <span class="report-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>
+                    </span>
+                    <div>
+                        <p>Doanh thu tháng này</p>
+                        <strong th:text="${#numbers.formatDecimal(revenueThisMonth, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                    </div>
+                </article>
+                <article class="report-stat-card is-pending">
+                    <span class="report-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+                    </span>
+                    <div>
+                        <p>Phiếu nhập chờ nhận</p>
+                        <strong th:text="${pendingPurchaseOrders}"></strong>
+                    </div>
+                </article>
+            </div>
+
+            <div class="dashboard-grid">
+                <article class="dashboard-panel dashboard-chart-panel">
+                    <header class="dashboard-panel-heading">
+                        <h2>Doanh thu 7 ngày gần nhất</h2>
+                    </header>
+                    <div th:if="${chartHasData}" class="revenue-chart" role="img"
+                         aria-label="Biểu đồ cột doanh thu 7 ngày gần nhất">
+                        <div th:each="day : ${revenueChart}" class="revenue-chart-column"
+                             th:title="${day.label + ': ' + #numbers.formatDecimal(day.amount, 0, 'POINT', 0, 'COMMA') + ' đ'}">
+                            <span class="revenue-chart-value"
+                                  th:text="${day.amount > 0 ? #numbers.formatDecimal(day.amount / 1000, 0, 'POINT', 0, 'COMMA') + 'k' : ''}"></span>
+                            <div class="revenue-chart-track">
+                                <div class="revenue-chart-bar" th:style="${'height:' + day.percent + '%'}"></div>
+                            </div>
+                            <span class="revenue-chart-label" th:text="${day.label}"></span>
+                        </div>
+                    </div>
+                    <p th:unless="${chartHasData}" class="dashboard-empty">Chưa có hóa đơn nào trong 7 ngày gần nhất.</p>
+                </article>
+
+                <article class="dashboard-panel">
+                    <header class="dashboard-panel-heading">
+                        <h2>Hóa đơn gần đây</h2>
+                        <a th:href="@{/hoa-don}">Xem tất cả</a>
+                    </header>
+                    <ul th:if="${!#lists.isEmpty(recentInvoices)}" class="dashboard-list">
+                        <li th:each="invoice : ${recentInvoices}">
+                            <a th:href="@{/hoa-don/{id}(id=${invoice.maHoaDon})}" class="dashboard-list-main">
+                                <strong th:text="${'HĐ #' + invoice.maHoaDon}"></strong>
+                                <span th:text="${(invoice.khachHang != null ? invoice.khachHang.hoTen : 'Khách lẻ') + ' · ' + #temporals.format(invoice.thoiGianThanhToan, 'HH:mm dd/MM')}"></span>
+                            </a>
+                            <span th:if="${invoice.cancelled}" class="dashboard-badge is-muted">Đã hủy</span>
+                            <strong th:unless="${invoice.cancelled}" class="dashboard-amount"
+                                    th:text="${#numbers.formatDecimal(invoice.tongTien, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                        </li>
+                    </ul>
+                    <p th:if="${#lists.isEmpty(recentInvoices)}" class="dashboard-empty">Chưa có hóa đơn nào.</p>
+                </article>
+
+                <article class="dashboard-panel">
+                    <header class="dashboard-panel-heading">
+                        <h2>
+                            Lô sắp hết hạn
+                            <span class="dashboard-count" th:if="${expiringCount > 0}" th:text="${expiringCount}"></span>
+                        </h2>
+                        <span class="dashboard-hint" th:text="${'Trong ' + expiryWarningDays + ' ngày tới'}"></span>
+                    </header>
+                    <ul th:if="${!#lists.isEmpty(expiringBatches)}" class="dashboard-list">
+                        <li th:each="batch : ${expiringBatches}"
+                            th:with="daysLeft=${T(java.time.temporal.ChronoUnit).DAYS.between(today, batch.expiryDate)}">
+                            <div class="dashboard-list-main">
+                                <strong th:text="${batch.product.tenMatHang}"></strong>
+                                <span th:text="${'Lô #' + batch.id + ' · còn ' + batch.remainingQuantity + ' · HSD ' + #temporals.format(batch.expiryDate, 'dd/MM/yyyy')}"></span>
+                            </div>
+                            <span th:class="${daysLeft <= 2 ? 'dashboard-badge is-danger' : 'dashboard-badge is-warning'}"
+                                  th:text="${daysLeft == 0 ? 'Hết hạn hôm nay' : 'Còn ' + daysLeft + ' ngày'}"></span>
+                        </li>
+                    </ul>
+                    <p th:if="${#lists.isEmpty(expiringBatches)}" class="dashboard-empty is-ok">Không có lô nào sắp hết hạn.</p>
+                </article>
+
+                <article class="dashboard-panel">
+                    <header class="dashboard-panel-heading">
+                        <h2>
+                            Mặt hàng sắp hết
+                            <span class="dashboard-count" th:if="${lowStockCount > 0}" th:text="${lowStockCount}"></span>
+                        </h2>
+                        <a th:if="${isAdmin}" th:href="@{/mat-hang}">Quản lý mặt hàng</a>
+                        <span th:unless="${isAdmin}" class="dashboard-hint"
+                              th:text="${'Tồn kho từ ' + lowStockThreshold + ' trở xuống'}"></span>
+                    </header>
+                    <ul th:if="${!#lists.isEmpty(lowStockProducts)}" class="dashboard-list">
+                        <li th:each="product : ${lowStockProducts}">
+                            <div class="dashboard-list-main">
+                                <strong th:text="${product.tenMatHang}"></strong>
+                                <span th:text="${'Mã ' + product.maMatHang}"></span>
+                            </div>
+                            <span th:class="${product.quantityInStock == 0 ? 'dashboard-badge is-danger' : 'dashboard-badge is-warning'}"
+                                  th:text="${product.quantityInStock == 0 ? 'Hết hàng' : 'Còn ' + product.quantityInStock}"></span>
+                        </li>
+                    </ul>
+                    <p th:if="${#lists.isEmpty(lowStockProducts)}" class="dashboard-empty is-ok">Tồn kho các mặt hàng đều đủ.</p>
+                </article>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

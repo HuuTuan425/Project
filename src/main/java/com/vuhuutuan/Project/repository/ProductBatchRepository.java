@@ -69,4 +69,10 @@ public interface ProductBatchRepository extends JpaRepository<ProductBatch, Long
             @Param("productId") Long productId,
             @Param("today") LocalDate today
     );
+
+    // Trang tổng quan: lô còn hàng sắp hết hạn
+    List<ProductBatch> findTop6ByRemainingQuantityGreaterThanAndExpiryDateBetweenOrderByExpiryDateAscIdAsc(
+            Integer quantity, LocalDate from, LocalDate to);
+
+    long countByRemainingQuantityGreaterThanAndExpiryDateBetween(Integer quantity, LocalDate from, LocalDate to);
 }

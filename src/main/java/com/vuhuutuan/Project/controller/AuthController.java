@@ -85,8 +85,8 @@ public class AuthController {
         if (user.isWarehouse() || user.isPurchasing()) {
             return "/nhap-hang";
         }
-        if (user.isManager()) {
-            return "/hoa-don/bao-cao";
+        if (user.isAdmin() || user.isManager()) {
+            return "/tong-quan";
         }
         return "/hoa-don/lap";
     }

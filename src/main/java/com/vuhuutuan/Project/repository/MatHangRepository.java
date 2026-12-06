@@ -35,4 +35,10 @@ public interface MatHangRepository extends JpaRepository<MatHang, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select m from MatHang m where m.maMatHang = :id")
     java.util.Optional<MatHang> findByIdForUpdate(@Param("id") Long id);
+
+    // Trang tổng quan: mặt hàng sắp hết tồn
+    List<MatHang> findTop6ByDeletedAtIsNullAndQuantityInStockLessThanEqualOrderByQuantityInStockAscTenMatHangAsc(
+            Integer threshold);
+
+    long countByDeletedAtIsNullAndQuantityInStockLessThanEqual(Integer threshold);
 }

@@ -3111,6 +3111,286 @@ body.auth-page {
     margin-top: 12px;
 }
 
+/* Icon menu dạng nét (SVG) */
+svg.menu-icon {
+    width: 19px;
+    height: 19px;
+    flex: 0 0 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.9;
+}
+
+.menu a.active svg.menu-icon {
+    opacity: 1;
+}
+
+/* Trang tổng quan */
+.dashboard-subtitle {
+    margin: 6px 0 0;
+    color: var(--color-muted);
+}
+
+.dashboard-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.dashboard-stats {
+    margin: 18px 0;
+}
+
+.report-stat-card.is-pending {
+    border-color: #fde68a;
+    background: #fffdf5;
+}
+
+.report-stat-card.is-pending .report-stat-icon {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.dashboard-panel {
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    background: #fff;
+}
+
+.dashboard-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.dashboard-panel-heading h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.dashboard-panel-heading a {
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.dashboard-hint {
+    color: var(--color-muted);
+    font-size: 0.84rem;
+    white-space: nowrap;
+}
+
+.dashboard-count {
+    display: inline-grid;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    place-items: center;
+    border-radius: 999px;
+    background: #fee2e2;
+    color: #b91c1c;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.dashboard-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dashboard-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid #eef2f7;
+}
+
+.dashboard-list li:first-child {
+    border-top: 0;
+}
+
+.dashboard-list-main {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    color: inherit;
+    text-decoration: none;
+}
+
+.dashboard-list-main strong {
+    overflow: hidden;
+    font-size: 0.95rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dashboard-list-main span {
+    color: var(--color-muted);
+    font-size: 0.84rem;
+}
+
+a.dashboard-list-main:hover strong {
+    color: var(--color-primary);
+}
+
+.dashboard-amount {
+    color: #172033;
+    font-size: 0.95rem;
+    white-space: nowrap;
+}
+
+.dashboard-badge {
+    flex: 0 0 auto;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.dashboard-badge.is-warning {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.dashboard-badge.is-danger {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.dashboard-badge.is-muted {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.dashboard-empty {
+    margin: 0;
+    padding: 18px 0;
+    color: var(--color-muted);
+    text-align: center;
+}
+
+.dashboard-empty.is-ok {
+    color: #15803d;
+}
+
+.revenue-chart {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 10px;
+    height: 220px;
+    align-items: end;
+}
+
+.revenue-chart-column {
+    display: flex;
+    height: 100%;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.revenue-chart-value {
+    min-height: 1.2em;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.revenue-chart-track {
+    display: flex;
+    width: 100%;
+    max-width: 44px;
+    flex: 1;
+    align-items: flex-end;
+    border-radius: 8px;
+    background: #f1f5f9;
+}
+
+.revenue-chart-bar {
+    width: 100%;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #3b82f6, #2563eb);
+}
+
+.revenue-chart-column:last-child .revenue-chart-bar {
+    background: linear-gradient(180deg, #22c55e, #16a34a);
+}
+
+.revenue-chart-label {
+    color: var(--color-muted);
+    font-size: 0.78rem;
+    white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 650px) {
+    .dashboard-actions {
+        width: 100%;
+    }
+
+    .dashboard-actions .btn {
+        flex: 1;
+        text-align: center;
+    }
+
+    .dashboard-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dashboard-stats .report-stat-icon {
+        display: none;
+    }
+
+    .dashboard-stats .report-stat-card {
+        min-height: 0;
+    }
+
+    .dashboard-panel {
+        padding: 14px;
+    }
+
+    .revenue-chart {
+        gap: 6px;
+        height: 180px;
+    }
+
+    .revenue-chart-value {
+        font-size: 0.68rem;
+    }
+
+    .dashboard-hint {
+        display: none;
+    }
+}
+
 /* Giao dien dien thoai: trang cuon binh thuong, bang rong thi vuot ngang */
 @media (max-width: 650px) {
     .app-layout,

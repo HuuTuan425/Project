@@ -93,6 +93,9 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
         if (path.startsWith("/tai-khoan")) {
             return false;
         }
+        if (path.equals("/tong-quan")) {
+            return "GET".equals(method) && role == AccountRole.MANAGER;
+        }
         if (path.equals("/hoa-don/bao-cao") || path.startsWith("/hoa-don/bao-cao")) {
             return role == AccountRole.MANAGER;
         }

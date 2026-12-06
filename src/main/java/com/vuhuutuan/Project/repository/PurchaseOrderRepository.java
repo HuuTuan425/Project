@@ -53,4 +53,7 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from PurchaseOrder p where p.id = :id")
     Optional<PurchaseOrder> findByIdForUpdate(@Param("id") Long id);
+
+    // Trang tổng quan: phiếu nhập đang chờ nhận hàng
+    long countByStatusIn(java.util.Collection<com.vuhuutuan.Project.model.PurchaseOrderStatus> statuses);
 }

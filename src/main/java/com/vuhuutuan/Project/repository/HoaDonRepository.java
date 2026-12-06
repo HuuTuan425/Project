@@ -49,4 +49,16 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select h from HoaDon h where h.maHoaDon = :id")
     java.util.Optional<HoaDon> findByIdForUpdate(@Param("id") Long id);
+
+    // Trang tổng quan
+    java.util.List<HoaDon> findByCancelledFalseAndThoiGianThanhToanGreaterThanEqual(java.time.LocalDateTime from);
+
+    java.util.List<HoaDon> findTop6ByOrderByThoiGianThanhToanDesc();
+
+    @Query("""
+            select coalesce(sum(h.tongTien), 0) from HoaDon h
+            where h.cancelled = false and h.thoiGianThanhToan >= :fromTime and h.thoiGianThanhToan < :untilTime
+            """)
+    Double sumRevenue(@Param("fromTime") java.time.LocalDateTime fromTime,
+                      @Param("untilTime") java.time.LocalDateTime untilTime);
 }

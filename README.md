@@ -70,6 +70,9 @@ tài khoản cho các vai trò khác tại trang **Tài khoản**.
 Hướng dẫn chi tiết (vai trò, email đặt lại mật khẩu, quy tắc điểm thưởng, hủy hóa đơn...) xem
 [Huong Dan.txt](Huong%20Dan.txt).
 
+Muốn đưa lên mạng để người khác mở bằng đường link (miễn phí, Render + Aiven): xem
+[DEPLOY.md](DEPLOY.md).
+
 ## Tác giả
 
 Vũ Hữu Tuấn – Đồ án chuyên ngành Hệ thống thông tin, Trường Đại học Mỏ - Địa chất.

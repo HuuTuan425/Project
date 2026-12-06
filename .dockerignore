@@ -1,0 +1,9 @@
+target/
+.metadata/
+.git/
+.vscode/
+.idea/
+application-local.properties
+database/
+*.md
+Huong Dan.txt

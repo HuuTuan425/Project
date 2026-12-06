@@ -2,9 +2,10 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Quản lý siêu thị</title>
     <!-- Nhớ là phải có file style.css ở thư mục static/css nhé -->
-    <link rel="stylesheet" th:href="@{/css/style.css(v=7)}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=8)}">
 </head>
 <body>
     <div th:fragment="page(content)" class="app-layout">

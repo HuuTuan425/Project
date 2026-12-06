@@ -3104,6 +3104,53 @@ body.auth-page {
     }
 }
 
+/* Giao dien dien thoai: trang cuon binh thuong, bang rong thi vuot ngang */
+@media (max-width: 650px) {
+    .app-layout,
+    .app-shell {
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+    }
+
+    .app-layout {
+        grid-template-rows: auto 60px auto;
+    }
+
+    .menu {
+        height: 60px;
+        overflow-y: hidden;
+    }
+
+    .container table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .container th,
+    .container td {
+        white-space: nowrap;
+    }
+
+    input,
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    .app-topbar {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .page-heading .btn {
+        align-self: stretch;
+        text-align: center;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

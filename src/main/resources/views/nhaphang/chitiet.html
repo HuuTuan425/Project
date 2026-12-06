@@ -4,51 +4,88 @@
 <body>
     <div th:replace="~{khachhang/layout :: page(~{::section})}">
         <section>
-            <h2>Đơn đặt hàng <span th:text="${purchaseOrder.id}"></span></h2>
-            <p>Nhà cung cấp: <strong th:text="${purchaseOrder.supplier.name}"></strong></p>
-            <p>Trạng thái: <strong th:text="${purchaseOrder.status.displayName}"></strong></p>
-            <p>Ngày giao dự kiến:
-                <strong th:text="${purchaseOrder.expectedDeliveryDate != null
-                    ? #temporals.format(purchaseOrder.expectedDeliveryDate, 'dd/MM/yyyy') : 'Chưa xác định'}"></strong>
-                <span th:if="${purchaseOrder.expectedDeliveryDate != null
-                    and purchaseOrder.expectedDeliveryDate.isBefore(today)
-                    and purchaseOrder.status.name() != 'RECEIVED'}" class="message error">Nhà cung cấp đang giao trễ.</span>
-            </p>
-            <p>Điều khoản đã thỏa thuận:
-                <strong th:text="${purchaseOrder.paymentTerms != null ? purchaseOrder.paymentTerms : 'Chưa ghi nhận'}"></strong>
-            </p>
+            <div class="invoice-detail">
+            <header class="invoice-detail-header">
+                <div>
+                    <p class="invoice-eyebrow">Chi tiết đơn đặt hàng</p>
+                    <h1>Phiếu nhập #<span th:text="${purchaseOrder.id}"></span></h1>
+                </div>
+                <span class="invoice-status"
+                      th:classappend="${purchaseOrder.status.name() == 'RECEIVED'} ? ' is-paid' : ' is-pending'"
+                      th:text="${purchaseOrder.status.displayName}" role="status"></span>
+            </header>
+
             <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
             <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
-            <table>
-                <thead><tr><th>Mặt hàng</th><th>Đặt</th><th>Đã nhận</th><th>Còn thiếu</th>
-                    <th>Giá nhập</th><th>Thành tiền</th><th>Hạn sử dụng</th></tr></thead>
-                <tbody>
-                    <tr th:each="line : ${purchaseOrder.lines}">
-                        <td th:text="${line.product.tenMatHang}"></td>
-                        <td th:text="${line.quantity}"></td>
-                        <td th:text="${line.receivedQuantity}"></td>
-                        <td th:text="${line.quantity - line.receivedQuantity}"></td>
-                        <td th:text="${#numbers.formatDecimal(line.unitCost, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
-                        <td th:text="${#numbers.formatDecimal(line.unitCost * line.quantity, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
-                        <td th:text="${line.expiryDate != null ? #temporals.format(line.expiryDate, 'dd/MM/yyyy') : 'Không có'}"></td>
-                    </tr>
-                </tbody>
-            </table>
-            <p>Tổng giá trị đặt hàng: <strong th:text="${#numbers.formatDecimal(purchaseOrder.totalCost, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong></p>
+            <p th:if="${purchaseOrder.expectedDeliveryDate != null
+                    and purchaseOrder.expectedDeliveryDate.isBefore(today)
+                    and purchaseOrder.status.name() != 'RECEIVED'}" class="message error">Nhà cung cấp đang giao trễ.</p>
+
+            <dl class="invoice-meta">
+                <div class="invoice-meta-item">
+                    <dt>Nhà cung cấp</dt>
+                    <dd th:text="${purchaseOrder.supplier.name}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt>Ngày giao dự kiến</dt>
+                    <dd th:text="${purchaseOrder.expectedDeliveryDate != null
+                        ? #temporals.format(purchaseOrder.expectedDeliveryDate, 'dd/MM/yyyy') : 'Chưa xác định'}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt>Điều khoản thanh toán</dt>
+                    <dd th:text="${purchaseOrder.paymentTerms != null ? purchaseOrder.paymentTerms : 'Chưa ghi nhận'}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt>Tổng giá trị</dt>
+                    <dd th:text="${#numbers.formatDecimal(purchaseOrder.totalCost, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd>
+                </div>
+            </dl>
+
+            <form th:if="${canReceiveOrders and purchaseOrder.status.name() != 'RECEIVED'}"
+                  th:action="@{/nhap-hang/{id}/nhan(id=${purchaseOrder.id})}" method="post" novalidate
+                  class="purchase-receive-form" id="purchase-receive-form"></form>
+
+            <section class="invoice-items">
+                <div class="invoice-section-heading">
+                    <h2>Mặt hàng trong phiếu</h2>
+                    <span th:text="${#lists.size(purchaseOrder.lines) + ' mặt hàng'}"></span>
+                </div>
+                <div class="invoice-table-scroll">
+                    <table class="invoice-table purchase-detail-table">
+                        <thead><tr><th>Mặt hàng</th><th>Đặt</th><th>Đã nhận</th><th>Còn thiếu</th>
+                            <th>Giá nhập</th><th>Thành tiền</th><th>Hạn sử dụng</th>
+                            <th th:if="${canReceiveOrders and purchaseOrder.status.name() != 'RECEIVED'}">Thực nhận đợt này</th></tr></thead>
+                        <tbody>
+                            <tr th:each="line, row : ${purchaseOrder.lines}">
+                                <td><strong th:text="${line.product.tenMatHang}"></strong></td>
+                                <td th:text="${line.quantity}"></td>
+                                <td th:text="${line.receivedQuantity}"></td>
+                                <td>
+                                    <span th:class="${line.quantity - line.receivedQuantity > 0 ? 'dashboard-badge is-warning' : 'dashboard-badge is-muted'}"
+                                          th:text="${line.quantity - line.receivedQuantity}"></span>
+                                </td>
+                                <td th:text="${#numbers.formatDecimal(line.unitCost, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                                <td th:text="${#numbers.formatDecimal(line.unitCost * line.quantity, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                                <td th:text="${line.expiryDate != null ? #temporals.format(line.expiryDate, 'dd/MM/yyyy') : 'Không có'}"></td>
+                                <td th:if="${canReceiveOrders and purchaseOrder.status.name() != 'RECEIVED'}">
+                                    <label class="visually-hidden" th:for="${'received-' + row.index}"
+                                           th:text="${line.product.tenMatHang + ' — số lượng thực nhận'}"></label>
+                                    <input type="number" min="0" class="purchase-receive-input" form="purchase-receive-form"
+                                           th:max="${line.quantity - line.receivedQuantity}"
+                                           th:value="${line.quantity - line.receivedQuantity}"
+                                           th:name="receivedQuantities" th:id="${'received-' + row.index}" required>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
             <div class="purchase-receive-actions">
-                <form th:if="${canReceiveOrders and purchaseOrder.status.name() != 'RECEIVED'}"
-                      th:action="@{/nhap-hang/{id}/nhan(id=${purchaseOrder.id})}" method="post" novalidate>
-                    <div class="purchase-line form-group" th:each="line, row : ${purchaseOrder.lines}">
-                        <label th:for="${'received-' + row.index}"
-                               th:text="${line.product.tenMatHang + ' — số lượng thực nhận'}"></label>
-                        <input type="number" min="0"
-                               th:max="${line.quantity - line.receivedQuantity}"
-                               th:value="${line.quantity - line.receivedQuantity}"
-                               th:name="receivedQuantities" th:id="${'received-' + row.index}" required>
-                    </div>
-                    <button type="submit" class="btn btn-success">Xác nhận đã nhận hàng</button>
-                </form>
-                <a class="btn btn-secondary" th:href="@{/nhap-hang}">Quay lại danh sách đơn/phiếu</a>
+                <a class="btn btn-secondary" th:href="@{/nhap-hang}">Quay lại danh sách</a>
+                <button th:if="${canReceiveOrders and purchaseOrder.status.name() != 'RECEIVED'}"
+                        type="submit" form="purchase-receive-form" class="btn btn-success">Xác nhận đã nhận hàng</button>
+            </div>
             </div>
             <dialog th:if="${canReceiveOrders and purchaseOrder.status.name() != 'RECEIVED'}"
                     class="confirmation-dialog" id="receive-confirmation"
@@ -68,9 +105,9 @@
                 </div>
             </dialog>
             <script th:if="${canReceiveOrders and purchaseOrder.status.name() != 'RECEIVED'}">
-                const receiveForm = document.querySelector('.purchase-receive-actions form');
+                const receiveForm = document.getElementById('purchase-receive-form');
                 const receiveDialog = document.getElementById('receive-confirmation');
-                receiveForm.querySelectorAll('input[name="receivedQuantities"]').forEach((input) => {
+                document.querySelectorAll('input[name="receivedQuantities"]').forEach((input) => {
                     input.addEventListener('input', () => input.setCustomValidity(''));
                     input.addEventListener('invalid', () => {
                         if (input.validity.rangeUnderflow || input.validity.rangeOverflow) {

@@ -2,11 +2,11 @@
     color-scheme: light;
     font-family: "Segoe UI", Arial, sans-serif;
     color: #172033;
-    background: #f3f6fb;
+    background: #f4f7f5;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
-    --color-primary: #2563eb;
-    --color-primary-dark: #1d4ed8;
+    --color-primary: #16a34a;
+    --color-primary-dark: #15803d;
     --color-border: #e3e8f0;
     --color-muted: #64748b;
 }
@@ -20,7 +20,7 @@ body {
     height: 100vh;
     overflow: hidden;
     margin: 0;
-    background: #f3f6fb;
+    background: #f4f7f5;
     color: #172033;
     font-family: "Segoe UI", Arial, sans-serif;
     line-height: 1.55;
@@ -65,9 +65,9 @@ body {
     height: 42px;
     flex: 0 0 42px;
     place-items: center;
-    border: 1px solid rgb(191 219 254 / 28%);
+    border: 1px solid rgb(187 247 208 / 28%);
     border-radius: 12px;
-    background: linear-gradient(145deg, #2563eb, #0f9f73);
+    background: linear-gradient(145deg, #16a34a, #0f9f73);
     color: #fff;
     font-size: 1.2rem;
     font-weight: 800;
@@ -118,7 +118,7 @@ body {
 
 .menu a.active {
     background: #2b456b;
-    box-shadow: inset 3px 0 #60a5fa;
+    box-shadow: inset 3px 0 #4ade80;
     color: #fff;
 }
 
@@ -255,7 +255,7 @@ td {
 }
 
 th {
-    background: #f7f9fc;
+    background: #f7f9f8;
     color: #475569;
     font-size: 0.84rem;
     font-weight: 700;
@@ -290,7 +290,7 @@ tbody tr:last-child td {
 a:focus-visible,
 input:focus-visible,
 select:focus-visible {
-    outline: 3px solid rgb(37 99 235 / 30%);
+    outline: 3px solid rgb(22 163 74 / 30%);
     outline-offset: 2px;
 }
 
@@ -310,7 +310,7 @@ select:focus-visible {
 }
 
 .btn-secondary:hover {
-    background: #f7f9fc;
+    background: #f7f9f8;
     color: #172033;
 }
 
@@ -335,15 +335,15 @@ select:focus-visible {
 }
 
 .btn-outline-primary {
-    border-color: #b7cafa;
+    border-color: #a7dcbc;
     background: #fff;
-    color: #1d4ed8;
+    color: #15803d;
 }
 
 .btn-outline-primary:hover {
-    border-color: #2563eb;
-    background: #eff6ff;
-    color: #1e40af;
+    border-color: #16a34a;
+    background: #f0fdf4;
+    color: #166534;
 }
 
 .btn-outline-success {
@@ -446,9 +446,9 @@ body.auth-page {
     margin-bottom: 18px;
     border: 1px solid #dbe7ff;
     border-radius: 16px;
-    background: linear-gradient(145deg, #edf4ff, #f8fbff);
-    color: #2563eb;
-    box-shadow: 0 10px 24px rgb(37 99 235 / 10%);
+    background: linear-gradient(145deg, #effaf3, #f7fcf9);
+    color: #16a34a;
+    box-shadow: 0 10px 24px rgb(22 163 74 / 10%);
 }
 
 .reset-security-icon svg {
@@ -492,9 +492,9 @@ body.auth-page {
 }
 
 .auth-reset-page .auth-input-wrap:focus-within {
-    border-color: #2563eb;
+    border-color: #16a34a;
     background: #fff;
-    box-shadow: 0 0 0 4px rgb(37 99 235 / 10%);
+    box-shadow: 0 0 0 4px rgb(22 163 74 / 10%);
 }
 
 .auth-reset-page .auth-input-wrap input {
@@ -524,8 +524,8 @@ body.auth-page {
 
 .password-toggle:hover,
 .password-toggle.is-visible {
-    background: #edf4ff;
-    color: #2563eb;
+    background: #effaf3;
+    color: #16a34a;
 }
 
 .password-toggle svg {
@@ -571,7 +571,7 @@ body.auth-page {
 }
 
 .strength-bars span.active {
-    background: #2563eb;
+    background: #16a34a;
 }
 
 .strength-label {
@@ -618,8 +618,8 @@ body.auth-page {
     margin-top: 12px;
     border: 0;
     border-radius: 12px;
-    background: linear-gradient(135deg, #2563eb, #3155d9);
-    box-shadow: 0 12px 24px rgb(37 99 235 / 18%);
+    background: linear-gradient(135deg, #16a34a, #3155d9);
+    box-shadow: 0 12px 24px rgb(22 163 74 / 18%);
 }
 
 .auth-reset-page .auth-submit:disabled {
@@ -643,7 +643,7 @@ body.auth-page {
 }
 
 .auth-reset-page .auth-footer a:hover {
-    color: #2563eb;
+    color: #16a34a;
     text-decoration: underline;
 }
 
@@ -665,7 +665,7 @@ body.auth-page {
     padding: 44px 36px;
     transform: translateY(-10px);
     background:
-        radial-gradient(circle at 50% 48%, #fff 0, #f7f9ff 58%, #edf3ff 100%);
+        radial-gradient(circle at 50% 48%, #fff 0, #f7fbf8 58%, #eaf6ef 100%);
     text-align: center;
 }
 
@@ -726,7 +726,7 @@ body.auth-page {
 }
 
 .auth-eyebrow {
-    color: #2563eb;
+    color: #16a34a;
     font-size: 0.72rem;
     font-weight: 800;
     letter-spacing: 0.14em;
@@ -759,9 +759,9 @@ body.auth-page {
 }
 
 .auth-input-wrap:focus-within {
-    border-color: #7aa2f7;
+    border-color: #16a34a;
     background: #fff;
-    box-shadow: 0 0 0 4px rgb(37 99 235 / 10%);
+    box-shadow: 0 0 0 4px rgb(22 163 74 / 10%);
 }
 
 .auth-input-wrap svg {
@@ -876,7 +876,7 @@ body.auth-page {
 }
 
 .login-options > a {
-    color: #2563eb;
+    color: #16a34a;
     font-size: 0.86rem;
     font-weight: 650;
     text-decoration: none;
@@ -910,8 +910,8 @@ body.auth-page {
 
 .login-password-toggle:hover,
 .login-password-toggle.is-visible {
-    background: #edf4ff;
-    color: #2563eb;
+    background: #effaf3;
+    color: #16a34a;
 }
 
 .login-icon-eye {
@@ -1031,7 +1031,7 @@ body.auth-page {
 }
 
 .customer-back-link:hover {
-    color: #2563eb;
+    color: #16a34a;
 }
 
 .customer-form-grid {
@@ -1253,9 +1253,9 @@ body.auth-page {
 
 .purchase-add-line {
     margin-top: 12px;
-    border: 1px solid #2563eb;
+    border: 1px solid #16a34a;
     background: #fff;
-    color: #2563eb;
+    color: #16a34a;
 }
 
 .purchase-grand-total {
@@ -1268,7 +1268,7 @@ body.auth-page {
 }
 
 .purchase-grand-total strong {
-    color: #2563eb;
+    color: #16a34a;
     font-size: 1.15rem;
 }
 
@@ -1321,8 +1321,8 @@ body.auth-page {
 }
 
 .product-search-wrap:focus-within {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 3px rgb(37 99 235 / 9%);
+    border-color: #16a34a;
+    box-shadow: 0 0 0 3px rgb(22 163 74 / 9%);
 }
 
 .product-search-wrap svg {
@@ -1455,9 +1455,9 @@ body.auth-page {
 
 .add-line-button {
     margin-top: 14px;
-    border: 1px solid #2563eb;
+    border: 1px solid #16a34a;
     background: #fff;
-    color: #2563eb;
+    color: #16a34a;
 }
 
 .invoice-payment-card {
@@ -1514,7 +1514,7 @@ body.auth-page {
     place-items: center;
     border: 1px solid #cbd5e1;
     border-radius: 9px;
-    color: #2563eb;
+    color: #16a34a;
     font-size: 1.35rem;
     text-decoration: none;
 }
@@ -1539,7 +1539,7 @@ body.auth-page {
     right: 8px;
     border: 0;
     background: transparent;
-    color: #2563eb;
+    color: #16a34a;
     font-size: 0.78rem;
     font-weight: 750;
     transform: translateY(-50%);
@@ -1581,7 +1581,7 @@ body.auth-page {
 }
 
 .invoice-grand-total strong {
-    color: #2563eb;
+    color: #16a34a;
 }
 
 .invoice-save-button {
@@ -1654,7 +1654,7 @@ body.auth-page {
     flex: 0 0 44px;
     place-items: center;
     border-radius: 12px;
-    background: #eff6ff;
+    background: #f0fdf4;
     font-size: 1.35rem;
 }
 
@@ -1684,17 +1684,17 @@ body.auth-page {
 }
 
 .report-stat-card.is-revenue {
-    border-color: #bfdbfe;
-    background: #f8fbff;
+    border-color: #bbf7d0;
+    background: #f7fcf9;
 }
 
 .report-stat-card.is-revenue .report-stat-icon,
 .report-stat-card.is-invoices .report-stat-icon {
-    background: #dbeafe;
+    background: #dcfce7;
 }
 
 .report-stat-card.is-revenue strong {
-    color: #1d4ed8;
+    color: #15803d;
 }
 
 .report-stat-card.is-cost .report-stat-icon {
@@ -1744,7 +1744,7 @@ body.auth-page {
     gap: 4px;
     padding: 10px 12px;
     border-radius: 10px;
-    background: #f7f9fc;
+    background: #f7f9f8;
 }
 
 .report-notes p,
@@ -1815,10 +1815,10 @@ body.auth-page {
     gap: 10px;
     margin: 0 0 14px;
     padding: 12px 14px;
-    border: 1px solid #bfdbfe;
+    border: 1px solid #bbf7d0;
     border-radius: 10px;
-    background: #eff6ff;
-    color: #1e3a8a;
+    background: #f0fdf4;
+    color: #14532d;
 }
 
 .cashier-sale-notice-icon {
@@ -1829,8 +1829,8 @@ body.auth-page {
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: #dcfce7;
+    color: #15803d;
     font-size: 0.85rem;
     font-weight: 800;
 }
@@ -1881,7 +1881,7 @@ body.auth-page {
 
 .invoice-filter input:focus-visible,
 .invoice-filter select:focus-visible {
-    outline: 3px solid rgb(37 99 235 / 25%);
+    outline: 3px solid rgb(22 163 74 / 25%);
     outline-offset: 1px;
 }
 
@@ -1952,7 +1952,7 @@ body.auth-page {
     margin: 0;
     padding: 0;
     flex: none;
-    accent-color: #2563eb;
+    accent-color: #16a34a;
 }
 
 .bank-qr-panel {
@@ -2014,12 +2014,12 @@ body.auth-page {
 }
 
 .invoice-actions .btn-success {
-    background: #2563eb;
-    border-color: #2563eb;
+    background: #16a34a;
+    border-color: #16a34a;
 }
 
 .invoice-actions .btn-success:hover {
-    background: #1d4ed8;
+    background: #15803d;
 }
 
 .invoice-reset-button {
@@ -2037,8 +2037,8 @@ body.auth-page {
 }
 
 .invoice-reset-button:hover {
-    border-color: #2563eb;
-    color: #2563eb;
+    border-color: #16a34a;
+    color: #16a34a;
 }
 
 .invoice-total-cell {
@@ -2055,7 +2055,7 @@ body.auth-page {
     height: 16px;
     margin-right: 3px;
     fill: none;
-    stroke: #2563eb;
+    stroke: #16a34a;
     stroke-width: 1.7;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -2098,10 +2098,10 @@ body.auth-page {
     gap: 4px;
     margin-bottom: 16px;
     padding: 14px 16px;
-    border: 1px solid #bfdbfe;
+    border: 1px solid #bbf7d0;
     border-radius: 10px;
-    background: #eff6ff;
-    color: #1e3a8a;
+    background: #f0fdf4;
+    color: #14532d;
 }
 
 .invoice-no-results span {
@@ -2170,8 +2170,8 @@ body.auth-page {
     justify-content: center;
     padding: 5px 9px;
     border-radius: 999px;
-    background: #eff6ff;
-    color: #1d4ed8;
+    background: #f0fdf4;
+    color: #15803d;
     font-size: 0.82rem;
     font-weight: 700;
     white-space: nowrap;
@@ -2253,9 +2253,9 @@ body.auth-page {
 }
 
 .pagination-link:hover {
-    border-color: #b7cafa;
-    background: #eff6ff;
-    color: #1d4ed8;
+    border-color: #a7dcbc;
+    background: #f0fdf4;
+    color: #15803d;
 }
 
 .pagination-link.is-current {
@@ -2331,7 +2331,7 @@ body.auth-page {
 }
 
 .supplier-list-panel > summary:hover {
-    background: #f7f9fc;
+    background: #f7f9f8;
 }
 
 .supplier-table-scroll {
@@ -2481,7 +2481,7 @@ body.auth-page {
 }
 
 .account-list-panel > summary:hover {
-    background: #f7f9fc;
+    background: #f7f9f8;
 }
 
 .account-filter {
@@ -2538,10 +2538,10 @@ body.auth-page {
     min-height: 30px;
     align-items: center;
     padding: 4px 8px;
-    border: 1px solid #bfdbfe;
+    border: 1px solid #bbf7d0;
     border-radius: 999px;
-    background: #eff6ff;
-    color: #1d4ed8;
+    background: #f0fdf4;
+    color: #15803d;
     font-size: 0.78rem;
     font-weight: 650;
 }
@@ -2744,12 +2744,12 @@ body.auth-page {
     margin: 4px -18px -18px;
     padding: 16px 18px;
     border-radius: 0 0 12px 12px;
-    background: #eff6ff;
+    background: #f0fdf4;
 }
 
 .invoice-grand-total span,
 .invoice-grand-total strong {
-    color: #1d4ed8;
+    color: #15803d;
     font-size: 1.08rem;
     font-weight: 750;
 }
@@ -3111,6 +3111,448 @@ body.auth-page {
     margin-top: 12px;
 }
 
+/* =========================================================
+   THEME SÁNG – xanh lá siêu thị
+   Chỉ đổi màu, viền, bóng, chữ; bố cục điện thoại nằm ở khối cuối.
+   ========================================================= */
+:root {
+    --color-primary: #16a34a;
+    --color-primary-dark: #15803d;
+    --color-border: #e5eae7;
+    --color-muted: #64748b;
+    --surface: #ffffff;
+    --page-bg: #f4f7f5;
+    background: var(--page-bg);
+}
+
+body {
+    background: var(--page-bg);
+    color: #1f2937;
+}
+
+/* Menu bên trái: nền trắng */
+.menu {
+    border-right: 1px solid var(--color-border);
+    background: #fff;
+}
+
+.menu-brand {
+    color: #14532d;
+}
+
+.menu-brand-mark {
+    border: 0;
+    background: linear-gradient(145deg, #22c55e, #15803d);
+    box-shadow: 0 6px 14px rgb(22 163 74 / 28%);
+}
+
+.menu-brand-copy strong {
+    color: #14532d;
+}
+
+.menu-brand-copy small {
+    color: #6b7f74;
+}
+
+.menu a {
+    color: #475569;
+    font-weight: 600;
+}
+
+.menu a:hover,
+.menu a:focus-visible {
+    background: #f1f6f3;
+    color: #14532d;
+}
+
+.menu a.active {
+    background: #e8f6ee;
+    box-shadow: inset 3px 0 #16a34a;
+    color: #15803d;
+}
+
+/* Thanh trên */
+.app-topbar {
+    border: 0;
+    border-bottom: 1px solid var(--color-border);
+    background: rgb(255 255 255 / 92%);
+    box-shadow: none;
+}
+
+.account-summary {
+    align-items: center;
+}
+
+.account-avatar {
+    display: inline-grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border-radius: 50%;
+    background: #dcfce7;
+    color: #15803d;
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+/* Khung nội dung */
+.container {
+    width: min(1320px, calc(100% - 40px));
+    max-width: 1320px;
+    border-color: var(--color-border);
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgb(16 24 40 / 4%), 0 8px 24px rgb(16 24 40 / 4%);
+}
+
+h1 {
+    color: #0f172a;
+    font-size: clamp(1.45rem, 2.4vw, 1.75rem);
+    font-weight: 750;
+    letter-spacing: -0.02em;
+}
+
+h2,
+h3 {
+    color: #0f172a;
+}
+
+.list-count,
+.dashboard-subtitle {
+    color: var(--color-muted);
+}
+
+/* Nút */
+.btn {
+    min-height: 40px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.btn:hover {
+    transform: none;
+}
+
+.btn-primary,
+.btn-success {
+    border-color: transparent;
+    background: #16a34a;
+    box-shadow: 0 1px 2px rgb(22 163 74 / 25%);
+}
+
+.btn-primary:hover,
+.btn-success:hover {
+    background: #15803d;
+    color: #fff;
+}
+
+.btn-secondary,
+.btn-outline-primary {
+    border-color: #d6ded9;
+    background: #fff;
+    color: #1f2937;
+}
+
+.btn-secondary:hover,
+.btn-outline-primary:hover {
+    border-color: #16a34a;
+    background: #f0fdf4;
+    color: #15803d;
+}
+
+.btn-small,
+.btn-sm {
+    min-height: 34px;
+    padding: 6px 12px;
+    border-radius: 8px;
+}
+
+/* Ô nhập liệu */
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+select,
+textarea {
+    border-color: #d6ded9;
+    border-radius: 10px;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus,
+textarea:focus {
+    border-color: #16a34a;
+    outline: none;
+    box-shadow: 0 0 0 4px rgb(22 163 74 / 14%);
+}
+
+.form-group label {
+    color: #334155;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+    accent-color: #16a34a;
+}
+
+/* Bảng */
+th {
+    background: #f7f9f8;
+    color: #64748b;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+th,
+td {
+    padding: 12px 14px;
+    border-bottom-color: #edf1ee;
+    vertical-align: middle;
+}
+
+tbody tr {
+    transition: background-color 120ms ease;
+}
+
+tbody tr:hover td {
+    background: #f8fbf9;
+}
+
+.table-bordered {
+    border-color: var(--color-border);
+    border-radius: 12px;
+}
+
+.table-bordered th,
+.table-bordered td {
+    border-right: 0;
+}
+
+/* Thông báo */
+.message {
+    border-radius: 12px;
+}
+
+/* ===== Trang đăng nhập / quên mật khẩu ===== */
+body.auth-page {
+    background:
+        radial-gradient(circle at 8% 12%, rgb(34 197 94 / 16%), transparent 32%),
+        radial-gradient(circle at 92% 88%, rgb(20 184 166 / 14%), transparent 34%),
+        #f1f6f3;
+}
+
+.auth-page .auth-container {
+    border: 1px solid var(--color-border);
+    box-shadow: 0 24px 60px rgb(15 23 42 / 10%);
+}
+
+.auth-brand {
+    position: relative;
+    transform: none;
+    background:
+        radial-gradient(circle at 20% 15%, rgb(255 255 255 / 16%), transparent 36%),
+        linear-gradient(150deg, #22c55e 0%, #16a34a 45%, #0f766e 100%);
+    color: #fff;
+}
+
+.auth-brand-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    align-self: flex-start;
+}
+
+.auth-brand-logo .menu-brand-mark {
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+    border: 1px solid rgb(255 255 255 / 40%);
+    background: rgb(255 255 255 / 18%);
+    box-shadow: none;
+}
+
+.auth-brand-name {
+    color: #fff;
+    font-size: 1.15rem;
+    letter-spacing: 0.12em;
+}
+
+.auth-brand-caption {
+    color: rgb(255 255 255 / 78%);
+}
+
+.auth-art-circle {
+    background: rgb(255 255 255 / 12%) !important;
+    box-shadow: none !important;
+}
+
+.auth-brand-tagline {
+    color: #fff;
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.auth-brand-points {
+    display: grid;
+    gap: 8px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+    color: rgb(255 255 255 / 88%);
+    font-size: 0.92rem;
+    text-align: left;
+}
+
+.auth-brand-points li::before {
+    content: "✓";
+    display: inline-grid;
+    width: 20px;
+    height: 20px;
+    margin-right: 8px;
+    place-items: center;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 22%);
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+
+.auth-eyebrow {
+    color: #16a34a;
+}
+
+.auth-submit {
+    min-height: 48px;
+    font-size: 1rem;
+}
+
+@media (max-width: 760px) {
+    .auth-brand-logo {
+        align-self: center;
+    }
+
+    .auth-brand-points {
+        display: none;
+    }
+}
+
+/* Tinh chỉnh sau khi xem thử */
+.app-main {
+    padding-right: 28px;
+    padding-left: 28px;
+}
+
+.customer-table thead th {
+    background: #f7f9f8;
+    color: #64748b;
+}
+
+.customer-table tbody tr:hover {
+    background: transparent;
+}
+
+.customer-table-scroll {
+    border-color: var(--color-border);
+    border-radius: 12px;
+}
+
+.product-table td {
+    white-space: nowrap;
+}
+
+.product-table td:nth-child(2) {
+    min-width: 190px;
+    white-space: normal;
+}
+
+.auth-input-wrap input:not([type="checkbox"]):not([type="radio"]),
+.auth-input-wrap input:not([type="checkbox"]):not([type="radio"]):focus {
+    border: 0;
+    box-shadow: none;
+}
+
+.auth-input-wrap:focus-within {
+    border-color: #16a34a;
+    box-shadow: 0 0 0 4px rgb(22 163 74 / 14%);
+}
+
+.auth-brand-logo p {
+    margin: 0;
+    text-align: left;
+}
+
+.dashboard-chart-panel {
+    display: flex;
+    flex-direction: column;
+}
+
+.dashboard-chart-panel .revenue-chart {
+    height: auto;
+    min-height: 220px;
+    flex: 1;
+}
+
+.purchase-order-table td,
+.invoice-history-table td {
+    white-space: nowrap;
+}
+
+.purchase-order-table td:nth-child(2) {
+    min-width: 150px;
+    white-space: normal;
+}
+
+.btn .invoice-view-icon {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+    margin-right: 5px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.invoice-status.is-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.purchase-detail-table td {
+    white-space: nowrap;
+}
+
+.purchase-receive-input {
+    width: 96px !important;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid #d6ded9;
+    font: inherit;
+}
+
+.invoice-detail .purchase-receive-actions {
+    justify-content: flex-end;
+    margin: 0;
+}
+
+.purchase-order-table th,
+.purchase-order-table td {
+    padding-right: 10px;
+    padding-left: 10px;
+}
+
 /* Icon menu dạng nét (SVG) */
 svg.menu-icon {
     width: 19px;
@@ -3332,7 +3774,7 @@ a.dashboard-list-main:hover strong {
 .revenue-chart-bar {
     width: 100%;
     border-radius: 8px;
-    background: linear-gradient(180deg, #3b82f6, #2563eb);
+    background: linear-gradient(180deg, #22c55e, #16a34a);
 }
 
 .revenue-chart-column:last-child .revenue-chart-bar {
@@ -3402,6 +3844,15 @@ a.dashboard-list-main:hover strong {
 
     .app-layout {
         grid-template-rows: auto 60px 1fr;
+    }
+
+    .container {
+        width: 100%;
+    }
+
+    .menu {
+        border-right: 0;
+        border-bottom: 1px solid var(--color-border);
     }
 
     .app-main,

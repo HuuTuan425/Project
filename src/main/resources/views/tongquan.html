@@ -12,7 +12,7 @@
                 </div>
                 <div class="dashboard-actions">
                     <a th:if="${isAdmin}" th:href="@{/hoa-don/lap}" class="btn btn-success">Bán hàng</a>
-                    <a th:href="@{/hoa-don/bao-cao}" class="btn btn-primary">Xem báo cáo</a>
+                    <a th:href="@{/hoa-don/bao-cao}" class="btn btn-secondary">Xem báo cáo</a>
                 </div>
             </div>
 
@@ -65,7 +65,7 @@
                         <div th:each="day : ${revenueChart}" class="revenue-chart-column"
                              th:title="${day.label + ': ' + #numbers.formatDecimal(day.amount, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                             <span class="revenue-chart-value"
-                                  th:text="${day.amount > 0 ? #numbers.formatDecimal(day.amount / 1000, 0, 'POINT', 0, 'COMMA') + 'k' : ''}"></span>
+                                  th:text="${day.amount <= 0 ? '' : (day.amount >= 1000000 ? #numbers.formatDecimal(day.amount / 1000000, 1, 'POINT', 1, 'COMMA') + 'tr' : #numbers.formatDecimal(day.amount / 1000, 0, 'POINT', 0, 'COMMA') + 'k')}"></span>
                             <div class="revenue-chart-track">
                                 <div class="revenue-chart-bar" th:style="${'height:' + day.percent + '%'}"></div>
                             </div>

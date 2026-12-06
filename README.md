@@ -1,0 +1,75 @@
+# Hệ thống quản lý bán hàng trong siêu thị
+
+Ứng dụng web quản lý bán hàng cho một siêu thị: bán hàng tại quầy, quản lý mặt hàng và khách hàng
+thân thiết, đặt hàng – nhập kho theo lô (xuất theo hạn sử dụng gần nhất trước), báo cáo doanh thu,
+giá vốn, lợi nhuận và phân quyền theo 5 vai trò.
+
+Công nghệ: Java 25, Spring Boot 4.1, Spring Data JPA, Thymeleaf, MySQL 8, PDFBox.
+
+## Chức năng chính
+
+- **Bán hàng:** lập hóa đơn, áp dụng giá khuyến mãi, tích và dùng điểm thưởng, in biên nhận PDF.
+- **Thanh toán:** tiền mặt (tính tiền thừa), chuyển khoản / VietQR (hiện mã QR theo số tiền),
+  MoMo và ZaloPay (chuyển sang cổng thanh toán, môi trường thử nghiệm).
+- **Kho:** quản lý lô hàng, tự động loại hàng hết hạn khỏi tồn kho mỗi phút.
+- **Nhập hàng:** đơn đặt hàng, nhận hàng nhiều đợt, đề xuất nhà cung cấp.
+- **Báo cáo:** doanh thu, giá vốn, lợi nhuận gộp, doanh số theo nhân viên bán hàng.
+- **Tài khoản:** 5 vai trò (quản trị viên, quản lý, nhân viên bán hàng, thủ kho, nhân viên mua hàng),
+  mật khẩu băm BCrypt, quên mật khẩu qua email, chống CSRF.
+
+## Cách chạy
+
+### 1. Cần cài
+
+- JDK 25
+- MySQL 8.0
+
+### 2. Tạo cơ sở dữ liệu
+
+```bash
+mysql -u root -p < database/schema.sql
+```
+
+### 3. Cấu hình
+
+Tạo file `application-local.properties` ở thư mục gốc dự án (file này nằm trong `.gitignore`,
+không được đưa lên Git):
+
+```properties
+spring.datasource.password=mat-khau-mysql-cua-ban
+
+# (Không bắt buộc) Cổng thanh toán thử nghiệm
+momo.partner-code=
+momo.access-key=
+momo.secret-key=
+zalopay.app-id=
+zalopay.key1=
+zalopay.key2=
+
+# (Không bắt buộc) Tài khoản nhận chuyển khoản để tạo mã VietQR
+bank.bin=
+bank.account-no=
+bank.account-name=
+```
+
+Khóa thử nghiệm (sandbox) của MoMo và ZaloPay lấy trong tài liệu dành cho nhà phát triển của
+từng cổng. Bỏ trống thì phương thức đó báo "chưa cấu hình".
+
+### 4. Tạo tài khoản quản trị và chạy (Windows PowerShell)
+
+```powershell
+$env:BOOTSTRAP_ADMIN_USERNAME = "admin"
+$env:BOOTSTRAP_ADMIN_PASSWORD = "mat-khau-it-nhat-8-ky-tu"
+$env:BOOTSTRAP_ADMIN_EMAIL = "admin@example.com"
+.\mvnw.cmd spring-boot:run
+```
+
+Mở <http://localhost:8081/dang-nhap> và đăng nhập bằng tài khoản vừa tạo. Quản trị viên tạo thêm
+tài khoản cho các vai trò khác tại trang **Tài khoản**.
+
+Hướng dẫn chi tiết (vai trò, email đặt lại mật khẩu, quy tắc điểm thưởng, hủy hóa đơn...) xem
+[Huong Dan.txt](Huong%20Dan.txt).
+
+## Tác giả
+
+Vũ Hữu Tuấn – Đồ án chuyên ngành Hệ thống thông tin, Trường Đại học Mỏ - Địa chất.

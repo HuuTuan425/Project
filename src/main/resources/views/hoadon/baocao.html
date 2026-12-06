@@ -39,7 +39,7 @@
                         </span>
                         <div>
                             <p>Tổng doanh thu</p>
-                            <strong th:text="${#numbers.formatDecimal(summary.revenue, 0, 'COMMA', 0, 'POINT') + ' đ'}"></strong>
+                            <strong th:text="${#numbers.formatDecimal(summary.revenue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
                         </div>
                     </article>
                     <article class="report-stat-card is-invoices">
@@ -57,7 +57,7 @@
                         </span>
                         <div>
                             <p>Tổng giá vốn</p>
-                            <strong th:text="${#numbers.formatDecimal(summary.cost, 0, 'COMMA', 0, 'POINT') + ' đ'}"></strong>
+                            <strong th:text="${#numbers.formatDecimal(summary.cost, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
                         </div>
                     </article>
                     <article th:class="${summary.grossProfit.compareTo(T(java.math.BigDecimal).ZERO) >= 0 ? 'report-stat-card is-profit' : 'report-stat-card is-profit is-negative'}">
@@ -66,13 +66,13 @@
                         </span>
                         <div>
                             <p>Lợi nhuận gộp</p>
-                            <strong th:text="${#numbers.formatDecimal(summary.grossProfit, 0, 'COMMA', 0, 'POINT') + ' đ'}"></strong>
+                            <strong th:text="${#numbers.formatDecimal(summary.grossProfit, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
                         </div>
                     </article>
                 </div>
                 <div class="report-notes">
                     <p>Doanh thu của dòng hàng đã có giá vốn:
-                        <strong th:text="${#numbers.formatDecimal(summary.costedRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}"></strong>
+                        <strong th:text="${#numbers.formatDecimal(summary.costedRevenue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
                     </p>
                     <small th:if="${summary.detailsWithoutCost > 0}"
                            th:text="${'Chưa thể tính lợi nhuận cho ' + summary.detailsWithoutCost + ' dòng hàng từ hóa đơn cũ chưa lưu giá vốn.'}"></small>
@@ -91,7 +91,7 @@
                             <tr th:each="cashier : ${summary.cashierSales}">
                                 <td th:text="${cashier.cashier}"></td>
                                 <td class="report-count-cell" th:text="${cashier.invoiceCount}"></td>
-                                <td th:text="${#numbers.formatDecimal(cashier.revenue, 0, 'COMMA', 0, 'POINT') + ' đ'}"></td>
+                                <td th:text="${#numbers.formatDecimal(cashier.revenue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(summary.cashierSales)}">
                                 <td colspan="3" class="report-empty">Không có hóa đơn trong khoảng thời gian này.</td>

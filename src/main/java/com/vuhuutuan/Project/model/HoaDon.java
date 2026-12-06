@@ -55,6 +55,9 @@ public class HoaDon {
     @Column(name = "ly_do_huy", length = 500)
     private String cancellationReason;
 
+    @Column(name = "ma_giao_dich", length = 50, unique = true)
+    private String paymentTransId;
+
     // Liên kết 1-N với ChiTietHoaDon
     @OneToMany(mappedBy = "hoaDon", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ChiTietHoaDon> chiTiet;
@@ -177,5 +180,13 @@ public class HoaDon {
 
     public void setCancellationReason(String cancellationReason) {
         this.cancellationReason = cancellationReason;
+    }
+
+    public String getPaymentTransId() {
+        return paymentTransId;
+    }
+
+    public void setPaymentTransId(String paymentTransId) {
+        this.paymentTransId = paymentTransId;
     }
 }

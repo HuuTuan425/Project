@@ -25,7 +25,7 @@
             </div>
 
             <form th:if="${!#lists.isEmpty(matHangs)}"
-                  th:action="@{/hoa-don/lap}" th:object="${invoiceForm}" method="post">
+                  th:action="@{/hoa-don/lap}" th:object="${invoiceForm}" method="post" novalidate>
                 <div class="invoice-workspace">
                     <section class="invoice-card invoice-products-card">
                         <div class="invoice-card-heading">
@@ -89,6 +89,7 @@
                                 <input id="pointsToRedeem" type="number" min="0" th:field="*{pointsToRedeem}">
                                 <button type="button" id="use-all-points">Dùng hết</button>
                             </div>
+                            <small id="points-warning" class="field-error" role="alert" hidden></small>
                         </div>
                         <div class="form-group">
                             <label for="paymentMethod">Phương thức thanh toán</label>
@@ -101,12 +102,24 @@
                             <label for="cashTendered">Tiền mặt khách đưa</label>
                             <input id="cashTendered" type="number" min="0" step="0.01" th:field="*{cashTendered}">
                         </div>
+                        <div id="bank-qr-panel" class="bank-qr-panel" hidden
+                             th:attr="data-bin=${bankBin},data-account=${bankAccountNo},data-name=${bankAccountName}">
+                            <p class="bank-qr-title">Khách quét mã bằng ứng dụng ngân hàng</p>
+                            <img id="bank-qr-image" alt="Mã VietQR chuyển khoản" hidden>
+                            <p id="bank-qr-empty" class="bank-qr-hint">Chọn mặt hàng để tạo mã QR theo số tiền cần trả.</p>
+                            <p th:if="${#strings.isEmpty(bankAccountNo)}" class="bank-qr-hint">
+                                Chưa cấu hình tài khoản ngân hàng nhận tiền của siêu thị.
+                            </p>
+                            <p th:unless="${#strings.isEmpty(bankAccountNo)}" class="bank-qr-account"
+                               th:text="${bankAccountName + ' · ' + bankAccountNo}"></p>
+                        </div>
                         <div class="form-group" id="external-payment-confirmation" hidden>
                             <label>
                                 <input id="nonCashPaymentConfirmed" type="checkbox" th:field="*{nonCashPaymentConfirmed}">
                                 Đã xác nhận giao dịch đã thành công.
                             </label>
                         </div>
+                        <p id="gateway-payment-note" class="form-hint" hidden></p>
                         <div class="invoice-divider"></div>
                         <div class="invoice-summary">
                             <div><span>Tạm tính</span><strong id="subtotal-amount">0 đ</strong></div>
@@ -158,12 +171,49 @@
                     pointsBalance.textContent = availablePoints;
                     pointsToRedeem.max = availablePoints;
                 });
+                const saveButton = document.querySelector('.invoice-save-button');
+                const gatewayNote = document.getElementById('gateway-payment-note');
+                const bankQrPanel = document.getElementById('bank-qr-panel');
+                const bankQrImage = document.getElementById('bank-qr-image');
+                const bankQrEmpty = document.getElementById('bank-qr-empty');
+                const GATEWAYS = { MOMO: 'MoMo', ZALOPAY: 'ZaloPay' };
+                const BANK_TRANSFERS = ['CHUYEN_KHOAN', 'VIET_QR'];
+                let lastQrAmount = null;
+                const updateBankQr = (amount) => {
+                    const { bin, account, name } = bankQrPanel.dataset;
+                    if (!bin || !account || !(amount > 0)) {
+                        bankQrImage.hidden = true;
+                        bankQrEmpty.hidden = !(bin && account);
+                        lastQrAmount = null;
+                        return;
+                    }
+                    bankQrEmpty.hidden = true;
+                    bankQrImage.hidden = false;
+                    if (amount === lastQrAmount) {
+                        return;
+                    }
+                    lastQrAmount = amount;
+                    const params = new URLSearchParams({
+                        amount: String(Math.round(amount)),
+                        addInfo: 'Thanh toan hoa don sieu thi',
+                        accountName: name || ''
+                    });
+                    bankQrImage.src = `https://img.vietqr.io/image/${encodeURIComponent(bin)}-${encodeURIComponent(account)}-compact2.png?${params}`;
+                };
                 const updateCashInput = () => {
-                    const isCash = paymentMethod.value === 'TIEN_MAT';
+                    const method = paymentMethod.value;
+                    const isCash = method === 'TIEN_MAT';
+                    const gateway = GATEWAYS[method];
                     cashTenderedGroup.hidden = !isCash;
                     document.getElementById('cashTendered').required = isCash;
-                    externalPaymentConfirmation.hidden = isCash || !paymentMethod.value;
-                    nonCashPaymentConfirmed.required = !isCash && Boolean(paymentMethod.value);
+                    externalPaymentConfirmation.hidden = isCash || Boolean(gateway) || !method;
+                    nonCashPaymentConfirmed.required = !isCash && !gateway && Boolean(method);
+                    bankQrPanel.hidden = !BANK_TRANSFERS.includes(method);
+                    gatewayNote.hidden = !gateway;
+                    gatewayNote.textContent = gateway
+                        ? `Hệ thống sẽ chuyển sang trang thanh toán ${gateway} có mã QR để khách quét. Hóa đơn chỉ được lưu khi ${gateway} báo thanh toán thành công.`
+                        : '';
+                    saveButton.textContent = gateway ? `Thanh toán qua ${gateway}` : 'Lưu hóa đơn';
                 };
                 paymentMethod.addEventListener('change', updateCashInput);
                 updateCashInput();
@@ -182,9 +232,21 @@
                     });
                     const points = Math.max(0, Number(pointsToRedeem.value || 0));
                     const discount = points * 1000;
+                    // Cảnh báo ngay trên màn hình theo đúng quy tắc máy chủ sẽ kiểm tra khi lưu.
+                    const balance = Number(pointsBalance.textContent || 0);
+                    const pointsWarning = document.getElementById('points-warning');
+                    let warning = '';
+                    if (points > balance) {
+                        warning = 'Khách hàng không đủ điểm thưởng.';
+                    } else if (discount > subtotal) {
+                        warning = 'Số điểm dùng vượt quá tổng tiền hàng.';
+                    }
+                    pointsWarning.textContent = warning;
+                    pointsWarning.hidden = !warning;
                     document.getElementById('subtotal-amount').textContent = formatMoney(subtotal);
                     document.getElementById('points-discount').textContent = '−' + formatMoney(discount);
                     document.getElementById('grand-total').textContent = formatMoney(subtotal - discount);
+                    updateBankQr(subtotal - discount);
                 };
                 const renumberLines = () => {
                     lineContainer.querySelectorAll('.invoice-line').forEach((row, index) => {
@@ -231,10 +293,20 @@
                     updateInvoiceTotals();
                 });
                 document.getElementById('use-all-points').addEventListener('click', () => {
-                    pointsToRedeem.value = pointsToRedeem.max || 0;
+                    // Dùng tối đa số điểm có thể: không vượt điểm hiện có và không vượt tổng tiền hàng.
+                    let subtotal = 0;
+                    lineContainer.querySelectorAll('.invoice-line').forEach((row) => {
+                        const selected = row.querySelector('select').selectedOptions[0];
+                        const price = selected ? Number(selected.dataset.price || 0) : 0;
+                        const quantity = Math.max(0, Number(row.querySelector('input[type="number"]').value || 0));
+                        subtotal += price * quantity;
+                    });
+                    const balance = Number(pointsBalance.textContent || 0);
+                    pointsToRedeem.value = Math.max(0, Math.min(balance, Math.floor(subtotal / 1000)));
                     updateInvoiceTotals();
                 });
                 pointsToRedeem.addEventListener('input', updateInvoiceTotals);
+                paymentMethod.addEventListener('change', updateInvoiceTotals);
                 updateInvoiceTotals();
             </script>
         </section>

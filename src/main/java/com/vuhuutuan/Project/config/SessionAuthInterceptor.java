@@ -161,6 +161,9 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
             return role == AccountRole.CASHIER
                     && ("GET".equals(method) || "POST".equals(method));
         }
+        if (path.equals("/hoa-don/momo/ket-qua") || path.equals("/hoa-don/zalopay/ket-qua")) {
+            return "GET".equals(method) && role == AccountRole.CASHIER;
+        }
         if (path.matches("^/hoa-don/\\d+/huy$")) {
             return "POST".equals(method) && role == AccountRole.MANAGER;
         }

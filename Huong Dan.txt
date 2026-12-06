@@ -117,9 +117,14 @@ hạn sử dụng không bị tự động trừ. Việc trừ trên hệ thốn
 thực tế đã được tiêu hủy; nhân viên cần kiểm tra và xử lý hàng ngoài kho.
 
 Hóa đơn hỗ trợ các phương thức thanh toán tiền mặt, chuyển khoản ngân hàng,
-VietQR, MoMo và ZaloPay dưới dạng thông tin ghi nhận. Các phương thức điện tử
-không gọi đến nhà cung cấp dịch vụ thanh toán; thu ngân phải tự xác minh đã
-nhận tiền trước khi xác nhận hóa đơn. Thanh toán tiền mặt có tính tiền thừa.
+VietQR, MoMo và ZaloPay. Thanh toán tiền mặt có tính tiền thừa. Với chuyển
+khoản và VietQR, màn hình lập hóa đơn hiện mã VietQR theo số tiền cần trả (cần
+cấu hình bank.bin, bank.account-no, bank.account-name); thu ngân tự xác minh đã
+nhận tiền rồi tích xác nhận. Với MoMo và ZaloPay, hệ thống chuyển sang trang
+thanh toán của cổng (có mã QR); hóa đơn chỉ được lưu và trừ kho khi cổng báo
+thanh toán thành công và chữ ký hợp lệ. Mặc định dùng môi trường thử nghiệm
+của MoMo/ZaloPay; khóa cấu hình trong application-local.properties (momo.*,
+zalopay.*).
 
 Mỗi điểm thưởng giảm 1.000 đồng; khách hàng nhận 1 điểm cho mỗi 10.000 đồng đã
 thanh toán sau khi trừ giảm giá. Báo cáo lợi nhuận chỉ tính các dòng hóa đơn có

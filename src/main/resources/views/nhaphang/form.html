@@ -17,7 +17,7 @@
             <p th:if="${#lists.isEmpty(suppliers)}" class="message error">
                 Chưa có nhà cung cấp. <a th:href="@{/nhap-hang/nha-cung-cap}">Thêm nhà cung cấp</a> trước.
             </p>
-            <form th:action="@{/nhap-hang}" th:object="${purchaseOrderForm}" method="post" class="purchase-form">
+            <form th:action="@{/nhap-hang}" th:object="${purchaseOrderForm}" method="post" class="purchase-form" novalidate>
                 <div class="purchase-order-grid">
                     <div class="form-group">
                         <label for="supplierId">Nhà cung cấp <span class="required-mark">*</span></label>

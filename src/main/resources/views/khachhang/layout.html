@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title th:text="${title}">Quản lý siêu thị</title>
     <!-- Nhớ là phải có file style.css ở thư mục static/css nhé -->
-    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=7)}">
 </head>
 <body>
     <div th:fragment="page(content)" class="app-layout">
@@ -69,9 +69,11 @@
             <header class="app-topbar">
                 <div class="app-topbar-title"
                      th:text="${currentPath == '/hoa-don/lap' ? 'Lập hóa đơn' :
+                              currentPath == '/hoa-don/bao-cao' ? 'Báo cáo doanh thu' :
                               #strings.startsWith(currentPath, '/hoa-don/') ? 'Hóa đơn' :
                               #strings.startsWith(currentPath, '/khach-hang') ? 'Khách hàng' :
                               #strings.startsWith(currentPath, '/mat-hang') ? 'Mặt hàng' :
+                              #strings.startsWith(currentPath, '/nhap-hang/nha-cung-cap') ? 'Nhà cung cấp' :
                               #strings.startsWith(currentPath, '/nhap-hang') ? 'Nhập kho' :
                                #strings.startsWith(currentPath, '/tai-khoan') ? 'Tài khoản' :
                                currentPath == '/hoa-don' ? 'Lịch sử hóa đơn' :

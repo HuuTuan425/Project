@@ -9,7 +9,7 @@
                     <h1>Lịch sử hóa đơn</h1>
                 </div>
                 <div class="invoice-actions">
-                    <a th:href="@{/hoa-don/lap}" class="btn btn-success">＋ Lập hóa đơn</a>
+                    <a th:if="${isAdmin}" th:href="@{/hoa-don/lap}" class="btn btn-success">＋ Lập hóa đơn</a>
                     <a th:href="@{/hoa-don/bao-cao}" class="btn btn-outline-primary">Báo cáo doanh thu</a>
                 </div>
             </div>
@@ -74,7 +74,7 @@
                             <td th:text="${hd.khachHang != null ? hd.khachHang.hoTen : 'Khách lẻ'}"></td>
                             <td th:text="${hd.thoiGianThanhToan != null ? #temporals.format(hd.thoiGianThanhToan, 'dd/MM/yyyy HH:mm') : '-'}"></td>
                             <td class="text-center" th:text="${hd.chiTiet != null ? #lists.size(hd.chiTiet) : 0}"></td>
-                            <td class="invoice-total-cell" th:text="${hd.tongTien != null ? #numbers.formatDecimal(hd.tongTien, 0, 'COMMA', 0, 'POINT') + ' đ' : '-'}"></td>
+                            <td class="invoice-total-cell" th:text="${hd.tongTien != null ? #numbers.formatDecimal(hd.tongTien, 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}"></td>
                             <td class="text-center">
                                 <span th:class="${hd.cancelled ? 'invoice-badge is-cancelled' : 'invoice-badge is-paid'}"
                                       th:text="${hd.cancelled ? 'Đã hủy' : 'Đã thanh toán'}"></span>

@@ -80,6 +80,11 @@ public class HoaDonService {
                 .orElseThrow(() -> new NoSuchElementException("Không tìm thấy hóa đơn."));
     }
 
+    @Transactional(readOnly = true)
+    public HoaDon findByPaymentTransId(String paymentTransId) {
+        return paymentTransId == null ? null : hoaDonRepository.findByPaymentTransId(paymentTransId).orElse(null);
+    }
+
     @Transactional
     public HoaDon createInvoice(
             Long customerId,
@@ -89,6 +94,104 @@ public class HoaDonService {
             Double cashTendered,
             boolean nonCashPaymentConfirmed,
             String cashierUsername
+    ) {
+        if (paymentMethod == PaymentMethod.MOMO || paymentMethod == PaymentMethod.ZALOPAY) {
+            throw new IllegalArgumentException(
+                    "Hóa đơn " + paymentMethod.getDisplayName() + " phải được thanh toán qua cổng thanh toán.");
+        }
+        return saveInvoice(customerId, requestedLines, requestedPoints, paymentMethod,
+                cashTendered, nonCashPaymentConfirmed, cashierUsername, null, null);
+    }
+
+    /**
+     * Lập hóa đơn sau khi cổng thanh toán (MoMo, ZaloPay) báo giao dịch thành công. Số tiền tính lại
+     * lúc lưu phải bằng số tiền khách đã trả; nếu khác (giá hoặc tồn kho đã đổi), toàn bộ giao dịch
+     * được hủy bỏ. Gọi lại với cùng mã giao dịch trả về hóa đơn đã lập, không lập hóa đơn thứ hai.
+     */
+    @Transactional
+    public HoaDon createGatewayInvoice(
+            Long customerId,
+            List<InvoiceLineForm> requestedLines,
+            Integer requestedPoints,
+            String cashierUsername,
+            PaymentMethod paymentMethod,
+            long paidAmount,
+            String transId
+    ) {
+        if (paymentMethod != PaymentMethod.MOMO && paymentMethod != PaymentMethod.ZALOPAY) {
+            throw new IllegalArgumentException("Phương thức không phải cổng thanh toán.");
+        }
+        if (transId == null || transId.isBlank()) {
+            throw new IllegalArgumentException("Thiếu mã giao dịch của cổng thanh toán.");
+        }
+        var existing = hoaDonRepository.findByPaymentTransId(transId);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+        return saveInvoice(customerId, requestedLines, requestedPoints, paymentMethod,
+                null, true, cashierUsername, BigDecimal.valueOf(paidAmount), transId);
+    }
+
+    /** Tính số tiền khách cần trả (chưa lưu, chưa trừ kho) để tạo yêu cầu thanh toán qua cổng. */
+    @Transactional(readOnly = true)
+    public long quoteAmountDue(Long customerId, List<InvoiceLineForm> requestedLines, Integer requestedPoints) {
+        if (customerId == null) {
+            throw new IllegalArgumentException("Vui lòng chọn khách hàng.");
+        }
+        if (requestedPoints == null || requestedPoints < 0) {
+            throw new IllegalArgumentException("Số điểm dùng không hợp lệ.");
+        }
+        KhachHang customer = khachHangRepository.findById(customerId)
+                .orElseThrow(() -> new IllegalArgumentException("Khách hàng không tồn tại."));
+        if (requestedLines == null || requestedLines.isEmpty()) {
+            throw new IllegalArgumentException("Hóa đơn cần ít nhất một mặt hàng.");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        BigDecimal subtotal = BigDecimal.ZERO;
+        for (Map.Entry<Long, Integer> entry : collectQuantities(requestedLines).entrySet()) {
+            MatHang product = matHangRepository.findById(entry.getKey())
+                    .orElseThrow(() -> new IllegalArgumentException("Có mặt hàng không còn tồn tại."));
+            if (product.isDeleted()) {
+                throw new IllegalArgumentException("Không thể bán mặt hàng đã bị xóa.");
+            }
+            int quantity = entry.getValue();
+            if (product.getQuantityInStock() == null || product.getQuantityInStock() < quantity) {
+                throw new IllegalArgumentException(
+                        "Không đủ tồn kho cho mặt hàng \"" + product.getTenMatHang() + "\".");
+            }
+            Double priceValue = product.getGiaApDung(now);
+            if (priceValue == null || !Double.isFinite(priceValue) || priceValue <= 0) {
+                throw new IllegalArgumentException(
+                        "Mặt hàng \"" + product.getTenMatHang() + "\" chưa có giá bán hợp lệ.");
+            }
+            BigDecimal unitPrice = BigDecimal.valueOf(priceValue).setScale(2, RoundingMode.HALF_UP);
+            subtotal = subtotal.add(unitPrice.multiply(BigDecimal.valueOf(quantity)));
+        }
+        int availablePoints = customer.getDiemThuong() == null ? 0 : customer.getDiemThuong();
+        if (requestedPoints > availablePoints) {
+            throw new IllegalArgumentException("Khách hàng không đủ điểm thưởng.");
+        }
+        BigDecimal discount = POINT_REDEMPTION_VALUE.multiply(BigDecimal.valueOf(requestedPoints));
+        if (discount.compareTo(subtotal) > 0) {
+            throw new IllegalArgumentException("Số điểm dùng vượt quá tổng tiền hàng.");
+        }
+        BigDecimal amountDue = subtotal.subtract(discount).setScale(2, RoundingMode.HALF_UP);
+        if (amountDue.stripTrailingZeros().scale() > 0) {
+            throw new IllegalArgumentException("Cổng thanh toán chỉ nhận số tiền nguyên đồng.");
+        }
+        return amountDue.longValueExact();
+    }
+
+    private HoaDon saveInvoice(
+            Long customerId,
+            List<InvoiceLineForm> requestedLines,
+            Integer requestedPoints,
+            PaymentMethod paymentMethod,
+            Double cashTendered,
+            boolean nonCashPaymentConfirmed,
+            String cashierUsername,
+            BigDecimal expectedAmount,
+            String paymentTransId
     ) {
         if (customerId == null) {
             throw new IllegalArgumentException("Vui lòng chọn khách hàng.");
@@ -206,6 +309,10 @@ public class HoaDonService {
             change = BigDecimal.ZERO;
         }
 
+        if (expectedAmount != null && amountDue.compareTo(expectedAmount) != 0) {
+            throw new IllegalArgumentException("Số tiền hóa đơn đã thay đổi so với số tiền khách đã trả qua cổng thanh toán.");
+        }
+
         int earnedPoints = amountDue.divide(POINT_EARNING_THRESHOLD, 0, RoundingMode.DOWN).intValueExact();
         customer.setDiemThuong(Math.addExact(availablePoints - requestedPoints, earnedPoints));
         invoice.setDiemThuongCong(earnedPoints);
@@ -213,6 +320,7 @@ public class HoaDonService {
         invoice.setTienKhachTra(tendered.doubleValue());
         invoice.setTienThua(change.doubleValue());
         invoice.setChiTiet(details);
+        invoice.setPaymentTransId(paymentTransId);
         return hoaDonRepository.save(invoice);
     }
 

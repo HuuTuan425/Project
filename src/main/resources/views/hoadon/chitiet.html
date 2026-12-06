@@ -44,6 +44,10 @@
                     <dt>Thanh toán</dt>
                     <dd th:text="${hoaDon.phuongThucThanhToan != null ? hoaDon.phuongThucThanhToan.displayName : 'Tiền mặt'}"></dd>
                 </div>
+                <div class="invoice-meta-item" th:if="${hoaDon.paymentTransId != null}">
+                    <dt>Mã giao dịch</dt>
+                    <dd th:text="${hoaDon.paymentTransId}"></dd>
+                </div>
             </dl>
 
             <section class="invoice-items" aria-labelledby="invoice-items-title">
@@ -64,9 +68,9 @@
                         <tbody>
                             <tr th:each="ct : ${hoaDon.chiTiet}">
                                 <td class="invoice-product-name" th:text="${ct.matHang.tenMatHang}"></td>
-                                <td th:text="${#numbers.formatDecimal(ct.giaTaiThoiDiem != null ? ct.giaTaiThoiDiem : ct.matHang.giaApDung(hoaDon.thoiGianThanhToan), 0, 'COMMA', 0, 'POINT') + ' đ'}"></td>
+                                <td th:text="${#numbers.formatDecimal(ct.giaTaiThoiDiem != null ? ct.giaTaiThoiDiem : ct.matHang.giaApDung(hoaDon.thoiGianThanhToan), 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
                                 <td th:text="${ct.soLuong}"></td>
-                                <td class="invoice-line-total" th:text="${#numbers.formatDecimal(ct.thanhTien, 0, 'COMMA', 0, 'POINT') + ' đ'}"></td>
+                                <td class="invoice-line-total" th:text="${#numbers.formatDecimal(ct.thanhTien, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
                             </tr>
                         </tbody>
                     </table>
@@ -87,28 +91,28 @@
                 <div class="invoice-payment-summary">
                     <div>
                         <span>Tiền khách đưa</span>
-                        <strong th:text="${hoaDon.tienKhachTra != null ? #numbers.formatDecimal(hoaDon.tienKhachTra, 0, 'COMMA', 0, 'POINT') + ' đ' : '-'}"></strong>
+                        <strong th:text="${hoaDon.tienKhachTra != null ? #numbers.formatDecimal(hoaDon.tienKhachTra, 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}"></strong>
                     </div>
                     <div>
                         <span>Tiền thừa</span>
-                        <strong th:text="${hoaDon.tienThua != null ? #numbers.formatDecimal(hoaDon.tienThua, 0, 'COMMA', 0, 'POINT') + ' đ' : '-'}"></strong>
+                        <strong th:text="${hoaDon.tienThua != null ? #numbers.formatDecimal(hoaDon.tienThua, 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}"></strong>
                     </div>
                     <div class="invoice-grand-total">
                         <span>Tổng thanh toán</span>
-                        <strong th:text="${#numbers.formatDecimal(hoaDon.tongTien, 0, 'COMMA', 0, 'POINT') + ' đ'}"></strong>
+                        <strong th:text="${#numbers.formatDecimal(hoaDon.tongTien, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
                     </div>
                 </div>
             </section>
 
             <footer class="invoice-actions">
-                <a class="btn btn-secondary" th:if="${isAdmin}" th:href="@{/hoa-don}">Lịch sử hóa đơn</a>
+                <a class="btn btn-secondary" th:if="${isAdmin or isManager}" th:href="@{/hoa-don}">Lịch sử hóa đơn</a>
                 <a class="btn btn-secondary" th:if="${isCashier}" th:href="@{/hoa-don/lap}">Quay lại bán hàng</a>
                 <a class="btn btn-primary" th:href="@{/hoa-don/{id}/pdf(id=${hoaDon.maHoaDon})}">Tải hóa đơn PDF</a>
             </footer>
 
             <form th:if="${(isAdmin or isManager) and !hoaDon.cancelled}"
                   class="invoice-cancel-form"
-                  th:action="@{/hoa-don/{id}/huy(id=${hoaDon.maHoaDon})}" method="post">
+                  th:action="@{/hoa-don/{id}/huy(id=${hoaDon.maHoaDon})}" method="post" novalidate>
                 <div class="form-group">
                     <label for="reason">Lý do hủy hóa đơn</label>
                     <input id="reason" type="text" name="reason" maxlength="500" required>

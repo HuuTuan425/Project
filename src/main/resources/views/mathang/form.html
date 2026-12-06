@@ -11,7 +11,7 @@
                 </a>
             </div>
             <form th:action="${matHang.maMatHang == null ? '/mat-hang/them' : '/mat-hang/sua/' + matHang.maMatHang}"
-                  th:object="${matHang}" method="post" class="customer-form product-form">
+                  th:object="${matHang}" method="post" class="customer-form product-form" novalidate>
                 <input type="hidden" th:field="*{maMatHang}">
                 <div th:if="${#fields.hasGlobalErrors()}" class="message error" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></div>
                 <div class="customer-form-grid product-form-grid">

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Repository;
 public interface HoaDonRepository extends JpaRepository<HoaDon, Long> {
     java.util.List<HoaDon> findAllByOrderByThoiGianThanhToanDesc();
     boolean existsByKhachHang(KhachHang khachHang);
+    java.util.Optional<HoaDon> findByPaymentTransId(String paymentTransId);
 
     @Query(
             value = """

@@ -78,12 +78,10 @@
                                 <span th:if="${po.expectedDeliveryDate == null}">-</span>
                                 <strong th:if="${po.expectedDeliveryDate != null
                                       and po.expectedDeliveryDate.isBefore(today)
-                                      and po.status.name() != 'RECEIVED'}" class="message error">
-                                    Trễ hạn
-                                </strong>
+                                      and po.status.name() != 'RECEIVED'}" class="invoice-badge is-late">Trễ hạn</strong>
                             </td>
                             <td class="text-center" th:text="${po.receivedAt != null ? #temporals.format(po.receivedAt, 'dd/MM/yyyy HH:mm') : '-'}"></td>
-                            <td th:text="${#numbers.formatDecimal(po.totalCost, 0, 'COMMA', 0, 'POINT') + ' đ'}"></td>
+                            <td th:text="${#numbers.formatDecimal(po.totalCost, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
                             <td class="text-center">
                                 <span th:class="${po.status.name() == 'RECEIVED' ? 'invoice-badge is-paid' : 'invoice-badge is-pending'}"
                                       th:text="${po.status.displayName}"></span>

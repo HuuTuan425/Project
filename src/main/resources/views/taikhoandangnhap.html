@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Đăng nhập</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=7)}">
 </head>
 <body class="auth-page">
     <main class="auth-container">
@@ -52,11 +52,11 @@
                     <a th:href="@{/quen-mat-khau}">Quên mật khẩu?</a>
                 </div>
                 <div class="login-error-slot" aria-live="polite">
-                    <p th:if="${param.error}" class="message error">Tên đăng nhập hoặc mật khẩu không đúng.</p>
-                    <p th:if="${param.locked}" class="message error">Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.</p>
-                    <p th:if="${param.deleted}" class="message error">Tài khoản đã bị xóa. Vui lòng liên hệ quản trị viên.</p>
-                    <p th:if="${param.roleChanged}" class="message error">Quyền tài khoản vừa thay đổi. Vui lòng đăng nhập lại.</p>
-                    <p th:if="${param.passwordChanged}" class="message error">Mật khẩu vừa được đặt lại. Vui lòng đăng nhập lại bằng mật khẩu mới.</p>
+                    <p th:if="${param.error}" class="message error">Tên đăng nhập hoặc mật khẩu không đúng</p>
+                    <p th:if="${param.locked}" class="message error">Tài khoản bị khóa</p>
+                    <p th:if="${param.deleted}" class="message error">Tài khoản đã bị xóa</p>
+                    <p th:if="${param.roleChanged}" class="message error">Quyền tài khoản vừa thay đổi. Vui lòng đăng nhập lại</p>
+                    <p th:if="${param.passwordChanged}" class="message error">Mật khẩu vừa đặt lại. Vui lòng đăng nhập lại bằng mật khẩu mới</p>
                     <p th:if="${passwordResetSuccess}" class="message success" th:text="${passwordResetSuccess}"></p>
                 </div>
                 <button type="submit" class="btn btn-primary auth-submit">
@@ -79,6 +79,20 @@
             loginPasswordToggle.classList.toggle('is-visible', showPassword);
             loginPasswordToggle.setAttribute('aria-label', showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
         });
+
+        // Thông báo dưới ô mật khẩu tự mờ dần rồi biến mất sau 5 giây
+        const loginMessages = document.querySelectorAll('.login-error-slot .message');
+        if (loginMessages.length) {
+            // bỏ tham số (?error, ?locked...) khỏi địa chỉ để tải lại trang không hiện lại thông báo cũ
+            window.history.replaceState(null, '', window.location.pathname);
+            window.setTimeout(() => {
+                loginMessages.forEach(message => {
+                    message.style.transition = 'opacity 0.4s ease';
+                    message.style.opacity = '0';
+                    window.setTimeout(() => message.remove(), 400);
+                });
+            }, 5000);
+        }
     </script>
     <script th:if="${param.logout}">
         const logoutToast = document.querySelector('.toast');

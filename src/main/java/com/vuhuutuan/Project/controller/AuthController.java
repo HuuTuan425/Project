@@ -51,11 +51,15 @@ public class AuthController {
             HttpSession session
     ) {
         AppUser account = appUserRepository.findByUsernameIgnoreCase(username.trim()).orElse(null);
-        if (account == null
-                || account.isDeleted()
-                || !account.isEnabled()
-                || !passwordEncoder.matches(password, account.getPasswordHash())) {
+        if (account == null || !passwordEncoder.matches(password, account.getPasswordHash())) {
             return "redirect:/dang-nhap?error";
+        }
+        // Chỉ báo rõ lý do khi đã nhập đúng mật khẩu, để người ngoài không dò được trạng thái tài khoản.
+        if (account.isDeleted()) {
+            return "redirect:/dang-nhap?deleted";
+        }
+        if (!account.isEnabled()) {
+            return "redirect:/dang-nhap?locked";
         }
 
         accountService.recordLogin(account.getUsername());

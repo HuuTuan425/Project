@@ -9,7 +9,7 @@
                     <h1>Quản lý mặt hàng</h1>
                     <p class="list-count" th:text="${'Hiển thị ' + totalMatHang + ' mặt hàng'}"></p>
                 </div>
-                <a th:if="${isAdmin}" th:href="@{/mat-hang/them}" class="btn btn-success">＋ Thêm mặt hàng</a>
+                <a th:if="${canManageProducts}" th:href="@{/mat-hang/them}" class="btn btn-success">＋ Thêm mặt hàng</a>
             </div>
             <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
             <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
@@ -56,9 +56,9 @@
                             <td th:text="${mh.loaiMatHang.displayName}"></td>
                             <td th:text="${#strings.isEmpty(mh.hangSanXuat) ? '-' : mh.hangSanXuat}"></td>
                             <td class="text-center"
-                                th:text="${#numbers.formatDecimal(mh.giaBanGoc, 0, 'COMMA', 0, 'POINT') + ' đ'}"></td>
+                                th:text="${#numbers.formatDecimal(mh.giaBanGoc, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
                             <td class="text-center"
-                                th:text="${mh.giaKhuyenMai != null ? #numbers.formatDecimal(mh.giaKhuyenMai, 0, 'COMMA', 0, 'POINT') + ' đ' : '-'}"></td>
+                                th:text="${mh.giaKhuyenMai != null ? #numbers.formatDecimal(mh.giaKhuyenMai, 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}"></td>
                             <td class="text-center" th:text="${mh.quantityInStock}"></td>
                             <td class="text-center product-expiry" th:with="expiry=${nearestExpiry[mh.maMatHang]}">
                                 <th:block th:if="${expiry != null}">
@@ -78,11 +78,11 @@
                             </td>
                             <td class="text-center">
                                 <div class="customer-actions">
-                                    <a th:if="${isAdmin}" th:href="@{/mat-hang/sua/{id}(id=${mh.maMatHang})}"
+                                    <a th:if="${canManageProducts}" th:href="@{/mat-hang/sua/{id}(id=${mh.maMatHang})}"
                                        class="btn btn-sm btn-outline-primary">
                                         <span aria-hidden="true">✏️</span> Sửa
                                     </a>
-                                    <button th:if="${isAdmin}" type="button"
+                                    <button th:if="${canManageProducts}" type="button"
                                             class="btn btn-sm btn-outline-danger product-delete-trigger"
                                             th:attr="data-delete-url=@{/mat-hang/xoa/{id}(id=${mh.maMatHang})},
                                                      data-product-name=${mh.tenMatHang}">

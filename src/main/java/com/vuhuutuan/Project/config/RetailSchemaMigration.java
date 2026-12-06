@@ -125,6 +125,21 @@ public class RetailSchemaMigration implements ApplicationRunner {
                     "CREATE INDEX idx_lo_hang_fefo ON lo_hang (ma_mat_hang, han_su_dung, ma_lo_hang)");
             ensureIndex(statement, metadata, catalog, "hoa_don", "idx_hoa_don_ngay",
                     "CREATE INDEX idx_hoa_don_ngay ON hoa_don (thoi_gian_thanh_toan)");
+            // Mã giao dịch của cổng thanh toán (MoMo, ZaloPay); duy nhất để một giao dịch chỉ lập một hóa đơn.
+            // Bản trước đặt tên cột là ma_giao_dich_momo; đổi tên, giữ dữ liệu.
+            if (columnExists(metadata, catalog, "hoa_don", "ma_giao_dich_momo")
+                    && !columnExists(metadata, catalog, "hoa_don", "ma_giao_dich")) {
+                statement.executeUpdate(
+                        "ALTER TABLE hoa_don RENAME COLUMN ma_giao_dich_momo TO ma_giao_dich");
+            }
+            ensureColumn(statement, metadata, catalog, "hoa_don", "ma_giao_dich",
+                    "ALTER TABLE hoa_don ADD COLUMN ma_giao_dich VARCHAR(50) NULL");
+            if (indexExists(metadata, catalog, "hoa_don", "uk_hoa_don_momo")) {
+                statement.executeUpdate(
+                        "ALTER TABLE hoa_don RENAME INDEX uk_hoa_don_momo TO uk_hoa_don_ma_giao_dich");
+            }
+            ensureIndex(statement, metadata, catalog, "hoa_don", "uk_hoa_don_ma_giao_dich",
+                    "CREATE UNIQUE INDEX uk_hoa_don_ma_giao_dich ON hoa_don (ma_giao_dich)");
             // Nhân viên bán hàng của hóa đơn và lô đã xuất của chi tiết hóa đơn: khai báo khóa ngoại thật.
             // Cột vẫn cho phép NULL để giữ hóa đơn cũ; giá trị trỏ tới bản ghi không tồn tại được đưa về NULL trước.
             statement.executeUpdate(
@@ -301,14 +316,25 @@ public class RetailSchemaMigration implements ApplicationRunner {
             String index,
             String ddl
     ) throws SQLException {
+        if (!indexExists(metadata, catalog, table, index)) {
+            statement.executeUpdate(ddl);
+        }
+    }
+
+    private boolean indexExists(
+            DatabaseMetaData metadata,
+            String catalog,
+            String table,
+            String index
+    ) throws SQLException {
         try (ResultSet indexes = metadata.getIndexInfo(catalog, null, table, false, false)) {
             while (indexes.next()) {
                 if (index.equalsIgnoreCase(indexes.getString("INDEX_NAME"))) {
-                    return;
+                    return true;
                 }
             }
         }
-        statement.executeUpdate(ddl);
+        return false;
     }
 
     private void ensureForeignKey(

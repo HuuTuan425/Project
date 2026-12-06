@@ -1936,6 +1936,83 @@ body.auth-page {
     color: #991b1b;
 }
 
+#external-payment-confirmation label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#external-payment-confirmation input[type="checkbox"] {
+    width: 18px;
+    min-height: 0;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    flex: none;
+    accent-color: #2563eb;
+}
+
+.bank-qr-panel {
+    margin: 0 0 12px;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    text-align: center;
+}
+
+.bank-qr-title {
+    margin: 0 0 8px;
+    font-weight: 650;
+}
+
+.bank-qr-panel img {
+    display: block;
+    width: 100%;
+    max-width: 240px;
+    margin: 0 auto 8px;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.bank-qr-panel [hidden] {
+    display: none;
+}
+
+.bank-qr-hint,
+.bank-qr-account {
+    margin: 4px 0 0;
+    color: #475569;
+    font-size: 0.85rem;
+}
+
+.bank-qr-account {
+    font-weight: 650;
+}
+
+#gateway-payment-note {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border: 1px solid #f9c6e0;
+    border-radius: 9px;
+    background: #fdf2f8;
+    color: #9d174d;
+    font-size: 0.85rem;
+}
+
+.invoice-badge.is-late {
+    display: flex;
+    width: fit-content;
+    margin: 4px auto 0;
+    padding: 2px 8px;
+    background: #fee2e2;
+    color: #991b1b;
+    font-size: 0.72rem;
+}
+
 .invoice-actions .btn-success {
     background: #2563eb;
     border-color: #2563eb;
@@ -2298,8 +2375,7 @@ body.auth-page {
 }
 
 .confirmation-dialog::backdrop {
-    background: rgb(15 23 42 / 55%);
-    backdrop-filter: blur(2px);
+    background: rgb(15 23 42 / 35%);
 }
 
 .confirmation-dialog-dismiss {

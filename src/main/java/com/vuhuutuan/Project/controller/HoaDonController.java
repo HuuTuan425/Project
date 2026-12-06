@@ -9,6 +9,11 @@ import com.vuhuutuan.Project.config.SessionAuthInterceptor;
 import com.vuhuutuan.Project.service.HoaDonService;
 import com.vuhuutuan.Project.service.KhachHangService;
 import com.vuhuutuan.Project.service.MatHangService;
+import com.vuhuutuan.Project.service.MomoPaymentService;
+import com.vuhuutuan.Project.service.ZaloPayPaymentService;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import jakarta.servlet.http.HttpSession;
@@ -37,19 +42,34 @@ import java.util.Locale;
 @RequestMapping("/hoa-don")
 public class HoaDonController {
     private static final int INVOICE_PAGE_SIZE = 10;
+    private static final String PENDING_PAYMENT_ATTRIBUTE = "pendingGatewayPayments";
 
     private final HoaDonService hoaDonService;
     private final KhachHangService khachHangService;
     private final MatHangService matHangService;
+    private final MomoPaymentService momoPaymentService;
+    private final ZaloPayPaymentService zaloPayPaymentService;
+
+    // Tài khoản ngân hàng nhận tiền của siêu thị, dùng để tạo mã VietQR cho chuyển khoản.
+    @Value("${bank.bin:}")
+    private String bankBin;
+    @Value("${bank.account-no:}")
+    private String bankAccountNo;
+    @Value("${bank.account-name:}")
+    private String bankAccountName;
 
     public HoaDonController(
             HoaDonService hoaDonService,
             KhachHangService khachHangService,
-            MatHangService matHangService
+            MatHangService matHangService,
+            MomoPaymentService momoPaymentService,
+            ZaloPayPaymentService zaloPayPaymentService
     ) {
         this.hoaDonService = hoaDonService;
         this.khachHangService = khachHangService;
         this.matHangService = matHangService;
+        this.momoPaymentService = momoPaymentService;
+        this.zaloPayPaymentService = zaloPayPaymentService;
     }
 
     @GetMapping
@@ -148,6 +168,10 @@ public class HoaDonController {
             Model model,
             RedirectAttributes redirectAttributes
     ) {
+        if (invoiceForm.getPaymentMethod() == PaymentMethod.MOMO
+                || invoiceForm.getPaymentMethod() == PaymentMethod.ZALOPAY) {
+            return startGatewayPayment(invoiceForm, session, model);
+        }
         try {
             var invoice = hoaDonService.createInvoice(
                     invoiceForm.getCustomerId(),
@@ -165,6 +189,143 @@ public class HoaDonController {
             addInvoiceOptions(model);
             return "hoadon/form";
         }
+    }
+
+    /**
+     * Bước 1 của thanh toán qua cổng (MoMo, ZaloPay): tính số tiền, tạo yêu cầu thanh toán và chuyển
+     * sang trang của cổng (có mã QR để khách quét). Hóa đơn chưa được lưu và kho chưa bị trừ cho đến
+     * khi cổng báo thanh toán thành công.
+     */
+    private String startGatewayPayment(InvoiceForm invoiceForm, HttpSession session, Model model) {
+        try {
+            long amount = hoaDonService.quoteAmountDue(
+                    invoiceForm.getCustomerId(), invoiceForm.getLines(), invoiceForm.getPointsToRedeem());
+            PaymentMethod method = invoiceForm.getPaymentMethod();
+            String orderId;
+            String payUrl;
+            if (method == PaymentMethod.MOMO) {
+                orderId = "SIEUTHI" + System.currentTimeMillis()
+                        + String.format("%03d", ThreadLocalRandom.current().nextInt(1000));
+                payUrl = momoPaymentService.createPayment(orderId, amount, "Thanh toán hóa đơn siêu thị");
+            } else {
+                orderId = zaloPayPaymentService.newAppTransId();
+                payUrl = zaloPayPaymentService.createOrder(orderId, amount, "Thanh toán hóa đơn siêu thị");
+            }
+            pendingPayments(session).put(orderId,
+                    new PendingGatewayPayment(invoiceForm, method, amount, currentUsername(session)));
+            return "redirect:" + payUrl;
+        } catch (IllegalArgumentException | IllegalStateException exception) {
+            model.addAttribute("errorMessage", exception.getMessage());
+            addInvoiceOptions(model);
+            return "hoadon/form";
+        }
+    }
+
+    /** Bước 2 (MoMo): MoMo chuyển trình duyệt về đây kèm kết quả giao dịch đã ký. */
+    @GetMapping("/momo/ket-qua")
+    public String momoResult(
+            @RequestParam Map<String, String> params,
+            HttpSession session,
+            Model model,
+            RedirectAttributes redirectAttributes
+    ) {
+        if (!momoPaymentService.isValidResult(params)) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Kết quả thanh toán MoMo không hợp lệ (sai chữ ký).");
+            return "redirect:/hoa-don/lap";
+        }
+        return finishGatewayPayment(PaymentMethod.MOMO, params.get("orderId"), params.get("transId"),
+                "0".equals(params.get("resultCode")), params.get("amount"), params.get("message"),
+                session, model, redirectAttributes);
+    }
+
+    /** Bước 2 (ZaloPay): ZaloPay chuyển trình duyệt về đây kèm checksum. */
+    @GetMapping("/zalopay/ket-qua")
+    public String zaloPayResult(
+            @RequestParam Map<String, String> params,
+            HttpSession session,
+            Model model,
+            RedirectAttributes redirectAttributes
+    ) {
+        if (!zaloPayPaymentService.isValidRedirect(params)) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Kết quả thanh toán ZaloPay không hợp lệ (sai checksum).");
+            return "redirect:/hoa-don/lap";
+        }
+        String appTransId = params.get("apptransid");
+        return finishGatewayPayment(PaymentMethod.ZALOPAY, appTransId, appTransId,
+                "1".equals(params.get("status")), params.get("amount"), "giao dịch bị hủy hoặc thất bại",
+                session, model, redirectAttributes);
+    }
+
+    private String finishGatewayPayment(
+            PaymentMethod method,
+            String orderId,
+            String transId,
+            boolean success,
+            String paidAmount,
+            String failureMessage,
+            HttpSession session,
+            Model model,
+            RedirectAttributes redirectAttributes
+    ) {
+        String gateway = method.getDisplayName();
+        PendingGatewayPayment pending = pendingPayments(session).remove(orderId);
+        if (pending == null || pending.method() != method) {
+            var existing = success ? hoaDonService.findByPaymentTransId(transId) : null;
+            if (existing != null) {
+                return "redirect:/hoa-don/" + existing.getMaHoaDon();
+            }
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    "Không tìm thấy giao dịch " + gateway + " đang chờ trong phiên làm việc này.");
+            return "redirect:/hoa-don/lap";
+        }
+        model.addAttribute("invoiceForm", pending.form());
+        if (!success) {
+            model.addAttribute("errorMessage", "Thanh toán " + gateway + " chưa thành công: " + failureMessage);
+            addInvoiceOptions(model);
+            return "hoadon/form";
+        }
+        if (!String.valueOf(pending.amount()).equals(paidAmount)) {
+            model.addAttribute("errorMessage", "Số tiền " + gateway + " báo về không khớp với hóa đơn (mã giao dịch "
+                    + transId + "). Cần đối soát và hoàn tiền cho khách.");
+            addInvoiceOptions(model);
+            return "hoadon/form";
+        }
+        try {
+            InvoiceForm form = pending.form();
+            var invoice = hoaDonService.createGatewayInvoice(
+                    form.getCustomerId(),
+                    form.getLines(),
+                    form.getPointsToRedeem(),
+                    pending.cashierUsername(),
+                    method,
+                    pending.amount(),
+                    transId
+            );
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Khách đã thanh toán qua " + gateway + " (mã giao dịch " + transId + "). Đã lập hóa đơn thành công.");
+            return "redirect:/hoa-don/" + invoice.getMaHoaDon();
+        } catch (IllegalArgumentException exception) {
+            model.addAttribute("errorMessage", "Khách đã thanh toán " + gateway + " (mã giao dịch " + transId
+                    + ") nhưng không lập được hóa đơn: " + exception.getMessage()
+                    + " Cần hoàn tiền cho khách.");
+            addInvoiceOptions(model);
+            return "hoadon/form";
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, PendingGatewayPayment> pendingPayments(HttpSession session) {
+        Object stored = session.getAttribute(PENDING_PAYMENT_ATTRIBUTE);
+        if (stored instanceof Map<?, ?> map) {
+            return (Map<String, PendingGatewayPayment>) map;
+        }
+        Map<String, PendingGatewayPayment> created = new ConcurrentHashMap<>();
+        session.setAttribute(PENDING_PAYMENT_ATTRIBUTE, created);
+        return created;
+    }
+
+    private record PendingGatewayPayment(
+            InvoiceForm form, PaymentMethod method, long amount, String cashierUsername) {
     }
 
     @GetMapping("/bao-cao")
@@ -250,6 +411,9 @@ public class HoaDonController {
         model.addAttribute("matHangs", products);
         model.addAttribute("giaMatHangs", productPrices);
         model.addAttribute("paymentMethods", Arrays.asList(PaymentMethod.values()));
+        model.addAttribute("bankBin", bankBin);
+        model.addAttribute("bankAccountNo", bankAccountNo);
+        model.addAttribute("bankAccountName", bankAccountName);
         int redeemablePoints = 0;
         for (KhachHang customer : customers) {
             if (customer.getMaKhachHang().equals(form.getCustomerId())) {

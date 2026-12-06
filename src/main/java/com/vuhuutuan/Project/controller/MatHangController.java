@@ -1,6 +1,9 @@
 package com.vuhuutuan.Project.controller;
 
+import com.vuhuutuan.Project.config.SessionAuthInterceptor;
 import com.vuhuutuan.Project.model.LoaiMatHang;
+import com.vuhuutuan.Project.model.SessionUser;
+import jakarta.servlet.http.HttpSession;
 import com.vuhuutuan.Project.model.MatHang;
 import com.vuhuutuan.Project.service.MatHangService;
 import jakarta.validation.Valid;
@@ -32,7 +35,10 @@ public class MatHangController {
     }
 
     @GetMapping
-    public String danhSach(@RequestParam(required = false) String q, Model model) {
+    public String danhSach(@RequestParam(required = false) String q, Model model, HttpSession session) {
+        // Thủ kho (và quản trị viên) được thêm, sửa, xóa; nhân viên mua hàng chỉ xem
+        SessionUser user = (SessionUser) session.getAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE);
+        model.addAttribute("canManageProducts", user != null && (user.isAdmin() || user.isWarehouse()));
         String search = q == null ? "" : q.trim();
         Long productId = null;
         if (!search.isEmpty()) {

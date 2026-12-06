@@ -35,7 +35,7 @@ public class AuthController {
         if (user == null) {
             return "redirect:/dang-nhap";
         }
-        return defaultPage(user);
+        return "redirect:" + defaultPage(user);
     }
 
     @GetMapping("/dang-nhap")

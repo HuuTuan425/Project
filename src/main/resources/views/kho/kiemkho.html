@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Kiểm kho')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Kiểm kho</h1>
+                    <p class="list-count">Đếm hàng thực tế trên kệ và trong kho, nhập số đếm được. Ô để trống là chưa kiểm mặt hàng đó.</p>
+                </div>
+                <a th:href="@{/kho}" class="btn btn-secondary">Phiếu kho</a>
+            </div>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <div class="customer-filter stocktake-filter">
+                <div>
+                    <label for="stocktake-category">Danh mục</label>
+                    <select id="stocktake-category">
+                        <option value="">Tất cả danh mục</option>
+                        <option th:each="c : ${danhMucs}" th:value="${c.maDanhMuc}" th:text="${c.tenDanhMuc}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label for="stocktake-search">Tìm mặt hàng</label>
+                    <input id="stocktake-search" type="search" placeholder="Nhập tên mặt hàng...">
+                </div>
+            </div>
+
+            <form th:action="@{/kho/kiem-kho}" method="post" id="stocktake-form">
+                <div class="customer-table-scroll">
+                    <table class="customer-table stocktake-table align-middle">
+                        <thead>
+                            <tr>
+                                <th scope="col">Mã</th>
+                                <th scope="col">Mặt hàng</th>
+                                <th scope="col">Danh mục</th>
+                                <th class="text-center" scope="col">Tồn hệ thống</th>
+                                <th class="text-center" scope="col">Thực tế</th>
+                                <th class="text-center" scope="col">Chênh lệch</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="p : ${products}" class="stocktake-row"
+                                th:attr="data-name=${#strings.toLowerCase(p.tenMatHang)},data-category=${p.danhMuc != null ? p.danhMuc.maDanhMuc : ''},data-stock=${p.quantityInStock}">
+                                <td th:text="${p.maMatHang}"></td>
+                                <td class="customer-name-cell" th:text="${p.tenMatHang}"></td>
+                                <td th:text="${p.danhMuc != null ? p.danhMuc.tenDanhMuc : '-'}"></td>
+                                <td class="text-center" th:text="${p.quantityInStock}"></td>
+                                <td class="text-center">
+                                    <input type="number" min="0" step="1" class="stocktake-input"
+                                           th:name="${'thucTe_' + p.maMatHang}" th:attr="aria-label=${'Số lượng thực tế của ' + p.tenMatHang}">
+                                </td>
+                                <td class="text-center stock-diff">-</td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(products)}">
+                                <td colspan="6" class="invoice-history-empty">Chưa có mặt hàng nào.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="stocktake-footer">
+                    <div class="form-group">
+                        <label for="stocktake-note">Ghi chú</label>
+                        <input id="stocktake-note" type="text" name="ghiChu" maxlength="500" placeholder="Ví dụ: Kiểm kho cuối tháng 12">
+                    </div>
+                    <p class="stocktake-summary" id="stocktake-summary">Chưa nhập số lượng thực tế.</p>
+                    <button type="submit" class="btn btn-primary">Hoàn thành kiểm kho</button>
+                </div>
+            </form>
+            <script>
+                (() => {
+                    const rows = Array.from(document.querySelectorAll('.stocktake-row'));
+                    const category = document.getElementById('stocktake-category');
+                    const search = document.getElementById('stocktake-search');
+                    const summary = document.getElementById('stocktake-summary');
+                    const applyFilter = () => {
+                        const keyword = search.value.trim().toLowerCase();
+                        rows.forEach((row) => {
+                            const matchCategory = !category.value || row.dataset.category === category.value;
+                            const matchName = !keyword || row.dataset.name.includes(keyword);
+                            row.hidden = !(matchCategory && matchName);
+                        });
+                    };
+                    const updateDiffs = () => {
+                        let checked = 0, minus = 0, plus = 0;
+                        rows.forEach((row) => {
+                            const input = row.querySelector('.stocktake-input');
+                            const cell = row.querySelector('.stock-diff');
+                            cell.classList.remove('is-minus', 'is-plus');
+                            if (input.value === '') { cell.textContent = '-'; return; }
+                            checked++;
+                            const diff = Number(input.value) - Number(row.dataset.stock);
+                            cell.textContent = diff > 0 ? '+' + diff : String(diff);
+                            if (diff < 0) { cell.classList.add('is-minus'); minus++; }
+                            if (diff > 0) { cell.classList.add('is-plus'); plus++; }
+                        });
+                        summary.textContent = checked === 0 ? 'Chưa nhập số lượng thực tế.'
+                            : 'Đã kiểm ' + checked + ' mặt hàng: ' + minus + ' thiếu, ' + plus + ' thừa, '
+                              + (checked - minus - plus) + ' khớp.';
+                    };
+                    category.addEventListener('change', applyFilter);
+                    search.addEventListener('input', applyFilter);
+                    rows.forEach((row) => row.querySelector('.stocktake-input').addEventListener('input', updateDiffs));
+                    document.getElementById('stocktake-form').addEventListener('submit', (event) => {
+                        const changed = rows.filter((row) => {
+                            const value = row.querySelector('.stocktake-input').value;
+                            return value !== '' && Number(value) !== Number(row.dataset.stock);
+                        }).length;
+                        if (changed > 0 && !confirm('Cân bằng kho cho ' + changed + ' mặt hàng có chênh lệch?')) {
+                            event.preventDefault();
+                        }
+                    });
+                })();
+            </script>
+        </section>
+    </div>
+</body>
+</html>

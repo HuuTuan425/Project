@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Chấm công')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Chấm công</h1>
+                    <p class="list-count" th:text="${'Hôm nay ' + todayLabel}"></p>
+                </div>
+            </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <div class="clock-card">
+                <div class="clock-now">
+                    <span class="clock-time" id="clock-time">--:--</span>
+                    <span class="clock-state" th:if="${openAttendance != null}"
+                          th:text="${'Đang trong ca từ ' + #temporals.format(openAttendance.checkIn, 'HH:mm')}"></span>
+                    <span class="clock-state is-off" th:if="${openAttendance == null}">Chưa vào ca</span>
+                </div>
+                <div class="clock-shifts">
+                    <strong>Ca hôm nay</strong>
+                    <span th:each="s : ${todayShifts}" class="shift-pill" th:text="${s.shift.label}"></span>
+                    <span th:if="${#lists.isEmpty(todayShifts)}" class="category-description">Không có ca được xếp</span>
+                </div>
+                <form th:if="${openAttendance == null}" th:action="@{/cham-cong/vao}" method="post">
+                    <button type="submit" class="btn btn-success clock-button">Vào ca</button>
+                </form>
+                <form th:if="${openAttendance != null}" th:action="@{/cham-cong/ra}" method="post">
+                    <button type="submit" class="btn btn-primary clock-button is-out">Ra ca</button>
+                </form>
+            </div>
+
+            <div class="customer-stat-grid">
+                <div class="customer-stat"><small th:text="${'Giờ công ' + monthLabel}"></small>
+                    <strong th:text="${summary != null ? #numbers.formatDecimal(summary.hours, 1, 'POINT', 1, 'COMMA') + ' giờ' : '0 giờ'}"></strong></div>
+                <div class="customer-stat"><small>Ngày công</small>
+                    <strong th:text="${summary != null ? summary.days + ' ngày' : '0 ngày'}"></strong></div>
+                <div class="customer-stat"><small>Lần chấm công</small>
+                    <strong th:text="${#lists.size(entries)}"></strong></div>
+                <div class="customer-stat"><small>Ca sắp tới (7 ngày)</small>
+                    <strong th:text="${#lists.size(upcoming)}"></strong></div>
+            </div>
+
+            <div class="hr-two-columns">
+                <section class="invoice-items">
+                    <div class="invoice-section-heading"><h2>Lịch làm việc sắp tới</h2></div>
+                    <ul class="dashboard-list" th:if="${!#lists.isEmpty(upcoming)}">
+                        <li th:each="s : ${upcoming}">
+                            <div class="dashboard-list-main">
+                                <strong th:text="${#temporals.format(s.workDate, 'dd/MM/yyyy')}"></strong>
+                                <span th:text="${s.shift.label}"></span>
+                            </div>
+                        </li>
+                    </ul>
+                    <p th:if="${#lists.isEmpty(upcoming)}" class="dashboard-empty">Chưa có lịch trong 7 ngày tới.</p>
+                </section>
+                <section class="invoice-items">
+                    <div class="invoice-section-heading"><h2 th:text="${'Chấm công ' + monthLabel}"></h2></div>
+                    <div class="invoice-table-scroll">
+                        <table class="invoice-table">
+                            <thead><tr><th>Ngày</th><th>Vào</th><th>Ra</th><th>Số giờ</th></tr></thead>
+                            <tbody>
+                                <tr th:each="e : ${entries}">
+                                    <td th:text="${#temporals.format(e.workDate, 'dd/MM')}"></td>
+                                    <td th:text="${#temporals.format(e.checkIn, 'HH:mm')}"></td>
+                                    <td th:text="${e.checkOut != null ? #temporals.format(e.checkOut, 'HH:mm') : 'Đang làm'}"></td>
+                                    <td th:text="${#numbers.formatDecimal(e.hours, 1, 'POINT', 2, 'COMMA')}"></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(entries)}"><td colspan="4" class="invoice-history-empty">Chưa chấm công tháng này.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+            <script>
+                (() => {
+                    const clock = document.getElementById('clock-time');
+                    const tick = () => { clock.textContent = new Date().toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit', second: '2-digit'}); };
+                    tick(); setInterval(tick, 1000);
+                })();
+            </script>
+        </section>
+    </div>
+</body>
+</html>

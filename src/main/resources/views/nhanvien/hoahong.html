@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Bảng hoa hồng')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Bảng hoa hồng</h1>
+                    <p class="list-count" th:text="${monthLabel + ' · Hoa hồng tính trên doanh thu các hóa đơn nhân viên lập, không tính hóa đơn đã hủy'}"></p>
+                </div>
+                <div class="page-heading-actions">
+                    <a class="btn btn-secondary" th:href="@{/nhan-vien/hoa-hong(thang=${previousMonth})}">‹ Tháng trước</a>
+                    <a class="btn btn-secondary" th:href="@{/nhan-vien/hoa-hong}">Tháng này</a>
+                    <a class="btn btn-secondary" th:href="@{/nhan-vien/hoa-hong(thang=${nextMonth})}">Tháng sau ›</a>
+                </div>
+            </div>
+            <div class="customer-stat-grid">
+                <div class="customer-stat"><small>Tổng doanh thu</small><strong th:text="${#numbers.formatDecimal(totalRevenue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong></div>
+                <div class="customer-stat"><small>Tổng hoa hồng</small><strong th:text="${#numbers.formatDecimal(totalCommission, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong></div>
+                <div class="customer-stat"><small>Số nhân viên</small><strong th:text="${#lists.size(rows)}"></strong></div>
+            </div>
+            <div class="customer-table-scroll">
+                <table class="customer-table align-middle">
+                    <thead>
+                        <tr><th>Nhân viên</th><th class="text-center">Số hóa đơn</th><th class="text-center">Doanh thu</th>
+                            <th class="text-center">Tỷ lệ</th><th class="text-center">Hoa hồng</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="r : ${rows}">
+                            <td class="customer-name-cell" th:text="${r.employee.fullName != null and !#strings.isEmpty(r.employee.fullName) ? r.employee.fullName : r.employee.username}"></td>
+                            <td class="text-center" th:text="${r.invoiceCount}"></td>
+                            <td class="text-center" th:text="${#numbers.formatDecimal(r.revenue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            <td class="text-center" th:text="${#numbers.formatDecimal(r.rate, 1, 'POINT', 1, 'COMMA') + '%'}"></td>
+                            <td class="text-center"><strong class="payroll-total" th:text="${#numbers.formatDecimal(r.commission, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(rows)}"><td colspan="5" class="invoice-history-empty">Chưa có hóa đơn hoặc chưa thiết lập hoa hồng.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="stock-filter-hint" th:if="${isAdmin}">Đặt tỷ lệ hoa hồng cho từng nhân viên ở trang <a th:href="@{/nhan-vien/thiet-lap}">Thiết lập nhân viên</a>.</p>
+        </section>
+    </div>
+</body>
+</html>

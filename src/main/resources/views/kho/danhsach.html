@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Phiếu kho')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Phiếu kho</h1>
+                    <p class="list-count" th:text="${'Có ' + #lists.size(documents) + ' phiếu'}"></p>
+                </div>
+                <div class="page-heading-actions" th:if="${isAdmin or isWarehouse}">
+                    <a th:href="@{/kho/kiem-kho}" class="btn btn-secondary">Kiểm kho</a>
+                    <a th:href="@{/kho/xuat(loai='xuat-noi-bo')}" class="btn btn-secondary">Xuất dùng nội bộ</a>
+                    <a th:href="@{/kho/xuat(loai='xuat-huy')}" class="btn btn-success">Xuất hủy</a>
+                </div>
+            </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <nav class="stock-filter" aria-label="Loại phiếu">
+                <a th:href="@{/kho}" th:class="${'stock-filter-chip' + (loai == null ? ' active' : '')}">Tất cả</a>
+                <a th:each="t : ${types}" th:href="@{/kho(loai=${t.slug})}"
+                   th:class="${'stock-filter-chip' + (loai == t.slug ? ' active' : '')}" th:text="${t.displayName}"></a>
+            </nav>
+
+            <div class="customer-table-scroll">
+                <table class="customer-table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Mã phiếu</th>
+                            <th scope="col">Loại</th>
+                            <th scope="col">Thời gian</th>
+                            <th scope="col">Người lập</th>
+                            <th class="text-center" scope="col">Số mặt hàng</th>
+                            <th class="text-center" scope="col">Giá trị (giá vốn)</th>
+                            <th scope="col">Ghi chú</th>
+                            <th scope="col"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="d : ${documents}">
+                            <td th:text="${'PK' + d.id}"></td>
+                            <td><span th:class="${'stock-doc-type is-' + d.type.slug}" th:text="${d.type.displayName}"></span></td>
+                            <td th:text="${#temporals.format(d.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+                            <td th:text="${d.createdBy != null ? d.createdBy.username : '-'}"></td>
+                            <td class="text-center" th:text="${#lists.size(d.lines)}"></td>
+                            <td class="text-center" th:text="${#numbers.formatDecimal(d.totalValue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            <td class="category-description" th:text="${#strings.isEmpty(d.note) ? '-' : #strings.abbreviate(d.note, 60)}"></td>
+                            <td><a class="btn btn-sm btn-outline-primary" th:href="@{/kho/{id}(id=${d.id})}">Xem</a></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(documents)}">
+                            <td colspan="8" class="invoice-history-empty">Chưa có phiếu kho nào.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

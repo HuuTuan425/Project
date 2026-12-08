@@ -4551,3 +4551,357 @@ a.dashboard-list-main:hover strong {
     font-size: 0.86rem;
     font-weight: 650;
 }
+
+/* Bảng xếp hạng trên trang tổng quan */
+.dashboard-rank-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.rank-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.rank-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+}
+
+.rank-controls select {
+    min-height: 36px;
+    padding: 4px 10px;
+    border: 1px solid #d6ded9;
+    border-radius: 10px;
+    background: #fff;
+    font: inherit;
+    font-size: 14px;
+}
+
+.best-seller-list.is-customers .best-seller-bar span {
+    background: linear-gradient(90deg, #38bdf8, #0369a1);
+}
+
+.best-seller-line a {
+    overflow: hidden;
+    color: #14532d;
+    font-weight: 600;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.best-seller-line a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 960px) {
+    .dashboard-rank-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Menu chia nhóm */
+.menu-group {
+    margin: 14px 12px 4px;
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.menu {
+    overflow-y: auto;
+}
+
+/* Kho hàng */
+.stock-doc-type {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.stock-doc-type.is-kiem-kho { background: #dbeafe; color: #1d4ed8; }
+.stock-doc-type.is-xuat-huy { background: #fee2e2; color: #b91c1c; }
+.stock-doc-type.is-xuat-noi-bo { background: #fef3c7; color: #92400e; }
+
+.stock-diff.is-minus { color: #b91c1c; font-weight: 700; }
+.stock-diff.is-plus { color: #15803d; font-weight: 700; }
+
+.stocktake-filter {
+    grid-template-columns: minmax(180px, 260px) minmax(240px, 1fr);
+}
+
+.stocktake-input,
+.price-input,
+.salary-table input,
+.salary-table select {
+    width: 100%;
+    min-width: 90px;
+    min-height: 38px;
+    padding: 6px 8px;
+    border: 1px solid #d6ded9;
+    border-radius: 8px;
+    font: inherit;
+}
+
+.stocktake-input {
+    max-width: 110px;
+    text-align: center;
+}
+
+.stocktake-footer {
+    display: grid;
+    grid-template-columns: minmax(240px, 1fr) auto auto;
+    align-items: end;
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.stocktake-footer .form-group {
+    margin: 0;
+}
+
+.stocktake-summary {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 14px;
+}
+
+/* Thiết lập giá */
+.price-filter {
+    grid-template-columns: minmax(200px, 280px);
+}
+
+.price-table {
+    min-width: 1100px;
+}
+
+.price-name,
+.price-category {
+    display: block;
+}
+
+.price-category {
+    color: var(--color-muted);
+    font-size: 12px;
+}
+
+.price-input.is-changed {
+    border-color: #f59e0b;
+    background: #fffbeb;
+}
+
+.price-margin.is-minus { color: #b91c1c; font-weight: 700; }
+.price-margin.is-plus { color: #15803d; font-weight: 700; }
+
+/* Nhân viên */
+.employee-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.employee-cell .care-avatar {
+    width: 38px;
+    height: 38px;
+    font-size: 15px;
+}
+
+.employee-cell small,
+.customer-name-cell small {
+    display: block;
+    font-weight: 400;
+}
+
+.shift-add-form {
+    grid-template-columns: minmax(160px, 1fr) 150px 150px auto;
+}
+
+.attendance-form {
+    grid-template-columns: 220px 220px minmax(160px, 1fr) auto;
+}
+
+.schedule-table {
+    min-width: 980px;
+}
+
+.schedule-table th small {
+    display: block;
+    color: var(--color-muted);
+    font-weight: 400;
+}
+
+.schedule-table .is-today {
+    background: #f0fdf4;
+}
+
+.schedule-slot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 3px 0;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.schedule-slot input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-primary);
+}
+
+.timesheet-table {
+    min-width: 1200px;
+    font-size: 13px;
+}
+
+.timesheet-table th,
+.timesheet-table td {
+    padding: 8px 4px;
+    text-align: center;
+}
+
+.timesheet-table .timesheet-name {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 150px;
+    background: #fff;
+    text-align: left;
+}
+
+.timesheet-table thead .timesheet-name {
+    background: #f1f5f9;
+}
+
+.timesheet-table .is-weekend {
+    background: #f8fafc;
+}
+
+.timesheet-hours {
+    display: inline-block;
+    min-width: 30px;
+    padding: 2px 4px;
+    border-radius: 6px;
+    background: #dcfce7;
+    color: #166534;
+    font-weight: 600;
+}
+
+.payroll-table {
+    min-width: 1100px;
+}
+
+.payroll-total {
+    color: #15803d;
+}
+
+.hr-two-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 16px;
+}
+
+.clock-card {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 16px;
+    padding: 20px 24px;
+    border: 1px solid #bbf7d0;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #f0fdf4, #fff);
+}
+
+.clock-now {
+    display: flex;
+    flex-direction: column;
+}
+
+.clock-time {
+    color: #14532d;
+    font-size: 40px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.clock-state {
+    color: #15803d;
+    font-weight: 600;
+}
+
+.clock-state.is-off {
+    color: var(--color-muted);
+}
+
+.clock-shifts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.clock-shifts strong {
+    width: 100%;
+}
+
+.shift-pill {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.clock-button {
+    min-width: 160px;
+    min-height: 56px;
+    font-size: 18px;
+}
+
+.clock-button.is-out {
+    background: #dc2626;
+    border-color: #dc2626;
+}
+
+@media (max-width: 760px) {
+    .menu-group {
+        display: none;
+    }
+
+    .stocktake-filter,
+    .stocktake-footer,
+    .shift-add-form,
+    .attendance-form,
+    .hr-two-columns,
+    .clock-card {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .clock-button {
+        width: 100%;
+    }
+}
+
+@media print {
+    .menu,
+    .app-topbar,
+    .page-heading-actions {
+        display: none !important;
+    }
+}

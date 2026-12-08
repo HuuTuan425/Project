@@ -37,6 +37,7 @@ public class RetailSchemaMigration implements ApplicationRunner {
             requireTable(metadata, catalog, "tai_khoan");
 
             migrateProductCategories(statement, metadata, catalog);
+            seedWorkShifts(statement, metadata, catalog);
 
             ensureColumn(statement, metadata, catalog, "khach_hang", "da_xoa_luc",
                     "ALTER TABLE khach_hang ADD COLUMN da_xoa_luc DATETIME NULL");
@@ -499,6 +500,33 @@ public class RetailSchemaMigration implements ApplicationRunner {
             if (moved > 0) {
                 logger.info("Đã gán danh mục cho {} mặt hàng từ loại mặt hàng cũ.", moved);
             }
+        }
+    }
+
+    /** Ca làm việc mặc định, chỉ thêm khi chưa có ca nào. */
+    private void seedWorkShifts(Statement statement, DatabaseMetaData metadata, String catalog) throws SQLException {
+        if (!tableExists(metadata, catalog, "ca_lam_viec")) {
+            return;
+        }
+        try (ResultSet resultSet = statement.executeQuery("SELECT COUNT(*) FROM ca_lam_viec")) {
+            if (resultSet.next() && resultSet.getLong(1) > 0) {
+                return;
+            }
+        }
+        try (var insert = statement.getConnection().prepareStatement(
+                "INSERT INTO ca_lam_viec (ten_ca, gio_bat_dau, gio_ket_thuc) VALUES (?, ?, ?)")) {
+            String[][] shifts = {
+                    {"Ca sáng", "06:00:00", "14:00:00"},
+                    {"Ca chiều", "14:00:00", "22:00:00"},
+                    {"Ca hành chính", "08:00:00", "17:00:00"}
+            };
+            for (String[] shift : shifts) {
+                insert.setString(1, shift[0]);
+                insert.setString(2, shift[1]);
+                insert.setString(3, shift[2]);
+                insert.addBatch();
+            }
+            insert.executeBatch();
         }
     }
 }

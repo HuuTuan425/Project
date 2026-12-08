@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Chi tiết phiếu kho')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section class="invoice-detail">
+            <header class="invoice-detail-header">
+                <div>
+                    <p class="invoice-eyebrow">Phiếu kho</p>
+                    <h1 th:text="${'PK' + document.id + ' · ' + document.type.displayName}"></h1>
+                </div>
+                <span th:class="${'stock-doc-type is-' + document.type.slug}" th:text="${document.type.displayName}"></span>
+            </header>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+
+            <dl class="invoice-meta">
+                <div class="invoice-meta-item">
+                    <dt>Thời gian</dt>
+                    <dd th:text="${#temporals.format(document.createdAt, 'dd/MM/yyyy HH:mm')}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt>Người lập</dt>
+                    <dd th:text="${document.createdBy != null ? (document.createdBy.fullName != null ? document.createdBy.fullName : document.createdBy.username) : '-'}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt th:text="${document.type.name() == 'KIEM_KHO' ? 'Giá trị chênh lệch' : 'Giá trị hàng xuất'}"></dt>
+                    <dd th:text="${#numbers.formatDecimal(document.totalValue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt th:text="${document.type.name() == 'XUAT_HUY' ? 'Lý do' : 'Ghi chú'}"></dt>
+                    <dd th:text="${#strings.isEmpty(document.note) ? '-' : document.note}"></dd>
+                </div>
+            </dl>
+
+            <section class="invoice-items">
+                <div class="invoice-section-heading">
+                    <h2>Mặt hàng</h2>
+                    <span th:text="${#lists.size(document.lines) + ' mặt hàng'}"></span>
+                </div>
+                <div class="invoice-table-scroll">
+                    <table class="invoice-table">
+                        <thead>
+                            <tr th:if="${document.type.name() == 'KIEM_KHO'}">
+                                <th scope="col">Mặt hàng</th>
+                                <th scope="col">Tồn hệ thống</th>
+                                <th scope="col">Thực tế</th>
+                                <th scope="col">Chênh lệch</th>
+                                <th scope="col">Giá trị</th>
+                            </tr>
+                            <tr th:unless="${document.type.name() == 'KIEM_KHO'}">
+                                <th scope="col">Mặt hàng</th>
+                                <th scope="col">Số lượng xuất</th>
+                                <th scope="col">Giá trị (giá vốn)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="line : ${document.lines}">
+                                <td class="invoice-product-name" th:text="${line.product.tenMatHang}"></td>
+                                <th:block th:if="${document.type.name() == 'KIEM_KHO'}">
+                                    <td th:text="${line.systemQuantity}"></td>
+                                    <td th:text="${line.actualQuantity}"></td>
+                                    <td th:class="${line.quantityChange < 0 ? 'stock-diff is-minus' : 'stock-diff is-plus'}"
+                                        th:text="${(line.quantityChange > 0 ? '+' : '') + line.quantityChange}"></td>
+                                </th:block>
+                                <td th:unless="${document.type.name() == 'KIEM_KHO'}" th:text="${-line.quantityChange}"></td>
+                                <td class="invoice-line-total" th:text="${#numbers.formatDecimal(line.value, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <footer class="invoice-actions">
+                <a class="btn btn-secondary" th:href="@{/kho}">Danh sách phiếu kho</a>
+            </footer>
+        </section>
+    </div>
+</body>
+</html>

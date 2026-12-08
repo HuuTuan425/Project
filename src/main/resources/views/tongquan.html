@@ -139,6 +139,69 @@
                     <p th:if="${#lists.isEmpty(lowStockProducts)}" class="dashboard-empty is-ok">Tồn kho các mặt hàng đều đủ.</p>
                 </article>
             </div>
+            <div class="dashboard-rank-grid">
+                <article class="dashboard-panel">
+                    <header class="dashboard-panel-heading rank-heading">
+                        <h2>Top 10 hàng bán chạy</h2>
+                        <form th:action="@{/tong-quan}" method="get" class="rank-controls">
+                            <input type="hidden" name="khachKy" th:value="${khachKy}">
+                            <select name="topTheo" aria-label="Xếp hạng theo" onchange="this.form.submit()">
+                                <option value="so-luong" th:selected="${topTheo == 'so-luong'}">Theo số lượng</option>
+                                <option value="doanh-thu" th:selected="${topTheo == 'doanh-thu'}">Theo doanh thu</option>
+                            </select>
+                            <select name="topKy" aria-label="Khoảng thời gian" onchange="this.form.submit()">
+                                <option th:each="p : ${periods}" th:value="${p.key}" th:text="${p.value}"
+                                        th:selected="${topKy == p.key}"></option>
+                            </select>
+                            <noscript><button type="submit" class="btn btn-sm btn-secondary">Xem</button></noscript>
+                        </form>
+                    </header>
+                    <ol th:if="${!#lists.isEmpty(topProducts)}" class="best-seller-list">
+                        <li th:each="row, stat : ${topProducts}">
+                            <span class="best-seller-rank" th:text="${stat.count}"></span>
+                            <div class="best-seller-body">
+                                <div class="best-seller-line">
+                                    <strong th:text="${row.name}"></strong>
+                                    <span class="best-seller-value" th:text="${row.valueText}"></span>
+                                </div>
+                                <div class="best-seller-bar"><span th:style="${'width:' + row.percent + '%'}"></span></div>
+                                <small th:text="${row.sub}"></small>
+                            </div>
+                        </li>
+                    </ol>
+                    <p th:if="${#lists.isEmpty(topProducts)}" class="dashboard-empty">Chưa bán mặt hàng nào trong khoảng thời gian này.</p>
+                </article>
+
+                <article class="dashboard-panel">
+                    <header class="dashboard-panel-heading rank-heading">
+                        <h2>Top 10 khách mua nhiều nhất</h2>
+                        <form th:action="@{/tong-quan}" method="get" class="rank-controls">
+                            <input type="hidden" name="topTheo" th:value="${topTheo}">
+                            <input type="hidden" name="topKy" th:value="${topKy}">
+                            <select name="khachKy" aria-label="Khoảng thời gian" onchange="this.form.submit()">
+                                <option th:each="p : ${periods}" th:value="${p.key}" th:text="${p.value}"
+                                        th:selected="${khachKy == p.key}"></option>
+                            </select>
+                            <noscript><button type="submit" class="btn btn-sm btn-secondary">Xem</button></noscript>
+                        </form>
+                    </header>
+                    <ol th:if="${!#lists.isEmpty(topCustomers)}" class="best-seller-list is-customers">
+                        <li th:each="row, stat : ${topCustomers}">
+                            <span class="best-seller-rank" th:text="${stat.count}"></span>
+                            <div class="best-seller-body">
+                                <div class="best-seller-line">
+                                    <a th:if="${isAdmin}" th:href="@{/khach-hang/{id}/lich-su(id=${row.id})}" th:text="${row.name}"></a>
+                                    <strong th:unless="${isAdmin}" th:text="${row.name}"></strong>
+                                    <span class="best-seller-value" th:text="${row.valueText}"></span>
+                                </div>
+                                <div class="best-seller-bar"><span th:style="${'width:' + row.percent + '%'}"></span></div>
+                                <small th:text="${row.sub}"></small>
+                            </div>
+                        </li>
+                    </ol>
+                    <p th:if="${#lists.isEmpty(topCustomers)}" class="dashboard-empty">Chưa có khách thành viên nào mua hàng trong khoảng thời gian này.</p>
+                </article>
+            </div>
         </section>
     </div>
 </body>

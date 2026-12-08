@@ -3,6 +3,7 @@ package com.vuhuutuan.Project.controller;
 import com.vuhuutuan.Project.config.SessionAuthInterceptor;
 import com.vuhuutuan.Project.model.DanhMuc;
 import com.vuhuutuan.Project.repository.DanhMucRepository;
+import com.vuhuutuan.Project.repository.ProductBatchRepository;
 import com.vuhuutuan.Project.model.SessionUser;
 import jakarta.servlet.http.HttpSession;
 import com.vuhuutuan.Project.model.MatHang;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.List;
@@ -32,10 +34,112 @@ import java.util.NoSuchElementException;
 public class MatHangController {
     private final MatHangService matHangService;
     private final DanhMucRepository danhMucRepository;
+    private final ProductBatchRepository productBatchRepository;
 
-    public MatHangController(MatHangService matHangService, DanhMucRepository danhMucRepository) {
+    public MatHangController(MatHangService matHangService, DanhMucRepository danhMucRepository,
+                             ProductBatchRepository productBatchRepository) {
         this.matHangService = matHangService;
         this.danhMucRepository = danhMucRepository;
+        this.productBatchRepository = productBatchRepository;
+    }
+
+    // Thiết lập giá: sửa giá bán và khuyến mãi của nhiều mặt hàng trên một trang
+    @GetMapping("/thiet-lap-gia")
+    public String thietLapGia(@RequestParam(name = "dm", required = false) Long categoryId, Model model) {
+        List<MatHang> products = matHangService.searchProducts(null, null);
+        if (categoryId != null) {
+            products = products.stream()
+                    .filter(product -> product.getDanhMuc() != null
+                            && categoryId.equals(product.getDanhMuc().getMaDanhMuc()))
+                    .toList();
+        }
+        Map<Long, Double> latestCosts = new java.util.HashMap<>();
+        for (Object[] row : productBatchRepository.findLatestUnitCosts()) {
+            latestCosts.put((Long) row[0], ((Number) row[1]).doubleValue());
+        }
+        model.addAttribute("products", products);
+        model.addAttribute("latestCosts", latestCosts);
+        model.addAttribute("danhMucs", danhMucRepository.findAllByOrderByTenDanhMucAsc());
+        model.addAttribute("dm", categoryId);
+        return "mathang/thietlapgia";
+    }
+
+    @PostMapping("/thiet-lap-gia")
+    public String luuThietLapGia(
+            @RequestParam Map<String, String> params,
+            RedirectAttributes redirectAttributes
+    ) {
+        String back = "redirect:/mat-hang/thiet-lap-gia"
+                + (params.get("dm") == null || params.get("dm").isBlank() ? "" : "?dm=" + params.get("dm"));
+        List<MatHang> changed = new java.util.ArrayList<>();
+        try {
+            for (String key : params.keySet()) {
+                if (!key.startsWith("gia_")) {
+                    continue;
+                }
+                Long id = Long.valueOf(key.substring("gia_".length()));
+                MatHang product = matHangService.findById(id);
+                Double price = parseMoney(params.get("gia_" + id));
+                Double promo = parseMoney(params.get("km_" + id));
+                LocalDateTime promoFrom = parseDateTime(params.get("kmTu_" + id));
+                LocalDateTime promoUntil = parseDateTime(params.get("kmDen_" + id));
+                if (price == null || price <= 0) {
+                    throw new IllegalArgumentException("Giá bán của \"" + product.getTenMatHang() + "\" phải lớn hơn 0.");
+                }
+                if (promo != null && (promo <= 0 || promo > price)) {
+                    throw new IllegalArgumentException("Giá khuyến mãi của \"" + product.getTenMatHang()
+                            + "\" phải lớn hơn 0 và không vượt giá bán.");
+                }
+                if (promoFrom != null && promoUntil != null && promoFrom.isAfter(promoUntil)) {
+                    throw new IllegalArgumentException("Thời gian khuyến mãi của \"" + product.getTenMatHang()
+                            + "\" không hợp lệ: ngày kết thúc phải sau ngày bắt đầu.");
+                }
+                boolean same = java.util.Objects.equals(price, product.getGiaBanGoc())
+                        && java.util.Objects.equals(promo, product.getGiaKhuyenMai())
+                        && java.util.Objects.equals(promoFrom, product.getThoiGianBatDauKM())
+                        && java.util.Objects.equals(promoUntil, product.getThoiGianKetThucKM());
+                if (same) {
+                    continue;
+                }
+                product.setGiaBanGoc(price);
+                product.setGiaKhuyenMai(promo);
+                product.setThoiGianBatDauKM(promo == null ? null : promoFrom);
+                product.setThoiGianKetThucKM(promo == null ? null : promoUntil);
+                changed.add(product);
+            }
+        } catch (NumberFormatException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Giá nhập vào không hợp lệ.");
+            return back;
+        } catch (IllegalArgumentException | NoSuchElementException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+            return back;
+        }
+        changed.forEach(matHangService::save);
+        redirectAttributes.addFlashAttribute(changed.isEmpty() ? "errorMessage" : "successMessage",
+                changed.isEmpty() ? "Không có giá nào thay đổi." : "Đã cập nhật giá cho " + changed.size() + " mặt hàng.");
+        return back;
+    }
+
+    private static Double parseMoney(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        double parsed = Double.parseDouble(value.trim());
+        if (!Double.isFinite(parsed)) {
+            throw new NumberFormatException();
+        }
+        return parsed;
+    }
+
+    private static LocalDateTime parseDateTime(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDateTime.parse(value.trim());
+        } catch (java.time.format.DateTimeParseException exception) {
+            throw new IllegalArgumentException("Thời gian khuyến mãi không hợp lệ.");
+        }
     }
 
     /** Các nhóm lọc tồn kho: khóa trên URL -> nhãn hiển thị. */

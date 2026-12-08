@@ -228,3 +228,71 @@ CREATE TABLE `tai_khoan` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
+-- Kho hàng: phiếu kiểm kho, xuất hủy, xuất dùng nội bộ
+CREATE TABLE IF NOT EXISTS `phieu_kho` (
+  `ma_phieu_kho` bigint NOT NULL AUTO_INCREMENT,
+  `loai_phieu` varchar(20) NOT NULL,
+  `thoi_gian` datetime NOT NULL,
+  `nguoi_tao` bigint DEFAULT NULL,
+  `ghi_chu` varchar(500) DEFAULT NULL,
+  `tong_gia_tri` double NOT NULL DEFAULT '0',
+  PRIMARY KEY (`ma_phieu_kho`),
+  KEY `idx_phieu_kho_thoi_gian` (`thoi_gian`),
+  CONSTRAINT `fk_phieu_kho_nguoi_tao` FOREIGN KEY (`nguoi_tao`) REFERENCES `tai_khoan` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `chi_tiet_phieu_kho` (
+  `ma_chi_tiet` bigint NOT NULL AUTO_INCREMENT,
+  `ma_phieu_kho` bigint NOT NULL,
+  `ma_mat_hang` bigint NOT NULL,
+  `so_luong_he_thong` int DEFAULT NULL,
+  `so_luong_thuc_te` int DEFAULT NULL,
+  `so_luong_thay_doi` int NOT NULL,
+  `gia_tri` double NOT NULL DEFAULT '0',
+  PRIMARY KEY (`ma_chi_tiet`),
+  CONSTRAINT `fk_ctpk_phieu` FOREIGN KEY (`ma_phieu_kho`) REFERENCES `phieu_kho` (`ma_phieu_kho`),
+  CONSTRAINT `fk_ctpk_mat_hang` FOREIGN KEY (`ma_mat_hang`) REFERENCES `mat_hang` (`ma_mat_hang`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Nhân viên: thiết lập lương, ca làm việc, lịch làm việc, chấm công
+CREATE TABLE IF NOT EXISTS `nhan_vien_luong` (
+  `ma_tai_khoan` bigint NOT NULL,
+  `loai_luong` varchar(20) NOT NULL,
+  `muc_luong` double NOT NULL DEFAULT '0',
+  `ty_le_hoa_hong` double NOT NULL DEFAULT '0',
+  PRIMARY KEY (`ma_tai_khoan`),
+  CONSTRAINT `fk_nvl_tai_khoan` FOREIGN KEY (`ma_tai_khoan`) REFERENCES `tai_khoan` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `ca_lam_viec` (
+  `ma_ca` bigint NOT NULL AUTO_INCREMENT,
+  `ten_ca` varchar(50) NOT NULL,
+  `gio_bat_dau` time NOT NULL,
+  `gio_ket_thuc` time NOT NULL,
+  PRIMARY KEY (`ma_ca`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `lich_lam_viec` (
+  `ma_lich` bigint NOT NULL AUTO_INCREMENT,
+  `ma_tai_khoan` bigint NOT NULL,
+  `ngay` date NOT NULL,
+  `ma_ca` bigint NOT NULL,
+  PRIMARY KEY (`ma_lich`),
+  UNIQUE KEY `uk_lich_lam_viec` (`ma_tai_khoan`,`ngay`,`ma_ca`),
+  KEY `idx_lich_ngay` (`ngay`),
+  CONSTRAINT `fk_llv_tai_khoan` FOREIGN KEY (`ma_tai_khoan`) REFERENCES `tai_khoan` (`id`),
+  CONSTRAINT `fk_llv_ca` FOREIGN KEY (`ma_ca`) REFERENCES `ca_lam_viec` (`ma_ca`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `cham_cong` (
+  `ma_cham_cong` bigint NOT NULL AUTO_INCREMENT,
+  `ma_tai_khoan` bigint NOT NULL,
+  `ngay` date NOT NULL,
+  `gio_vao` datetime NOT NULL,
+  `gio_ra` datetime DEFAULT NULL,
+  `ghi_chu` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`ma_cham_cong`),
+  KEY `idx_cham_cong_ngay` (`ngay`),
+  KEY `idx_cham_cong_tk` (`ma_tai_khoan`,`ngay`),
+  CONSTRAINT `fk_cc_tai_khoan` FOREIGN KEY (`ma_tai_khoan`) REFERENCES `tai_khoan` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

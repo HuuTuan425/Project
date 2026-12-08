@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Danh sách nhân viên')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Danh sách nhân viên</h1>
+                    <p class="list-count" th:text="${'Có ' + #lists.size(employees) + ' nhân viên · Giờ công tính trong tháng ' + month.monthValue + '/' + month.year}"></p>
+                </div>
+                <div class="page-heading-actions" th:if="${isAdmin}">
+                    <a th:href="@{/nhan-vien/thiet-lap}" class="btn btn-secondary">Thiết lập lương</a>
+                    <a th:href="@{/tai-khoan}" class="btn btn-success">＋ Thêm nhân viên</a>
+                </div>
+            </div>
+            <p class="stock-filter-hint" th:if="${isAdmin}">Mỗi nhân viên dùng một tài khoản đăng nhập. Thêm nhân viên mới ở trang Tài khoản.</p>
+            <div class="customer-table-scroll">
+                <table class="customer-table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Nhân viên</th>
+                            <th scope="col">Vai trò</th>
+                            <th scope="col">Số điện thoại</th>
+                            <th scope="col">Hình thức lương</th>
+                            <th class="text-center" scope="col">Hoa hồng</th>
+                            <th class="text-center" scope="col">Giờ công tháng này</th>
+                            <th class="text-center" scope="col">Trạng thái</th>
+                            <th scope="col"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="e : ${employees}" th:with="st=${settings[e.id]}, w=${work[e.id]}">
+                            <td>
+                                <div class="employee-cell">
+                                    <span th:class="${'care-avatar tone-' + (e.id % 6)}"
+                                          th:text="${#strings.toUpperCase(#strings.substring(e.fullName != null and !#strings.isEmpty(e.fullName) ? e.fullName : e.username, 0, 1))}"></span>
+                                    <div>
+                                        <strong th:text="${e.fullName != null and !#strings.isEmpty(e.fullName) ? e.fullName : e.username}"></strong>
+                                        <small class="category-description" th:text="${'@' + e.username}"></small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td th:text="${e.role.displayName}"></td>
+                            <td th:text="${#strings.isEmpty(e.phone) ? '-' : e.phone}"></td>
+                            <td th:text="${st == null or st.salaryAmount == 0 ? 'Chưa thiết lập' : st.salaryType.displayName + ' · ' + #numbers.formatDecimal(st.salaryAmount, 0, 'POINT', 0, 'COMMA') + ' ' + st.salaryType.unit}"></td>
+                            <td class="text-center" th:text="${st == null ? '0%' : #numbers.formatDecimal(st.commissionRate, 1, 'POINT', 1, 'COMMA') + '%'}"></td>
+                            <td class="text-center" th:text="${w == null ? '0' : #numbers.formatDecimal(w.hours, 1, 'POINT', 1, 'COMMA') + ' giờ'}"></td>
+                            <td class="text-center">
+                                <span th:class="${e.enabled ? 'invoice-badge is-paid' : 'invoice-badge is-cancelled'}" th:text="${e.enabled ? 'Đang làm' : 'Đã khóa'}"></span>
+                            </td>
+                            <td><a class="btn btn-sm btn-outline-primary" th:href="@{/nhan-vien/cham-cong/{id}(id=${e.id})}">Chấm công</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

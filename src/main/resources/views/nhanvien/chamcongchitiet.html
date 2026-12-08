@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Chấm công nhân viên')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1 th:text="${'Chấm công: ' + (employee.fullName != null and !#strings.isEmpty(employee.fullName) ? employee.fullName : employee.username)}"></h1>
+                    <p class="list-count" th:text="${monthLabel + ' · ' + (summary != null ? summary.days : 0) + ' ngày công · ' + (summary != null ? #numbers.formatDecimal(summary.hours, 1, 'POINT', 1, 'COMMA') : '0') + ' giờ'}"></p>
+                </div>
+                <div class="page-heading-actions">
+                    <a class="btn btn-secondary" th:href="@{/nhan-vien/cham-cong/{id}(id=${employee.id},thang=${previousMonth})}">‹ Tháng trước</a>
+                    <a class="btn btn-secondary" th:href="@{/nhan-vien/cham-cong/{id}(id=${employee.id},thang=${nextMonth})}">Tháng sau ›</a>
+                    <a class="btn btn-secondary" th:href="@{/nhan-vien/cham-cong(thang=${thang})}">Bảng chấm công</a>
+                </div>
+            </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <form th:action="@{/nhan-vien/cham-cong/luu}" method="post" class="category-add-form attendance-form">
+                <input type="hidden" name="accountId" th:value="${employee.id}">
+                <input type="hidden" name="id" th:if="${editing != null}" th:value="${editing.id}">
+                <div><label for="att-in">Giờ vào</label>
+                    <input id="att-in" type="datetime-local" name="gioVao" required
+                           th:value="${editing != null ? (#temporals.format(editing.checkIn, 'yyyy-MM-dd') + 'T' + #temporals.format(editing.checkIn, 'HH:mm')) : ''}"></div>
+                <div><label for="att-out">Giờ ra</label>
+                    <input id="att-out" type="datetime-local" name="gioRa"
+                           th:value="${editing != null and editing.checkOut != null ? (#temporals.format(editing.checkOut, 'yyyy-MM-dd') + 'T' + #temporals.format(editing.checkOut, 'HH:mm')) : ''}"></div>
+                <div><label for="att-note">Ghi chú</label>
+                    <input id="att-note" type="text" name="ghiChu" maxlength="255" placeholder="Ví dụ: Quên chấm công"
+                           th:value="${editing != null ? editing.note : ''}"></div>
+                <button type="submit" class="btn btn-success" th:text="${editing != null ? 'Lưu thay đổi' : '＋ Thêm chấm công'}"></button>
+            </form>
+
+            <div class="customer-table-scroll">
+                <table class="customer-table align-middle">
+                    <thead><tr><th>Ngày</th><th>Giờ vào</th><th>Giờ ra</th><th class="text-center">Số giờ</th><th>Ghi chú</th><th class="text-center">Thao tác</th></tr></thead>
+                    <tbody>
+                        <tr th:each="a : ${entries}">
+                            <td th:text="${#temporals.format(a.workDate, 'dd/MM/yyyy')}"></td>
+                            <td th:text="${#temporals.format(a.checkIn, 'HH:mm')}"></td>
+                            <td th:text="${a.checkOut != null ? #temporals.format(a.checkOut, 'dd/MM HH:mm') : 'Chưa ra ca'}"></td>
+                            <td class="text-center" th:text="${#numbers.formatDecimal(a.hours, 1, 'POINT', 2, 'COMMA')}"></td>
+                            <td class="category-description" th:text="${#strings.isEmpty(a.note) ? '-' : a.note}"></td>
+                            <td class="text-center">
+                                <div class="customer-actions">
+                                    <a class="btn btn-sm btn-outline-primary" th:href="@{/nhan-vien/cham-cong/{id}(id=${employee.id},thang=${thang},sua=${a.id})}">Sửa</a>
+                                    <form th:action="@{/nhan-vien/cham-cong/{id}/xoa(id=${a.id})}" method="post" class="category-delete-form"
+                                          onsubmit="return confirm('Xóa lần chấm công này?')">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(entries)}"><td colspan="6" class="invoice-history-empty">Chưa có lần chấm công nào trong tháng.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

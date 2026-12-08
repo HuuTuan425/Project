@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head(${type.displayName})}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1 th:text="${type.displayName}"></h1>
+                    <p class="list-count" th:if="${type.name() == 'XUAT_HUY'}">Xuất bỏ hàng hết hạn, hư hỏng, vỡ... Tồn kho bị trừ, hàng có hạn gần nhất được trừ trước.</p>
+                    <p class="list-count" th:if="${type.name() == 'XUAT_NOI_BO'}">Xuất hàng dùng trong siêu thị (vệ sinh, pha chế, làm quà tặng...). Tồn kho bị trừ, hàng có hạn gần nhất được trừ trước.</p>
+                </div>
+                <a th:href="@{/kho}" class="btn btn-secondary">Phiếu kho</a>
+            </div>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <nav class="stock-filter" aria-label="Loại phiếu xuất">
+                <a th:href="@{/kho/xuat(loai='xuat-huy')}" th:class="${'stock-filter-chip' + (type.name() == 'XUAT_HUY' ? ' active' : '')}">Xuất hủy</a>
+                <a th:href="@{/kho/xuat(loai='xuat-noi-bo')}" th:class="${'stock-filter-chip' + (type.name() == 'XUAT_NOI_BO' ? ' active' : '')}">Xuất dùng nội bộ</a>
+            </nav>
+
+            <form th:action="@{/kho/xuat}" method="post" class="purchase-form" id="export-form">
+                <input type="hidden" name="loai" th:value="${type.slug}">
+                <div class="purchase-lines-card">
+                    <div class="purchase-lines-heading">
+                        <h2>Mặt hàng xuất</h2>
+                    </div>
+                    <p th:if="${#lists.isEmpty(products)}" class="purchase-new-product-hint">Không có mặt hàng nào còn tồn kho để xuất.</p>
+                    <div class="purchase-table-wrap">
+                        <table class="purchase-line-table">
+                            <thead>
+                                <tr><th>STT</th><th>Mặt hàng</th><th>Tồn kho</th><th>Số lượng xuất</th><th>Xóa</th></tr>
+                            </thead>
+                            <tbody id="export-lines"></tbody>
+                        </table>
+                    </div>
+                    <button id="add-export-line" type="button" class="btn purchase-add-line">＋ Thêm mặt hàng</button>
+                </div>
+                <div class="form-group purchase-terms-group">
+                    <label for="export-note">
+                        <span th:text="${type.name() == 'XUAT_HUY' ? 'Lý do xuất hủy' : 'Mục đích sử dụng'}"></span>
+                        <span class="required-mark">*</span>
+                    </label>
+                    <textarea id="export-note" name="ghiChu" maxlength="500" required
+                              th:placeholder="${type.name() == 'XUAT_HUY' ? 'Ví dụ: Hàng hết hạn sử dụng; bao bì bị rách' : 'Ví dụ: Nước rửa chén dùng cho khu vực ăn uống của nhân viên'}"></textarea>
+                </div>
+                <div class="purchase-form-actions">
+                    <button type="submit" class="btn btn-primary" th:text="${'Lập phiếu ' + #strings.toLowerCase(type.displayName)}"></button>
+                </div>
+            </form>
+            <template id="export-line-template">
+                <tr class="export-line">
+                    <td class="purchase-row-number">1</td>
+                    <td>
+                        <select name="productId" required>
+                            <option value="">-- Chọn mặt hàng --</option>
+                            <option th:each="p : ${products}" th:value="${p.maMatHang}" th:attr="data-stock=${p.quantityInStock}"
+                                    th:text="${p.tenMatHang}"></option>
+                        </select>
+                    </td>
+                    <td class="export-stock">-</td>
+                    <td><input type="number" name="quantity" min="1" step="1" value="1" required></td>
+                    <td><button type="button" class="purchase-remove-line" aria-label="Xóa dòng hàng">×</button></td>
+                </tr>
+            </template>
+            <script>
+                (() => {
+                    const body = document.getElementById('export-lines');
+                    const template = document.getElementById('export-line-template');
+                    const renumber = () => body.querySelectorAll('.export-line').forEach((row, index) => {
+                        row.querySelector('.purchase-row-number').textContent = index + 1;
+                    });
+                    const addLine = () => {
+                        const row = template.content.firstElementChild.cloneNode(true);
+                        const select = row.querySelector('select');
+                        const quantity = row.querySelector('input[name="quantity"]');
+                        select.addEventListener('change', () => {
+                            const option = select.selectedOptions[0];
+                            const stock = option && option.dataset.stock ? option.dataset.stock : '';
+                            row.querySelector('.export-stock').textContent = stock === '' ? '-' : stock;
+                            quantity.max = stock;
+                        });
+                        row.querySelector('.purchase-remove-line').addEventListener('click', () => {
+                            if (body.children.length > 1) { row.remove(); renumber(); }
+                        });
+                        body.appendChild(row);
+                        renumber();
+                    };
+                    document.getElementById('add-export-line').addEventListener('click', addLine);
+                    addLine();
+                })();
+            </script>
+        </section>
+    </div>
+</body>
+</html>

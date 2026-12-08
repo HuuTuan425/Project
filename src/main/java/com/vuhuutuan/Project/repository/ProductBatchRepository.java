@@ -75,4 +75,26 @@ public interface ProductBatchRepository extends JpaRepository<ProductBatch, Long
             Integer quantity, LocalDate from, LocalDate to);
 
     long countByRemainingQuantityGreaterThanAndExpiryDateBetween(Integer quantity, LocalDate from, LocalDate to);
+
+    // Phiếu kho: các lô còn hàng của mặt hàng, hạn gần nhất trước (khóa để cập nhật)
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select b from ProductBatch b
+            where b.product.maMatHang = :productId and b.remainingQuantity > 0
+            order by case when b.expiryDate is null then 1 else 0 end, b.expiryDate, b.id
+            """)
+    List<ProductBatch> findBatchesWithStockForUpdate(@Param("productId") Long productId);
+
+    // Lô nhập gần nhất của mặt hàng (dùng khi kiểm kho thấy thừa hàng)
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from ProductBatch b where b.product.maMatHang = :productId order by b.id desc")
+    List<ProductBatch> findLatestBatchesForUpdate(@Param("productId") Long productId,
+                                                  org.springframework.data.domain.Pageable pageable);
+
+    // Giá nhập của lô gần nhất theo từng mặt hàng (thiết lập giá)
+    @Query("""
+            select b.product.maMatHang, b.unitCost from ProductBatch b
+            where b.id in (select max(b2.id) from ProductBatch b2 group by b2.product.maMatHang)
+            """)
+    List<Object[]> findLatestUnitCosts();
 }

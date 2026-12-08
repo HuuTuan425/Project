@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Thiết lập nhân viên')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Thiết lập nhân viên</h1>
+                    <p class="list-count">Mức lương, hoa hồng của từng nhân viên và các ca làm việc của siêu thị.</p>
+                </div>
+                <a th:href="@{/nhan-vien}" class="btn btn-secondary">Danh sách nhân viên</a>
+            </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <section class="invoice-items">
+                <div class="invoice-section-heading"><h2>Lương và hoa hồng</h2></div>
+                <p class="stock-filter-hint" th:text="${'Lương theo giờ = số giờ công × mức lương. Lương theo tháng = mức lương × ngày công ÷ ' + standardDays + ' ngày công chuẩn. Hoa hồng = % × doanh thu các hóa đơn nhân viên lập (không tính hóa đơn đã hủy).'}"></p>
+                <form th:action="@{/nhan-vien/thiet-lap}" method="post">
+                    <div class="customer-table-scroll">
+                        <table class="customer-table align-middle salary-table">
+                            <thead>
+                                <tr><th>Nhân viên</th><th>Vai trò</th><th>Hình thức lương</th><th>Mức lương (đ)</th><th>Hoa hồng (%)</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="e : ${employees}" th:with="st=${settings[e.id]}">
+                                    <td class="customer-name-cell" th:text="${e.fullName != null and !#strings.isEmpty(e.fullName) ? e.fullName : e.username}"></td>
+                                    <td th:text="${e.role.displayName}"></td>
+                                    <td>
+                                        <select th:name="${'loai_' + e.id}">
+                                            <option th:each="t : ${salaryTypes}" th:value="${t.name()}" th:text="${t.displayName}"
+                                                    th:selected="${(st != null and st.salaryType == t) or (st == null and t.name() == 'THEO_GIO')}"></option>
+                                        </select>
+                                    </td>
+                                    <td><input type="number" min="0" step="any" th:name="${'muc_' + e.id}"
+                                               th:value="${st != null ? #numbers.formatDecimal(st.salaryAmount, 1, 'NONE', 0, 'POINT') : '0'}"></td>
+                                    <td><input type="number" min="0" max="100" step="0.1" th:name="${'hh_' + e.id}"
+                                               th:value="${st != null ? st.commissionRate : 0}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="purchase-form-actions"><button type="submit" class="btn btn-primary">Lưu thiết lập lương</button></div>
+                </form>
+            </section>
+
+            <section class="invoice-items">
+                <div class="invoice-section-heading"><h2>Ca làm việc</h2></div>
+                <form th:action="@{/nhan-vien/ca}" method="post" class="category-add-form shift-add-form">
+                    <div><label for="shift-name">Tên ca</label><input id="shift-name" type="text" name="tenCa" maxlength="50" required placeholder="Ví dụ: Ca tối"></div>
+                    <div><label for="shift-start">Bắt đầu</label><input id="shift-start" type="time" name="batDau" required></div>
+                    <div><label for="shift-end">Kết thúc</label><input id="shift-end" type="time" name="ketThuc" required></div>
+                    <button type="submit" class="btn btn-success">＋ Thêm ca</button>
+                </form>
+                <div class="customer-table-scroll">
+                    <table class="customer-table align-middle">
+                        <thead><tr><th>Tên ca</th><th>Giờ</th><th class="text-center">Số giờ</th><th></th></tr></thead>
+                        <tbody>
+                            <tr th:each="s : ${shifts}">
+                                <td class="customer-name-cell" th:text="${s.name}"></td>
+                                <td th:text="${s.startTime + ' - ' + s.endTime}"></td>
+                                <td class="text-center" th:text="${#numbers.formatDecimal(s.hours, 1, 'POINT', 1, 'COMMA')}"></td>
+                                <td class="text-center">
+                                    <form th:action="@{/nhan-vien/ca/{id}/xoa(id=${s.id})}" method="post" class="category-delete-form"
+                                          onsubmit="return confirm('Xóa ca làm việc này?')">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(shifts)}"><td colspan="4" class="invoice-history-empty">Chưa có ca làm việc.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+    </div>
+</body>
+</html>

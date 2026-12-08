@@ -90,4 +90,40 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Long> {
             @Param("recentFrom") java.time.LocalDateTime recentFrom);
 
     java.util.List<HoaDon> findByKhachHangOrderByThoiGianThanhToanDesc(KhachHang khachHang);
+
+    // Top khách mua nhiều nhất theo tổng tiền (bỏ hóa đơn đã hủy, bỏ khách lẻ)
+    interface CustomerSpending {
+        Long getCustomerId();
+
+        String getCustomerName();
+
+        String getPhone();
+
+        Long getInvoiceCount();
+
+        Double getTotalSpent();
+    }
+
+    @Query("""
+            select k.maKhachHang as customerId, k.hoTen as customerName, k.soDienThoai as phone,
+                   count(h) as invoiceCount, coalesce(sum(h.tongTien), 0) as totalSpent
+            from HoaDon h join h.khachHang k
+            where h.cancelled = false and h.thoiGianThanhToan >= :fromTime and h.thoiGianThanhToan < :untilTime
+            group by k.maKhachHang, k.hoTen, k.soDienThoai
+            order by sum(h.tongTien) desc
+            """)
+    java.util.List<CustomerSpending> findTopCustomers(
+            @Param("fromTime") java.time.LocalDateTime fromTime,
+            @Param("untilTime") java.time.LocalDateTime untilTime);
+
+    // Hoa hồng: doanh thu theo thu ngân (bỏ hóa đơn đã hủy)
+    @Query("""
+            select h.thuNgan.id, count(h), coalesce(sum(h.tongTien), 0) from HoaDon h
+            where h.cancelled = false and h.thuNgan is not null
+              and h.thoiGianThanhToan >= :fromTime and h.thoiGianThanhToan < :untilTime
+            group by h.thuNgan.id
+            """)
+    java.util.List<Object[]> sumRevenueByCashier(
+            @Param("fromTime") java.time.LocalDateTime fromTime,
+            @Param("untilTime") java.time.LocalDateTime untilTime);
 }

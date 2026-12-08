@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Lịch làm việc')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Lịch làm việc</h1>
+                    <p class="list-count" th:text="${'Tuần ' + #temporals.format(monday, 'dd/MM') + ' - ' + #temporals.format(sunday, 'dd/MM/yyyy') + ' · Tích vào ca để xếp lịch cho nhân viên'}"></p>
+                </div>
+                <div class="page-heading-actions">
+                    <a class="btn btn-secondary" th:href="@{/nhan-vien/lich-lam-viec(tuan=${previousWeek})}">‹ Tuần trước</a>
+                    <a class="btn btn-secondary" th:href="@{/nhan-vien/lich-lam-viec}">Tuần này</a>
+                    <a class="btn btn-secondary" th:href="@{/nhan-vien/lich-lam-viec(tuan=${nextWeek})}">Tuần sau ›</a>
+                </div>
+            </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${#lists.isEmpty(shifts)}" class="message error">Chưa có ca làm việc. Hãy thêm ca ở trang Thiết lập nhân viên.</p>
+
+            <form th:action="@{/nhan-vien/lich-lam-viec}" method="post">
+                <input type="hidden" name="tuan" th:value="${monday}">
+                <div class="customer-table-scroll">
+                    <table class="customer-table schedule-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Nhân viên</th>
+                                <th th:each="d : ${days}" scope="col" th:class="${d.today ? 'is-today' : ''}">
+                                    <span th:text="${d.label}"></span>
+                                    <small th:text="${#temporals.format(d.date, 'dd/MM')}"></small>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="e : ${employees}">
+                                <td class="customer-name-cell">
+                                    <span th:text="${e.fullName != null and !#strings.isEmpty(e.fullName) ? e.fullName : e.username}"></span>
+                                    <small class="category-description" th:text="${e.role.displayName}"></small>
+                                </td>
+                                <td th:each="d : ${days}" th:class="${d.today ? 'is-today' : ''}">
+                                    <label th:each="s : ${shifts}" class="schedule-slot"
+                                           th:with="key=${e.id + '_' + d.date + '_' + s.id}">
+                                        <input type="checkbox" name="slot" th:value="${key}" th:checked="${assigned.contains(key)}">
+                                        <span th:text="${s.name}" th:title="${s.label}"></span>
+                                    </label>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="purchase-form-actions"><button type="submit" class="btn btn-primary">Lưu lịch tuần này</button></div>
+            </form>
+        </section>
+    </div>
+</body>
+</html>

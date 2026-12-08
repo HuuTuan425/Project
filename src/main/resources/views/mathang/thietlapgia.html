@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Thiết lập giá')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Thiết lập giá</h1>
+                    <p class="list-count">Sửa giá bán và giá khuyến mãi của nhiều mặt hàng cùng lúc. Ô có thay đổi được tô màu.</p>
+                </div>
+                <a th:href="@{/mat-hang}" class="btn btn-secondary">Quản lý mặt hàng</a>
+            </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <form th:action="@{/mat-hang/thiet-lap-gia}" method="get" class="customer-filter price-filter">
+                <div>
+                    <label for="price-category">Danh mục</label>
+                    <select id="price-category" name="dm" onchange="this.form.submit()">
+                        <option value="">Tất cả danh mục</option>
+                        <option th:each="c : ${danhMucs}" th:value="${c.maDanhMuc}" th:text="${c.tenDanhMuc}"
+                                th:selected="${dm == c.maDanhMuc}"></option>
+                    </select>
+                </div>
+            </form>
+
+            <form th:action="@{/mat-hang/thiet-lap-gia}" method="post" id="price-form">
+                <input type="hidden" name="dm" th:value="${dm}">
+                <div class="customer-table-scroll">
+                    <table class="customer-table price-table align-middle">
+                        <thead>
+                            <tr>
+                                <th scope="col">Mặt hàng</th>
+                                <th class="text-center" scope="col">Giá nhập gần nhất</th>
+                                <th scope="col">Giá bán</th>
+                                <th class="text-center" scope="col">Lãi gộp</th>
+                                <th scope="col">Giá khuyến mãi</th>
+                                <th scope="col">Bắt đầu KM</th>
+                                <th scope="col">Kết thúc KM</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="p : ${products}" class="price-row"
+                                th:attr="data-cost=${latestCosts[p.maMatHang] != null ? latestCosts[p.maMatHang] : ''}">
+                                <td>
+                                    <strong class="price-name" th:text="${p.tenMatHang}"></strong>
+                                    <small class="price-category" th:text="${p.danhMuc != null ? p.danhMuc.tenDanhMuc : 'Chưa phân loại'}"></small>
+                                </td>
+                                <td class="text-center"
+                                    th:text="${latestCosts[p.maMatHang] != null ? #numbers.formatDecimal(latestCosts[p.maMatHang], 0, 'POINT', 0, 'COMMA') + ' đ' : 'Chưa nhập'}"></td>
+                                <td><input type="number" min="1" step="any" required class="price-input price-sell"
+                                           th:name="${'gia_' + p.maMatHang}" th:value="${p.giaBanGoc != null ? #numbers.formatDecimal(p.giaBanGoc, 1, 'NONE', 0, 'POINT') : ''}"
+                                           th:attr="aria-label=${'Giá bán ' + p.tenMatHang}"></td>
+                                <td class="text-center price-margin">-</td>
+                                <td><input type="number" min="1" step="any" class="price-input"
+                                           th:name="${'km_' + p.maMatHang}" th:value="${p.giaKhuyenMai != null ? #numbers.formatDecimal(p.giaKhuyenMai, 1, 'NONE', 0, 'POINT') : ''}"
+                                           placeholder="Không có" th:attr="aria-label=${'Giá khuyến mãi ' + p.tenMatHang}"></td>
+                                <td><input type="datetime-local" class="price-input"
+                                           th:name="${'kmTu_' + p.maMatHang}" th:value="${p.thoiGianBatDauKM != null ? (#temporals.format(p.thoiGianBatDauKM, 'yyyy-MM-dd') + 'T' + #temporals.format(p.thoiGianBatDauKM, 'HH:mm')) : ''}"
+                                           th:attr="aria-label=${'Bắt đầu khuyến mãi ' + p.tenMatHang}"></td>
+                                <td><input type="datetime-local" class="price-input"
+                                           th:name="${'kmDen_' + p.maMatHang}" th:value="${p.thoiGianKetThucKM != null ? (#temporals.format(p.thoiGianKetThucKM, 'yyyy-MM-dd') + 'T' + #temporals.format(p.thoiGianKetThucKM, 'HH:mm')) : ''}"
+                                           th:attr="aria-label=${'Kết thúc khuyến mãi ' + p.tenMatHang}"></td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(products)}">
+                                <td colspan="7" class="invoice-history-empty">Không có mặt hàng nào.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="purchase-form-actions">
+                    <span class="stocktake-summary" id="price-summary">Chưa có thay đổi.</span>
+                    <button type="submit" class="btn btn-primary">Lưu bảng giá</button>
+                </div>
+            </form>
+            <script>
+                (() => {
+                    const rows = Array.from(document.querySelectorAll('.price-row'));
+                    const summary = document.getElementById('price-summary');
+                    const updateMargin = (row) => {
+                        const cost = Number(row.dataset.cost);
+                        const price = Number(row.querySelector('.price-sell').value);
+                        const cell = row.querySelector('.price-margin');
+                        cell.classList.remove('is-minus', 'is-plus');
+                        if (!row.dataset.cost || !price) { cell.textContent = '-'; return; }
+                        const margin = Math.round((price - cost) * 1000 / price) / 10;
+                        cell.textContent = margin.toLocaleString('vi-VN') + '%';
+                        cell.classList.add(margin < 0 ? 'is-minus' : 'is-plus');
+                    };
+                    const countChanges = () => {
+                        const changed = rows.filter((row) =>
+                            Array.from(row.querySelectorAll('.price-input')).some((input) => input.value !== input.defaultValue)).length;
+                        summary.textContent = changed === 0 ? 'Chưa có thay đổi.' : 'Có ' + changed + ' mặt hàng thay đổi giá.';
+                    };
+                    rows.forEach((row) => {
+                        updateMargin(row);
+                        row.querySelectorAll('.price-input').forEach((input) => input.addEventListener('input', () => {
+                            input.classList.toggle('is-changed', input.value !== input.defaultValue);
+                            updateMargin(row);
+                            countChanges();
+                        }));
+                    });
+                })();
+            </script>
+        </section>
+    </div>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Bảng chấm công')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Bảng chấm công</h1>
+                    <p class="list-count" th:text="${monthLabel + ' · Số giờ làm mỗi ngày, bấm tên nhân viên để xem chi tiết hoặc sửa'}"></p>
+                </div>
+                <div class="page-heading-actions">
+                    <a class="btn btn-secondary" th:href="@{/nhan-vien/cham-cong(thang=${previousMonth})}">‹ Tháng trước</a>
+                    <a class="btn btn-secondary" th:href="@{/nhan-vien/cham-cong}">Tháng này</a>
+                    <a class="btn btn-secondary" th:href="@{/nhan-vien/cham-cong(thang=${nextMonth})}">Tháng sau ›</a>
+                </div>
+            </div>
+            <div class="customer-table-scroll">
+                <table class="customer-table timesheet-table">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="timesheet-name">Nhân viên</th>
+                            <th th:each="d : ${days}" th:text="${d}" th:class="${weekendDays.contains(d) ? 'is-weekend' : ''}"></th>
+                            <th scope="col">Ngày công</th>
+                            <th scope="col">Tổng giờ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="e : ${employees}" th:with="w=${work[e.id]}">
+                            <td class="timesheet-name">
+                                <a th:href="@{/nhan-vien/cham-cong/{id}(id=${e.id},thang=${thang})}"
+                                   th:text="${e.fullName != null and !#strings.isEmpty(e.fullName) ? e.fullName : e.username}"></a>
+                            </td>
+                            <td th:each="d : ${days}" th:class="${weekendDays.contains(d) ? 'is-weekend' : ''}"
+                                th:with="h=${w != null ? w.hoursByDay.get(d) : null}">
+                                <span th:if="${h != null}" class="timesheet-hours" th:text="${#numbers.formatDecimal(h, 1, 'POINT', 1, 'COMMA')}"></span>
+                            </td>
+                            <td class="text-center"><strong th:text="${w != null ? w.days : 0}"></strong></td>
+                            <td class="text-center"><strong th:text="${w != null ? #numbers.formatDecimal(w.hours, 1, 'POINT', 1, 'COMMA') : '0'}"></strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

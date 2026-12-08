@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Bảng lương')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Bảng lương</h1>
+                    <p class="list-count" th:text="${monthLabel + ' · Tính từ bảng chấm công và hoa hồng bán hàng'}"></p>
+                </div>
+                <div class="page-heading-actions">
+                    <a class="btn btn-secondary" th:href="@{/nhan-vien/bang-luong(thang=${previousMonth})}">‹ Tháng trước</a>
+                    <a class="btn btn-secondary" th:href="@{/nhan-vien/bang-luong}">Tháng này</a>
+                    <a class="btn btn-secondary" th:href="@{/nhan-vien/bang-luong(thang=${nextMonth})}">Tháng sau ›</a>
+                    <button type="button" class="btn btn-success" onclick="window.print()">In bảng lương</button>
+                </div>
+            </div>
+            <div class="customer-stat-grid">
+                <div class="customer-stat"><small>Số nhân viên</small><strong th:text="${#lists.size(rows)}"></strong></div>
+                <div class="customer-stat"><small>Tổng lương cơ bản</small><strong th:text="${#numbers.formatDecimal(totalBase, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong></div>
+                <div class="customer-stat"><small>Tổng hoa hồng</small><strong th:text="${#numbers.formatDecimal(totalCommission, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong></div>
+                <div class="customer-stat"><small>Tổng phải trả</small><strong th:text="${#numbers.formatDecimal(totalPay, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong></div>
+            </div>
+            <div class="customer-table-scroll">
+                <table class="customer-table align-middle payroll-table">
+                    <thead>
+                        <tr>
+                            <th>Nhân viên</th><th>Hình thức</th><th class="text-center">Mức lương</th>
+                            <th class="text-center">Ngày công</th><th class="text-center">Giờ công</th>
+                            <th class="text-center">Lương cơ bản</th><th class="text-center">Doanh thu bán</th>
+                            <th class="text-center">Hoa hồng</th><th class="text-center">Thực lĩnh</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="r : ${rows}">
+                            <td class="customer-name-cell">
+                                <span th:text="${r.employee.fullName != null and !#strings.isEmpty(r.employee.fullName) ? r.employee.fullName : r.employee.username}"></span>
+                                <small class="category-description" th:text="${r.employee.role.displayName}"></small>
+                            </td>
+                            <td th:text="${r.setting.salaryType.displayName}"></td>
+                            <td class="text-center" th:text="${r.setting.salaryAmount == 0 ? 'Chưa thiết lập' : #numbers.formatDecimal(r.setting.salaryAmount, 0, 'POINT', 0, 'COMMA') + ' ' + r.setting.salaryType.unit}"></td>
+                            <td class="text-center" th:text="${r.days}"></td>
+                            <td class="text-center" th:text="${#numbers.formatDecimal(r.hours, 1, 'POINT', 1, 'COMMA')}"></td>
+                            <td class="text-center" th:text="${#numbers.formatDecimal(r.baseSalary, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            <td class="text-center" th:text="${#numbers.formatDecimal(r.revenue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            <td class="text-center" th:text="${#numbers.formatDecimal(r.commission, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            <td class="text-center"><strong class="payroll-total" th:text="${#numbers.formatDecimal(r.total, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="stock-filter-hint" th:text="${'Lương theo tháng = mức lương × ngày công ÷ ' + standardDays + '. Lương theo giờ = mức lương × giờ công. Chỉ tính các lần chấm công đã ra ca.'}"></p>
+        </section>
+    </div>
+</body>
+</html>

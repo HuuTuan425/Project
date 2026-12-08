@@ -10,6 +10,16 @@ public class InvoiceForm {
     private com.vuhuutuan.Project.model.PaymentMethod paymentMethod;
     private Double cashTendered;
     private boolean nonCashPaymentConfirmed;
+    /** Mã giảm giá khách đưa (không bắt buộc). */
+    private String voucherCode;
+
+    public String getVoucherCode() {
+        return voucherCode;
+    }
+
+    public void setVoucherCode(String voucherCode) {
+        this.voucherCode = voucherCode;
+    }
 
     public Long getCustomerId() {
         return customerId;

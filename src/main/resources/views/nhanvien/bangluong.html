@@ -13,6 +13,7 @@
                     <a class="btn btn-secondary" th:href="@{/nhan-vien/bang-luong(thang=${previousMonth})}">‹ Tháng trước</a>
                     <a class="btn btn-secondary" th:href="@{/nhan-vien/bang-luong}">Tháng này</a>
                     <a class="btn btn-secondary" th:href="@{/nhan-vien/bang-luong(thang=${nextMonth})}">Tháng sau ›</a>
+                    <a class="btn btn-secondary" th:href="@{/nhan-vien/bang-luong/excel(thang=${thang})}"><svg viewBox="0 0 24 24" aria-hidden="true" class="btn-icon"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Xuất Excel</a>
                     <button type="button" class="btn btn-success" onclick="window.print()">In bảng lương</button>
                 </div>
             </div>

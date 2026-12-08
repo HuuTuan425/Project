@@ -109,19 +109,28 @@ public class DashboardController {
 
         // Top 10 hàng bán chạy
         LocalDateTime[] productRange = periodRange(topPeriod, today);
-        List<RankRow> topProducts = chiTietHoaDonRepository.findProductSales(productRange[0], productRange[1]).stream()
+        List<ChiTietHoaDonRepository.ProductSales> productSales =
+                chiTietHoaDonRepository.findProductSales(productRange[0], productRange[1]);
+        // Hàng cân ký lưu theo gam: xếp hạng và hiển thị theo kg cho dễ so với hàng đếm cái.
+        Map<Long, com.vuhuutuan.Project.model.MatHang> soldProducts = new java.util.HashMap<>();
+        matHangRepository.findAllById(productSales.stream().map(ChiTietHoaDonRepository.ProductSales::getProductId).toList())
+                .forEach(product -> soldProducts.put(product.getMaMatHang(), product));
+        List<RankRow> topProducts = productSales.stream()
                 .sorted(Comparator.comparingDouble((ChiTietHoaDonRepository.ProductSales row) -> byRevenue
                         ? (row.getRevenue() == null ? 0 : row.getRevenue())
-                        : (row.getQuantity() == null ? 0 : row.getQuantity())).reversed())
+                        : displayQuantity(row, soldProducts)).reversed())
                 .limit(10)
                 .map(row -> {
-                    double quantity = row.getQuantity() == null ? 0 : row.getQuantity();
+                    double quantity = displayQuantity(row, soldProducts);
                     double revenue = row.getRevenue() == null ? 0 : row.getRevenue();
+                    var product = soldProducts.get(row.getProductId());
+                    String quantityText = product == null ? String.valueOf(Math.round(quantity))
+                            : product.formatSoLuong(row.getQuantity() == null ? 0 : row.getQuantity().intValue());
                     return byRevenue
                             ? new RankRow(row.getProductId(), row.getProductName(),
-                                    "Đã bán " + Math.round(quantity) + " sản phẩm", revenue, shortMoney(revenue), 0)
+                                    "Đã bán " + quantityText, revenue, shortMoney(revenue), 0)
                             : new RankRow(row.getProductId(), row.getProductName(),
-                                    "Doanh thu " + shortMoney(revenue), quantity, String.valueOf(Math.round(quantity)), 0);
+                                    "Doanh thu " + shortMoney(revenue), quantity, quantityText, 0);
                 })
                 .toList();
 
@@ -196,5 +205,12 @@ public class DashboardController {
         model.addAttribute("lowStockThreshold", LOW_STOCK_THRESHOLD);
         model.addAttribute("expiryWarningDays", EXPIRY_WARNING_DAYS);
         return "tongquan";
+    }
+
+    private static double displayQuantity(ChiTietHoaDonRepository.ProductSales row,
+                                          Map<Long, com.vuhuutuan.Project.model.MatHang> products) {
+        double quantity = row.getQuantity() == null ? 0 : row.getQuantity();
+        var product = products.get(row.getProductId());
+        return product == null ? quantity : quantity / product.getHeSoGia();
     }
 }

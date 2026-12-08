@@ -19,17 +19,24 @@ public class MatHangService {
 
     private final MatHangRepository matHangRepository;
     private final ProductBatchRepository productBatchRepository;
+    private final com.vuhuutuan.Project.repository.PurchaseOrderLineRepository purchaseOrderLineRepository;
 
     public MatHangService(
             MatHangRepository matHangRepository,
-            ProductBatchRepository productBatchRepository
+            ProductBatchRepository productBatchRepository,
+            com.vuhuutuan.Project.repository.PurchaseOrderLineRepository purchaseOrderLineRepository
     ) {
         this.matHangRepository = matHangRepository;
         this.productBatchRepository = productBatchRepository;
+        this.purchaseOrderLineRepository = purchaseOrderLineRepository;
     }
 
     public List<MatHang> findAll() {
         return matHangRepository.findByDeletedAtIsNullOrderByTenMatHangAsc();
+    }
+
+    public List<MatHang> findAllByIds(List<Long> ids) {
+        return matHangRepository.findAllById(ids);
     }
 
     public List<MatHang> searchProducts(Long productId, String query) {
@@ -83,6 +90,12 @@ public class MatHangService {
         return exceptProductId == null
                 ? matHangRepository.existsByMaVach(barcode)
                 : matHangRepository.existsByMaVachAndMaMatHangNot(barcode, exceptProductId);
+    }
+
+    /** Mặt hàng đã từng được đặt nhập hoặc đang có tồn kho. */
+    public boolean hasStockHistory(MatHang product) {
+        return (product.getQuantityInStock() != null && product.getQuantityInStock() != 0)
+                || purchaseOrderLineRepository.existsByProduct(product);
     }
 
     public void save(MatHang matHang) {

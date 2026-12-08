@@ -42,13 +42,14 @@
                         </thead>
                         <tbody>
                             <tr th:each="p : ${products}" class="stocktake-row"
-                                th:attr="data-name=${#strings.toLowerCase(p.tenMatHang)},data-category=${p.danhMuc != null ? p.danhMuc.maDanhMuc : ''},data-stock=${p.quantityInStock}">
+                                th:attr="data-name=${#strings.toLowerCase(p.tenMatHang)},data-category=${p.danhMuc != null ? p.danhMuc.maDanhMuc : ''},data-stock=${p.quantityInStock},data-factor=${p.heSoGia},data-unit=${p.donViGia}">
                                 <td th:text="${p.maMatHang}"></td>
                                 <td class="customer-name-cell" th:text="${p.tenMatHang}"></td>
                                 <td th:text="${p.danhMuc != null ? p.danhMuc.tenDanhMuc : '-'}"></td>
-                                <td class="text-center" th:text="${p.quantityInStock}"></td>
+                                <td class="text-center" th:text="${p.tonKhoHienThi}"></td>
                                 <td class="text-center">
-                                    <input type="number" min="0" step="1" class="stocktake-input"
+                                    <input type="number" min="0" th:step="${p.banTheoCan ? '0.001' : '1'}" class="stocktake-input"
+                                           th:placeholder="${p.donViGia}"
                                            th:name="${'thucTe_' + p.maMatHang}" th:attr="aria-label=${'Số lượng thực tế của ' + p.tenMatHang}">
                                 </td>
                                 <td class="text-center stock-diff">-</td>
@@ -108,6 +109,10 @@
                             row.hidden = !(matchCategory && matchName);
                         });
                     };
+                    const baseOf = (row) => Math.round(Number(row.querySelector('.stocktake-input').value) * Number(row.dataset.factor || 1));
+                    const show = (row, base) => Number(row.dataset.factor || 1) > 1
+                        ? (base / Number(row.dataset.factor)).toLocaleString('vi-VN') + ' ' + row.dataset.unit
+                        : String(base);
                     const updateDiffs = () => {
                         let checked = 0, minus = 0, plus = 0;
                         rows.forEach((row) => {
@@ -116,8 +121,8 @@
                             cell.classList.remove('is-minus', 'is-plus');
                             if (input.value === '') { cell.textContent = '-'; return; }
                             checked++;
-                            const diff = Number(input.value) - Number(row.dataset.stock);
-                            cell.textContent = diff > 0 ? '+' + diff : String(diff);
+                            const diff = baseOf(row) - Number(row.dataset.stock);
+                            cell.textContent = (diff > 0 ? '+' : '') + show(row, diff);
                             if (diff < 0) { cell.classList.add('is-minus'); minus++; }
                             if (diff > 0) { cell.classList.add('is-plus'); plus++; }
                         });
@@ -148,19 +153,19 @@
                         event.preventDefault();
                         const changed = rows.filter((row) => {
                             const value = row.querySelector('.stocktake-input').value;
-                            return value !== '' && Number(value) !== Number(row.dataset.stock);
+                            return value !== '' && baseOf(row) !== Number(row.dataset.stock);
                         });
                         dialogRows.replaceChildren();
                         changed.forEach((row) => {
-                            const actual = Number(row.querySelector('.stocktake-input').value);
+                            const actual = baseOf(row);
                             const stock = Number(row.dataset.stock);
                             const diff = actual - stock;
                             const tr = document.createElement('tr');
                             tr.append(
                                 cell(row.querySelector('.customer-name-cell').textContent, 'customer-name-cell'),
-                                cell(String(stock), 'text-center'),
-                                cell(String(actual), 'text-center'),
-                                cell(diff > 0 ? '+' + diff : String(diff), 'text-center stock-diff ' + (diff < 0 ? 'is-minus' : 'is-plus'))
+                                cell(show(row, stock), 'text-center'),
+                                cell(show(row, actual), 'text-center'),
+                                cell((diff > 0 ? '+' : '') + show(row, diff), 'text-center stock-diff ' + (diff < 0 ? 'is-minus' : 'is-plus'))
                             );
                             dialogRows.append(tr);
                         });
@@ -171,7 +176,7 @@
                         document.getElementById('stocktake-dialog-title').textContent =
                             hasChanges ? 'Xác nhận cân bằng kho' : 'Chưa có gì để cân bằng';
                         if (hasChanges) {
-                            const minus = changed.filter((row) => Number(row.querySelector('.stocktake-input').value) < Number(row.dataset.stock)).length;
+                            const minus = changed.filter((row) => baseOf(row) < Number(row.dataset.stock)).length;
                             dialogLead.textContent = 'Có ' + changed.length + ' mặt hàng lệch so với hệ thống ('
                                 + minus + ' thiếu, ' + (changed.length - minus) + ' thừa). '
                                 + 'Tồn kho trên hệ thống sẽ được sửa theo số đếm thực tế:';

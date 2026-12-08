@@ -57,12 +57,12 @@
                             <tr th:each="line : ${document.lines}">
                                 <td class="invoice-product-name" th:text="${line.product.tenMatHang}"></td>
                                 <th:block th:if="${document.type.name() == 'KIEM_KHO'}">
-                                    <td th:text="${line.systemQuantity}"></td>
-                                    <td th:text="${line.actualQuantity}"></td>
+                                    <td th:text="${line.product.formatSoLuong(line.systemQuantity)}"></td>
+                                    <td th:text="${line.product.formatSoLuong(line.actualQuantity)}"></td>
                                     <td th:class="${line.quantityChange < 0 ? 'stock-diff is-minus' : 'stock-diff is-plus'}"
-                                        th:text="${(line.quantityChange > 0 ? '+' : '') + line.quantityChange}"></td>
+                                        th:text="${(line.quantityChange > 0 ? '+' : '') + line.product.formatSoLuong(line.quantityChange)}"></td>
                                 </th:block>
-                                <td th:unless="${document.type.name() == 'KIEM_KHO'}" th:text="${-line.quantityChange}"></td>
+                                <td th:unless="${document.type.name() == 'KIEM_KHO'}" th:text="${line.product.formatSoLuong(-line.quantityChange)}"></td>
                                 <td class="invoice-line-total" th:text="${#numbers.formatDecimal(line.value, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
                             </tr>
                         </tbody>

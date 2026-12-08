@@ -56,18 +56,19 @@
                             </thead>
                             <tbody>
                                 <tr th:each="l : ${view.lines}" class="return-row"
-                                    th:attr="data-unit-refund=${l.unitRefund},data-remaining=${l.remaining},data-name=${l.line.matHang.tenMatHang},data-unit=${l.line.matHang.donViTinh}">
+                                    th:attr="data-unit-refund=${l.unitRefund},data-remaining=${l.remaining},data-name=${l.line.matHang.tenMatHang},data-unit=${l.line.matHang.donViGia},data-factor=${l.line.matHang.heSoGia}">
                                     <td class="invoice-product-name">
                                         <span th:text="${l.line.matHang.tenMatHang}"></span>
                                         <small class="product-barcode" th:if="${l.line.loHang != null and l.line.loHang.expiryDate != null}"
                                                th:text="${'Lô ' + l.line.loHang.id + ' · HSD ' + #temporals.format(l.line.loHang.expiryDate, 'dd/MM/yyyy')}"></small>
                                     </td>
-                                    <td th:text="${#numbers.formatDecimal(l.unitRefund, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
-                                    <td th:text="${l.sold + ' ' + l.line.matHang.donViTinh}"></td>
-                                    <td th:text="${l.returned}"></td>
+                                    <td th:text="${#numbers.formatDecimal(l.unitRefund * l.line.matHang.heSoGia, 0, 'POINT', 0, 'COMMA') + ' đ/' + l.line.matHang.donViGia}"></td>
+                                    <td th:text="${l.line.matHang.formatSoLuong(l.sold)}"></td>
+                                    <td th:text="${l.line.matHang.formatSoLuong(l.returned)}"></td>
                                     <td>
-                                        <input th:if="${l.remaining > 0}" type="number" class="return-input" min="0" step="1"
-                                               th:max="${l.remaining}" th:name="${'tra_' + l.line.id}" placeholder="0"
+                                        <input th:if="${l.remaining > 0}" type="number" class="return-input" min="0"
+                                               th:step="${l.line.matHang.banTheoCan ? '0.001' : '1'}"
+                                               th:max="${l.line.matHang.banTheoCan ? l.remaining / 1000.0 : l.remaining}" th:name="${'tra_' + l.line.id}" placeholder="0"
                                                th:value="${entered != null ? entered.get('tra_' + l.line.id) : ''}"
                                                th:attr="aria-label=${'Số lượng trả của ' + l.line.matHang.tenMatHang}">
                                         <span th:unless="${l.remaining > 0}" class="form-hint">Đã trả hết</span>
@@ -120,7 +121,7 @@
                 <ul class="return-history">
                     <li th:each="t : ${view.history}">
                         <a th:href="@{/tra-hang/{id}(id=${t.id})}" th:text="${'TH' + t.id}"></a>
-                        <span th:text="${#temporals.format(t.createdAt, 'dd/MM/yyyy HH:mm') + ' · ' + t.totalQuantity + ' sản phẩm · hoàn ' + #numbers.formatDecimal(t.refundTotal, 0, 'POINT', 0, 'COMMA') + ' đ'}"></span>
+                        <span th:text="${#temporals.format(t.createdAt, 'dd/MM/yyyy HH:mm') + ' · ' + t.totalQuantity + ' đơn vị · hoàn ' + #numbers.formatDecimal(t.refundTotal, 0, 'POINT', 0, 'COMMA') + ' đ'}"></span>
                     </li>
                 </ul>
             </section>
@@ -134,16 +135,16 @@
                     const selected = () => rows.map((row) => {
                         const input = row.querySelector('.return-input');
                         const quantity = input ? Number(input.value || 0) : 0;
-                        return { row, quantity, amount: quantity * Number(row.dataset.unitRefund) };
+                        return { row, quantity, amount: Math.round(quantity * Number(row.dataset.factor || 1)) * Number(row.dataset.unitRefund) };
                     }).filter((item) => item.quantity > 0);
                     const update = () => {
                         let total = 0;
                         rows.forEach((row) => {
                             const input = row.querySelector('.return-input');
                             const quantity = input ? Number(input.value || 0) : 0;
-                            const amount = quantity * Number(row.dataset.unitRefund);
+                            const amount = Math.round(quantity * Number(row.dataset.factor || 1)) * Number(row.dataset.unitRefund);
                             row.querySelector('.return-line-total').textContent = money(amount);
-                            row.classList.toggle('is-over', quantity > Number(row.dataset.remaining));
+                            row.classList.toggle('is-over', Math.round(quantity * Number(row.dataset.factor || 1)) > Number(row.dataset.remaining));
                             total += amount;
                         });
                         totalLabel.textContent = money(total);
@@ -173,10 +174,10 @@
                         event.preventDefault();
                         const items = selected();
                         const reason = document.getElementById('return-reason').value.trim();
-                        const over = items.find((item) => item.quantity > Number(item.row.dataset.remaining));
+                        const over = items.find((item) => Math.round(item.quantity * Number(item.row.dataset.factor || 1)) > Number(item.row.dataset.remaining));
                         let problem = '';
                         if (items.length === 0) problem = 'Bạn chưa nhập số lượng cho mặt hàng nào khách trả.';
-                        else if (over) problem = over.row.dataset.name + ' chỉ còn được trả tối đa ' + over.row.dataset.remaining + ' ' + over.row.dataset.unit + '.';
+                        else if (over) problem = over.row.dataset.name + ' chỉ còn được trả tối đa ' + (Number(over.row.dataset.remaining) / Number(over.row.dataset.factor || 1)).toLocaleString('vi-VN', { maximumFractionDigits: 3 }) + ' ' + over.row.dataset.unit + '.';
                         else if (!reason) problem = 'Hãy nhập lý do trả hàng.';
                         tbody.replaceChildren();
                         tableWrap.hidden = Boolean(problem);
@@ -191,7 +192,7 @@
                             items.forEach((item) => {
                                 const tr = document.createElement('tr');
                                 tr.append(cell(item.row.dataset.name, 'customer-name-cell'),
-                                    cell(item.quantity + ' ' + item.row.dataset.unit, 'text-center'),
+                                    cell(item.quantity.toLocaleString('vi-VN', { maximumFractionDigits: 3 }) + ' ' + item.row.dataset.unit, 'text-center'),
                                     cell(money(item.amount), 'text-center'));
                                 tbody.append(tr);
                                 total += item.amount;

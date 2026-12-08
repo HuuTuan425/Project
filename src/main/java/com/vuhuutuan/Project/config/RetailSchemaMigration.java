@@ -50,6 +50,20 @@ public class RetailSchemaMigration implements ApplicationRunner {
                     "ALTER TABLE mat_hang ADD COLUMN don_vi_tinh VARCHAR(20) NOT NULL DEFAULT 'cái'");
             ensureIndex(statement, metadata, catalog, "mat_hang", "uk_mat_hang_ma_vach",
                     "CREATE UNIQUE INDEX uk_mat_hang_ma_vach ON mat_hang (ma_vach)");
+            // Hàng cân ký (lưu theo gam) và đơn vị lớn quy đổi (1 thùng = 24 lon)
+            ensureColumn(statement, metadata, catalog, "mat_hang", "ban_theo_can",
+                    "ALTER TABLE mat_hang ADD COLUMN ban_theo_can TINYINT(1) NOT NULL DEFAULT 0");
+            ensureColumn(statement, metadata, catalog, "mat_hang", "don_vi_lon",
+                    "ALTER TABLE mat_hang ADD COLUMN don_vi_lon VARCHAR(20) NULL");
+            ensureColumn(statement, metadata, catalog, "mat_hang", "he_so_quy_doi",
+                    "ALTER TABLE mat_hang ADD COLUMN he_so_quy_doi INT NULL");
+            // Khuyến mãi áp dụng trên hóa đơn
+            ensureColumn(statement, metadata, catalog, "hoa_don", "giam_gia_khuyen_mai",
+                    "ALTER TABLE hoa_don ADD COLUMN giam_gia_khuyen_mai DOUBLE NULL");
+            ensureColumn(statement, metadata, catalog, "hoa_don", "khuyen_mai_ap_dung",
+                    "ALTER TABLE hoa_don ADD COLUMN khuyen_mai_ap_dung VARCHAR(500) NULL");
+            ensureColumn(statement, metadata, catalog, "hoa_don", "ma_giam_gia",
+                    "ALTER TABLE hoa_don ADD COLUMN ma_giam_gia VARCHAR(30) NULL");
 
             ensureColumn(statement, metadata, catalog, "tai_khoan", "ho_ten",
                     "ALTER TABLE tai_khoan ADD COLUMN ho_ten VARCHAR(120) NULL");

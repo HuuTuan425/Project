@@ -27,7 +27,8 @@
                 </div>
             </div>
 
-            <form th:if="${!#lists.isEmpty(matHangs)}"
+            <form th:if="${!#lists.isEmpty(matHangs)}" id="invoice-form"
+                  th:attr="data-preview-url=@{/hoa-don/khuyen-mai/tinh-thu}"
                   th:action="@{/hoa-don/lap}" th:object="${invoiceForm}" method="post" novalidate>
                 <div class="invoice-workspace">
                     <section class="invoice-card invoice-products-card">
@@ -56,21 +57,23 @@
                                     <tr class="invoice-line" th:each="line, row : *{lines}">
                                         <td class="invoice-row-number" th:text="${row.count}"></td>
                                         <td>
-                                            <select th:id="${'product-' + row.index}" th:field="*{lines[__${row.index}__].productId}">
+                                            <select class="product-select" th:id="${'product-' + row.index}" th:field="*{lines[__${row.index}__].productId}">
                                                 <option value="">-- Chọn mặt hàng --</option>
                                                 <option th:each="mh : ${matHangs}" th:value="${mh.maMatHang}"
-                                                        th:attr="data-price=${giaMatHangs[mh.maMatHang]},data-barcode=${mh.maVach},data-stock=${mh.quantityInStock},data-unit=${mh.donViTinh}"
-                                                        th:text="${mh.tenMatHang + ' (còn ' + mh.quantityInStock + ' ' + mh.donViTinh + ')'}"></option>
+                                                        th:attr="data-price=${giaMatHangs[mh.maMatHang]},data-barcode=${mh.maVach},data-stock=${mh.quantityInStock},data-unit=${mh.donViGia},data-weighted=${mh.banTheoCan},data-bulk-unit=${mh.coDonViLon ? mh.donViLon : ''},data-bulk-factor=${mh.coDonViLon ? mh.heSoQuyDoi : 1}"
+                                                        th:text="${mh.tenMatHang + ' (còn ' + mh.tonKhoHienThi + ')'}"></option>
                                             </select>
                                         </td>
                                         <td class="unit-price">0 đ</td>
                                         <td>
                                             <div class="quantity-stepper">
                                                 <button type="button" class="quantity-minus" aria-label="Giảm số lượng">−</button>
-                                                <input th:id="${'quantity-' + row.index}" type="number" min="1"
-                                                       th:field="*{lines[__${row.index}__].quantity}">
+                                                <input th:id="${'quantity-' + row.index}" type="number" min="0" step="1" inputmode="decimal"
+                                                       class="quantity-input" th:field="*{lines[__${row.index}__].quantity}">
                                                 <button type="button" class="quantity-plus" aria-label="Tăng số lượng">+</button>
                                             </div>
+                                            <select class="unit-select" th:name="${'lines[' + row.index + '].unit'}"
+                                                    th:attr="data-value=${line.unit}" aria-label="Đơn vị bán" hidden></select>
                                         </td>
                                         <td class="line-total">0 đ</td>
                                         <td><button type="button" class="remove-line" aria-label="Xóa dòng hàng">×</button></td>
@@ -110,6 +113,12 @@
                         </div>
                         <p id="walk-in-note" class="walk-in-note">Khách lẻ: không tích điểm. Khách muốn tích điểm thì tìm theo SĐT hoặc bấm + để đăng ký.</p>
                         <div class="form-group">
+                            <label for="voucherCode">Mã giảm giá</label>
+                            <input id="voucherCode" type="text" th:field="*{voucherCode}" maxlength="30"
+                                   autocomplete="off" placeholder="Khách có mã thì nhập vào đây">
+                            <small id="voucher-message" class="field-error" role="alert" hidden></small>
+                        </div>
+                        <div class="form-group">
                             <label for="paymentMethod">Phương thức thanh toán</label>
                             <select id="paymentMethod" th:field="*{paymentMethod}" required>
                                 <option value="">-- Chọn phương thức --</option>
@@ -141,6 +150,8 @@
                         <div class="invoice-divider"></div>
                         <div class="invoice-summary">
                             <div><span>Tạm tính</span><strong id="subtotal-amount">0 đ</strong></div>
+                            <div id="promo-row" hidden><span>Khuyến mãi</span><strong id="promo-discount">−0 đ</strong></div>
+                            <ul id="promo-list" class="promo-list" hidden></ul>
                             <div><span>Giảm giá điểm thưởng</span><strong id="points-discount">−0 đ</strong></div>
                             <div class="invoice-grand-total"><span>Khách cần trả</span><strong id="grand-total">0 đ</strong></div>
                         </div>
@@ -153,20 +164,21 @@
                 <tr class="invoice-line">
                     <td class="invoice-row-number"></td>
                     <td>
-                        <select name="lines[__index__].productId">
+                        <select class="product-select" name="lines[__index__].productId">
                             <option value="">-- Chọn mặt hàng --</option>
                             <option th:each="mh : ${matHangs}" th:value="${mh.maMatHang}"
-                                    th:attr="data-price=${giaMatHangs[mh.maMatHang]},data-barcode=${mh.maVach},data-stock=${mh.quantityInStock},data-unit=${mh.donViTinh}"
-                                    th:text="${mh.tenMatHang + ' (còn ' + mh.quantityInStock + ' ' + mh.donViTinh + ')'}"></option>
+                                    th:attr="data-price=${giaMatHangs[mh.maMatHang]},data-barcode=${mh.maVach},data-stock=${mh.quantityInStock},data-unit=${mh.donViGia},data-weighted=${mh.banTheoCan},data-bulk-unit=${mh.coDonViLon ? mh.donViLon : ''},data-bulk-factor=${mh.coDonViLon ? mh.heSoQuyDoi : 1}"
+                                    th:text="${mh.tenMatHang + ' (còn ' + mh.tonKhoHienThi + ')'}"></option>
                         </select>
                     </td>
                     <td class="unit-price">0 đ</td>
                     <td>
                         <div class="quantity-stepper">
                             <button type="button" class="quantity-minus" aria-label="Giảm số lượng">−</button>
-                            <input type="number" min="1" value="1" name="lines[__index__].quantity">
+                            <input type="number" min="0" step="1" value="1" inputmode="decimal" class="quantity-input" name="lines[__index__].quantity">
                             <button type="button" class="quantity-plus" aria-label="Tăng số lượng">+</button>
                         </div>
+                        <select class="unit-select" name="lines[__index__].unit" aria-label="Đơn vị bán" hidden></select>
                     </td>
                     <td class="line-total">0 đ</td>
                     <td><button type="button" class="remove-line" aria-label="Xóa dòng hàng">×</button></td>
@@ -282,19 +294,102 @@
                 };
                 paymentMethod.addEventListener('change', updateCashInput);
                 updateCashInput();
-                const formatMoney = (value) => Math.max(0, value).toLocaleString('vi-VN') + ' đ';
+                const formatMoney = (value) => Math.round(Math.max(0, value)).toLocaleString('vi-VN') + ' đ';
+                const formatNumber = (value) => Number(value).toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+                const invoiceForm = document.getElementById('invoice-form');
+                const voucherInput = document.getElementById('voucherCode');
+                const voucherMessage = document.getElementById('voucher-message');
+                let promoDiscount = 0;
+                // Thông tin mặt hàng đang chọn trên một dòng: giá theo đơn vị tính (đ/kg với hàng cân ký).
+                const lineInfo = (row) => {
+                    const select = row.querySelector('.product-select');
+                    const option = select.selectedOptions[0];
+                    const unitSelect = row.querySelector('.unit-select');
+                    if (!option || !option.value) {
+                        return null;
+                    }
+                    const weighted = option.dataset.weighted === 'true';
+                    const bulkFactor = Number(option.dataset.bulkFactor || 1);
+                    const bulk = !weighted && bulkFactor > 1 && unitSelect.value === 'lon';
+                    return {
+                        option,
+                        weighted,
+                        bulk,
+                        bulkFactor,
+                        price: Number(option.dataset.price || 0),
+                        stock: Number(option.dataset.stock || 0),
+                        unit: option.dataset.unit || '',
+                        bulkUnit: option.dataset.bulkUnit || ''
+                    };
+                };
+                // Số lượng theo đơn vị lưu kho (gam với hàng cân ký) để so với tồn kho.
+                const baseQuantity = (info, quantity) => info.weighted ? Math.round(quantity * 1000)
+                    : (info.bulk ? quantity * info.bulkFactor : quantity);
+                const lineTotal = (info, quantity) => {
+                    if (!info) {
+                        return 0;
+                    }
+                    const total = info.price * quantity * (info.bulk ? info.bulkFactor : 1);
+                    return info.weighted ? Math.round(total) : total;
+                };
+                // Đổi đơn vị chọn bán: hiện ô chọn thùng / lon, bước nhập 0,001 kg với hàng cân ký.
+                const syncLineUnit = (row) => {
+                    const select = row.querySelector('.product-select');
+                    const option = select.selectedOptions[0];
+                    const unitSelect = row.querySelector('.unit-select');
+                    const quantityInput = row.querySelector('.quantity-input');
+                    const weighted = option && option.dataset.weighted === 'true';
+                    const bulkUnit = option ? option.dataset.bulkUnit || '' : '';
+                    const previous = unitSelect.value || unitSelect.dataset.value || '';
+                    unitSelect.dataset.value = '';
+                    unitSelect.innerHTML = '';
+                    if (option && option.value && bulkUnit && !weighted) {
+                        unitSelect.add(new Option(option.dataset.unit, ''));
+                        unitSelect.add(new Option(bulkUnit + ' (' + option.dataset.bulkFactor + ' ' + option.dataset.unit + ')', 'lon'));
+                        unitSelect.value = previous === 'lon' ? 'lon' : '';
+                        unitSelect.hidden = false;
+                    } else {
+                        unitSelect.add(new Option('', ''));
+                        unitSelect.value = '';
+                        unitSelect.hidden = true;
+                    }
+                    quantityInput.step = weighted ? '0.001' : '1';
+                    quantityInput.placeholder = weighted ? 'kg' : '';
+                    if (quantityInput.value && !weighted && !Number.isInteger(Number(quantityInput.value))) {
+                        quantityInput.value = Math.max(1, Math.round(Number(quantityInput.value)));
+                    }
+                    // Giá trị "1.0" từ máy chủ hiển thị gọn thành "1".
+                    if (quantityInput.value && Number.isFinite(Number(quantityInput.value))) {
+                        quantityInput.value = String(Number(quantityInput.value));
+                    }
+                };
+                const cartSubtotal = () => {
+                    let subtotal = 0;
+                    lineContainer.querySelectorAll('.invoice-line').forEach((row) => {
+                        const info = lineInfo(row);
+                        const quantity = Math.max(0, Number(row.querySelector('.quantity-input').value || 0));
+                        subtotal += lineTotal(info, quantity);
+                    });
+                    return subtotal;
+                };
                 const updateInvoiceTotals = () => {
                     let subtotal = 0;
                     lineContainer.querySelectorAll('.invoice-line').forEach((row) => {
-                        const select = row.querySelector('select');
-                        const quantityInput = row.querySelector('input[type="number"]');
-                        const selected = select.selectedOptions[0];
-                        const price = selected ? Number(selected.dataset.price || 0) : 0;
-                        const quantity = Math.max(0, Number(quantityInput.value || 0));
-                        row.querySelector('.unit-price').textContent = formatMoney(price);
-                        row.querySelector('.line-total').textContent = formatMoney(price * quantity);
-                        subtotal += price * quantity;
+                        const info = lineInfo(row);
+                        const quantity = Math.max(0, Number(row.querySelector('.quantity-input').value || 0));
+                        const total = lineTotal(info, quantity);
+                        const unitPrice = row.querySelector('.unit-price');
+                        if (!info) {
+                            unitPrice.textContent = formatMoney(0);
+                        } else if (info.bulk) {
+                            unitPrice.textContent = formatMoney(info.price * info.bulkFactor) + '/' + info.bulkUnit;
+                        } else {
+                            unitPrice.textContent = formatMoney(info.price) + '/' + info.unit;
+                        }
+                        row.querySelector('.line-total').textContent = formatMoney(total);
+                        subtotal += total;
                     });
+                    const afterPromo = Math.max(0, subtotal - promoDiscount);
                     const points = Math.max(0, Number(pointsToRedeem.value || 0));
                     const discount = points * 1000;
                     // Cảnh báo ngay trên màn hình theo đúng quy tắc máy chủ sẽ kiểm tra khi lưu.
@@ -303,43 +398,120 @@
                     let warning = '';
                     if (points > balance) {
                         warning = 'Khách hàng không đủ điểm thưởng.';
-                    } else if (discount > subtotal) {
-                        warning = 'Số điểm dùng vượt quá tổng tiền hàng.';
+                    } else if (discount > afterPromo) {
+                        warning = 'Số điểm dùng vượt quá số tiền còn phải trả.';
                     }
                     pointsWarning.textContent = warning;
                     pointsWarning.hidden = !warning;
                     document.getElementById('subtotal-amount').textContent = formatMoney(subtotal);
+                    document.getElementById('promo-discount').textContent = '−' + formatMoney(promoDiscount);
                     document.getElementById('points-discount').textContent = '−' + formatMoney(discount);
-                    document.getElementById('grand-total').textContent = formatMoney(subtotal - discount);
-                    updateBankQr(subtotal - discount);
+                    document.getElementById('grand-total').textContent = formatMoney(afterPromo - discount);
+                    updateBankQr(afterPromo - discount);
+                    schedulePromoPreview();
                 };
+                // Hỏi máy chủ khuyến mãi nào áp dụng cho giỏ hàng (mua X tặng Y, combo, giảm theo hóa đơn, mã giảm giá).
+                let promoTimer = null;
+                let lastPromoQuery = null;
+                const schedulePromoPreview = () => {
+                    clearTimeout(promoTimer);
+                    promoTimer = setTimeout(loadPromoPreview, 350);
+                };
+                const loadPromoPreview = async () => {
+                    const params = new URLSearchParams();
+                    lineContainer.querySelectorAll('.invoice-line').forEach((row) => {
+                        const productId = row.querySelector('.product-select').value;
+                        const quantity = row.querySelector('.quantity-input').value;
+                        if (productId && quantity && Number(quantity) > 0) {
+                            params.append('productId', productId);
+                            params.append('quantity', quantity);
+                            params.append('unit', row.querySelector('.unit-select').value || '');
+                        }
+                    });
+                    params.append('voucher', voucherInput.value.trim());
+                    const query = params.toString();
+                    if (query === lastPromoQuery) {
+                        return;
+                    }
+                    lastPromoQuery = query;
+                    let data = {};
+                    if (params.getAll('productId').length > 0) {
+                        try {
+                            const response = await fetch(invoiceForm.dataset.previewUrl + '?' + query,
+                                { headers: { 'Accept': 'application/json' } });
+                            data = response.ok ? await response.json() : {};
+                        } catch (error) {
+                            data = {};
+                        }
+                    }
+                    if (query !== lastPromoQuery) {
+                        return;
+                    }
+                    promoDiscount = Number(data.discount || 0);
+                    const items = Array.isArray(data.items) ? data.items : [];
+                    const promoList = document.getElementById('promo-list');
+                    promoList.innerHTML = '';
+                    items.forEach((item) => {
+                        const li = document.createElement('li');
+                        const label = document.createElement('span');
+                        label.textContent = item.description;
+                        const amount = document.createElement('strong');
+                        amount.textContent = '−' + formatMoney(item.amount);
+                        li.append(label, amount);
+                        promoList.appendChild(li);
+                    });
+                    promoList.hidden = items.length === 0;
+                    document.getElementById('promo-row').hidden = promoDiscount <= 0;
+                    const voucherError = voucherInput.value.trim() && data.error ? data.error : '';
+                    voucherMessage.textContent = voucherError;
+                    voucherMessage.hidden = !voucherError;
+                    updateInvoiceTotals();
+                };
+                voucherInput.addEventListener('input', schedulePromoPreview);
+                voucherInput.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        loadPromoPreview();
+                    }
+                });
                 const renumberLines = () => {
                     lineContainer.querySelectorAll('.invoice-line').forEach((row, index) => {
                         row.querySelector('.invoice-row-number').textContent = index + 1;
                     });
                 };
+                const stepQuantity = (row, direction) => {
+                    const info = lineInfo(row);
+                    const quantityInput = row.querySelector('.quantity-input');
+                    const current = Number(quantityInput.value || 0);
+                    if (info && info.weighted) {
+                        const next = Math.max(0.1, Math.round((current + direction * 0.1) * 1000) / 1000);
+                        quantityInput.value = String(next);
+                    } else {
+                        quantityInput.value = Math.max(1, Math.round(current) + direction);
+                    }
+                    updateInvoiceTotals();
+                };
                 const bindLineControls = (row) => {
-                    const quantityInput = row.querySelector('input[type="number"]');
-                    row.querySelector('select').addEventListener('change', updateInvoiceTotals);
+                    const quantityInput = row.querySelector('.quantity-input');
+                    row.querySelector('.product-select').addEventListener('change', () => {
+                        syncLineUnit(row);
+                        updateInvoiceTotals();
+                    });
+                    row.querySelector('.unit-select').addEventListener('change', updateInvoiceTotals);
                     quantityInput.addEventListener('input', updateInvoiceTotals);
-                    row.querySelector('.quantity-minus').addEventListener('click', () => {
-                        quantityInput.value = Math.max(1, Number(quantityInput.value || 1) - 1);
-                        updateInvoiceTotals();
-                    });
-                    row.querySelector('.quantity-plus').addEventListener('click', () => {
-                        quantityInput.value = Math.max(1, Number(quantityInput.value || 1) + 1);
-                        updateInvoiceTotals();
-                    });
+                    row.querySelector('.quantity-minus').addEventListener('click', () => stepQuantity(row, -1));
+                    row.querySelector('.quantity-plus').addEventListener('click', () => stepQuantity(row, 1));
                     row.querySelector('.remove-line').addEventListener('click', () => {
                         row.remove();
                         renumberLines();
                         updateInvoiceTotals();
                     });
+                    syncLineUnit(row);
                 };
                 lineContainer.querySelectorAll('.invoice-line').forEach(bindLineControls);
                 searchInput.addEventListener('input', () => {
                     const query = searchInput.value.trim().toLocaleLowerCase();
-                    lineContainer.querySelectorAll('select').forEach((select) => {
+                    lineContainer.querySelectorAll('.product-select').forEach((select) => {
                         Array.from(select.options).forEach((option, index) => {
                             option.hidden = index > 0 && !option.text.toLocaleLowerCase().includes(query);
                         });
@@ -358,16 +530,10 @@
                     updateInvoiceTotals();
                 });
                 document.getElementById('use-all-points').addEventListener('click', () => {
-                    // Dùng tối đa số điểm có thể: không vượt điểm hiện có và không vượt tổng tiền hàng.
-                    let subtotal = 0;
-                    lineContainer.querySelectorAll('.invoice-line').forEach((row) => {
-                        const selected = row.querySelector('select').selectedOptions[0];
-                        const price = selected ? Number(selected.dataset.price || 0) : 0;
-                        const quantity = Math.max(0, Number(row.querySelector('input[type="number"]').value || 0));
-                        subtotal += price * quantity;
-                    });
+                    // Dùng tối đa số điểm có thể: không vượt điểm hiện có và không vượt số tiền sau khuyến mãi.
+                    const remaining = Math.max(0, cartSubtotal() - promoDiscount);
                     const balance = Number(pointsBalance.textContent || 0);
-                    pointsToRedeem.value = Math.max(0, Math.min(balance, Math.floor(subtotal / 1000)));
+                    pointsToRedeem.value = Math.max(0, Math.min(balance, Math.floor(remaining / 1000)));
                     updateInvoiceTotals();
                 });
                 pointsToRedeem.addEventListener('input', updateInvoiceTotals);
@@ -403,34 +569,45 @@
                         showBarcodeFeedback('Không tìm thấy mã vạch ' + code + ' trong các mặt hàng còn bán được.', false);
                         return;
                     }
+                    const name = option.text.replace(/ \(còn .*\)$/, '');
+                    const weighted = option.dataset.weighted === 'true';
                     const rows = Array.from(lineContainer.querySelectorAll('.invoice-line'));
-                    let row = rows.find((r) => r.querySelector('select').value === option.value);
-                    let quantity;
-                    if (row) {
-                        const quantityInput = row.querySelector('input[type="number"]');
-                        quantity = Number(quantityInput.value || 0) + 1;
-                        quantityInput.value = quantity;
-                    } else {
-                        row = rows.find((r) => !r.querySelector('select').value);
+                    let row = rows.find((r) => r.querySelector('.product-select').value === option.value);
+                    const isNew = !row;
+                    if (isNew) {
+                        row = rows.find((r) => !r.querySelector('.product-select').value);
                         if (!row) {
                             document.getElementById('add-line').click();
                             row = lineContainer.querySelector('.invoice-line:last-child');
                         }
-                        row.querySelector('select').value = option.value;
-                        row.querySelector('input[type="number"]').value = 1;
-                        quantity = 1;
+                        row.querySelector('.product-select').value = option.value;
+                        syncLineUnit(row);
                     }
-                    updateInvoiceTotals();
+                    const quantityInput = row.querySelector('.quantity-input');
+                    if (weighted) {
+                        // Hàng cân ký: không cộng dồn theo lần quét, thu ngân nhập số kg trên cân.
+                        if (isNew) {
+                            quantityInput.value = '';
+                        }
+                        updateInvoiceTotals();
+                        quantityInput.focus();
+                        quantityInput.select();
+                        showBarcodeFeedback('Đã chọn ' + name + ' — nhập số kg trên cân rồi quét tiếp.', true);
+                    } else {
+                        quantityInput.value = isNew ? 1 : Number(quantityInput.value || 0) + 1;
+                        updateInvoiceTotals();
+                        const info = lineInfo(row);
+                        const quantity = Number(quantityInput.value);
+                        const shownUnit = info.bulk ? info.bulkUnit : info.unit;
+                        if (baseQuantity(info, quantity) > info.stock) {
+                            showBarcodeFeedback(name + ': số lượng ' + quantity + ' ' + shownUnit + ' vượt tồn kho.', false);
+                        } else {
+                            showBarcodeFeedback('Đã thêm ' + name + ' — số lượng ' + formatNumber(quantity) + ' ' + shownUnit + '.', true);
+                        }
+                    }
                     row.classList.remove('is-scanned');
                     void row.offsetWidth;
                     row.classList.add('is-scanned');
-                    const name = option.text.replace(/ \(còn .*\)$/, '');
-                    const stock = Number(option.dataset.stock || 0);
-                    if (quantity > stock) {
-                        showBarcodeFeedback(name + ': số lượng ' + quantity + ' vượt tồn kho (' + stock + ' ' + option.dataset.unit + ').', false);
-                    } else {
-                        showBarcodeFeedback('Đã thêm ' + name + ' — số lượng ' + quantity + ' ' + option.dataset.unit + '.', true);
-                    }
                 });
                 barcodeInput.focus();
             </script>

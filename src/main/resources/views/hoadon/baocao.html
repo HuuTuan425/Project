@@ -8,6 +8,9 @@
                 <div>
                     <h1>Báo cáo doanh thu</h1>
                 </div>
+                <div class="page-heading-actions" th:if="${summary != null}">
+                    <a class="btn btn-success" th:href="@{/hoa-don/bao-cao/excel(tuNgay=${tuNgay},denNgay=${denNgay})}"><svg viewBox="0 0 24 24" aria-hidden="true" class="btn-icon"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Xuất Excel</a>
+                </div>
             </div>
             <form th:action="@{/hoa-don/bao-cao}" method="get" class="report-filter">
                 <div class="form-group">
@@ -98,13 +101,13 @@
                                     <strong th:text="${item.productName}"></strong>
                                     <span class="best-seller-value"
                                           th:text="${banChay == 'so-luong'
-                                              ? item.quantity + ' sp'
+                                              ? bestSellerQuantity.get(item.productId)
                                               : #numbers.formatDecimal(item.revenue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></span>
                                 </div>
                                 <div class="best-seller-bar"><span th:style="${'width:' + bestSellerPercent[item.productId] + '%'}"></span></div>
                                 <small th:text="${banChay == 'so-luong'
                                     ? 'Doanh thu ' + #numbers.formatDecimal(item.revenue, 0, 'POINT', 0, 'COMMA') + ' đ'
-                                    : 'Đã bán ' + item.quantity + ' sản phẩm'}"></small>
+                                    : 'Đã bán ' + bestSellerQuantity.get(item.productId)}"></small>
                             </div>
                         </li>
                     </ol>

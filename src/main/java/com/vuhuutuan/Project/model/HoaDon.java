@@ -55,6 +55,16 @@ public class HoaDon {
     @Column(name = "ly_do_huy", length = 500)
     private String cancellationReason;
 
+    /** Tiền giảm nhờ khuyến mãi (mua tặng, combo, giảm theo hóa đơn, mã giảm giá). */
+    @Column(name = "giam_gia_khuyen_mai")
+    private Double promotionDiscount;
+
+    @Column(name = "khuyen_mai_ap_dung", length = 500)
+    private String promotionDetails;
+
+    @Column(name = "ma_giam_gia", length = 30)
+    private String voucherCode;
+
     @Column(name = "ma_giao_dich", length = 50, unique = true)
     private String paymentTransId;
 
@@ -188,5 +198,29 @@ public class HoaDon {
 
     public void setPaymentTransId(String paymentTransId) {
         this.paymentTransId = paymentTransId;
+    }
+
+    public Double getPromotionDiscount() {
+        return promotionDiscount == null ? 0 : promotionDiscount;
+    }
+
+    public void setPromotionDiscount(Double promotionDiscount) {
+        this.promotionDiscount = promotionDiscount;
+    }
+
+    public String getPromotionDetails() {
+        return promotionDetails;
+    }
+
+    public void setPromotionDetails(String promotionDetails) {
+        this.promotionDetails = promotionDetails;
+    }
+
+    public String getVoucherCode() {
+        return voucherCode;
+    }
+
+    public void setVoucherCode(String voucherCode) {
+        this.voucherCode = voucherCode;
     }
 }

@@ -1,10 +1,14 @@
 package com.vuhuutuan.Project.controller;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class PurchaseOrderLineForm {
     private Long productId;
-    private Integer quantity;
+    /** Số lượng theo đơn vị đang chọn: kg với hàng cân ký, số thùng khi chọn đơn vị lớn. */
+    private BigDecimal quantity;
+    /** "lon" khi đặt theo đơn vị lớn (thùng, hộp...). */
+    private String unit;
     private Double unitCost;
     private LocalDate manufactureDate;
     private LocalDate expiryDate;
@@ -17,12 +21,24 @@ public class PurchaseOrderLineForm {
         this.productId = productId;
     }
 
-    public Integer getQuantity() {
+    public BigDecimal getQuantity() {
         return quantity;
     }
 
-    public void setQuantity(Integer quantity) {
+    public void setQuantity(BigDecimal quantity) {
         this.quantity = quantity;
+    }
+
+    public String getUnit() {
+        return unit;
+    }
+
+    public void setUnit(String unit) {
+        this.unit = unit;
+    }
+
+    public boolean isBulkUnit() {
+        return "lon".equals(unit);
     }
 
     public Double getUnitCost() {

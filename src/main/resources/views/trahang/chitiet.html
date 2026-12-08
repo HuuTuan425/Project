@@ -58,8 +58,8 @@
                         <tbody>
                             <tr th:each="line : ${traHang.lines}">
                                 <td class="invoice-product-name" th:text="${line.product.tenMatHang}"></td>
-                                <td th:text="${#numbers.formatDecimal(line.unitPrice, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
-                                <td th:text="${line.quantity + ' ' + line.product.donViTinh}"></td>
+                                <td th:text="${#numbers.formatDecimal(line.unitPrice * line.product.heSoGia, 0, 'POINT', 0, 'COMMA') + ' đ/' + line.product.donViGia}"></td>
+                                <td th:text="${line.product.formatSoLuong(line.quantity)}"></td>
                                 <td class="invoice-line-total" th:text="${#numbers.formatDecimal(line.refundAmount, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
                             </tr>
                         </tbody>

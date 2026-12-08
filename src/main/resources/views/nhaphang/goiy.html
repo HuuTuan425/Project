@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Gợi ý đặt hàng')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Gợi ý đặt hàng</h1>
+                    <p class="list-count" th:text="${'Tính theo lượng bán trung bình ' + ngay + ' ngày gần nhất, đặt đủ bán trong ' + duTru + ' ngày (đã trừ tồn kho và hàng đang chờ về).'}"></p>
+                </div>
+            </div>
+
+            <form th:action="@{/nhap-hang/goi-y}" method="get" class="invoice-filter reorder-filter">
+                <div>
+                    <label for="reorder-days">Tính lượng bán trong</label>
+                    <select id="reorder-days" name="ngay">
+                        <option th:each="d : ${ {7, 14, 30, 60, 90} }" th:value="${d}" th:text="${d + ' ngày gần nhất'}" th:selected="${d == ngay}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label for="reorder-cover">Đặt đủ bán trong</label>
+                    <select id="reorder-cover" name="duTru">
+                        <option th:each="d : ${ {7, 10, 14, 21, 30} }" th:value="${d}" th:text="${d + ' ngày'}" th:selected="${d == duTru}"></option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Tính lại</button>
+            </form>
+
+            <div class="shift-stat-grid">
+                <article class="shift-stat">
+                    <span>Mặt hàng nên đặt</span>
+                    <strong th:text="${#lists.size(suggestions)}"></strong>
+                </article>
+                <article class="shift-stat is-warning">
+                    <span>Sắp hết (dưới 3 ngày)</span>
+                    <strong th:text="${urgentCount}"></strong>
+                </article>
+                <article class="shift-stat">
+                    <span>Nhà cung cấp</span>
+                    <strong th:text="${#lists.size(groups)}"></strong>
+                </article>
+            </div>
+
+            <p th:if="${#lists.isEmpty(suggestions)}" class="message success">Tồn kho hiện đủ bán cho khoảng thời gian đã chọn, chưa cần đặt thêm hàng.</p>
+
+            <section th:each="g : ${groups}" class="reorder-group">
+                <div class="reorder-group-heading">
+                    <div>
+                        <h2 th:text="${g.supplier != null ? g.supplier.name : 'Chưa từng nhập (chọn nhà cung cấp khi lập đơn)'}"></h2>
+                        <small th:if="${g.estimatedCost > 0}"
+                               th:text="${'Ước tính theo giá nhập lần trước: ' + #numbers.formatDecimal(g.estimatedCost, 0, 'POINT', 0, 'COMMA') + ' đ'}"></small>
+                    </div>
+                    <form th:if="${canCreateOrder}" th:action="@{/nhap-hang/tao}" method="get">
+                        <input type="hidden" name="nhaCungCap" th:if="${g.supplier != null}" th:value="${g.supplier.id}">
+                        <th:block th:each="s : ${g.items}">
+                            <input type="hidden" name="sp" th:value="${s.product.maMatHang}">
+                            <input type="hidden" name="sl" th:value="${s.orderQuantity}">
+                            <input type="hidden" name="dv" th:value="${s.orderInBulk ? 'lon' : ''}">
+                            <input type="hidden" name="gia" th:value="${s.orderUnitCostRounded}">
+                        </th:block>
+                        <button type="submit" class="btn btn-success">Lập đơn đặt hàng</button>
+                    </form>
+                </div>
+                <div class="customer-table-scroll">
+                    <table class="customer-table align-middle reorder-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Mặt hàng</th>
+                                <th class="text-center" scope="col">Đã bán</th>
+                                <th class="text-center" scope="col">TB / ngày</th>
+                                <th class="text-center" scope="col">Tồn kho</th>
+                                <th class="text-center" scope="col">Đang về</th>
+                                <th class="text-center" scope="col">Đủ bán</th>
+                                <th class="text-center" scope="col">Nên đặt</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="s : ${g.items}">
+                                <td>
+                                    <span class="customer-name-cell" th:text="${s.product.tenMatHang}"></span>
+                                    <small class="product-barcode" th:if="${s.orderUnitCost != null}"
+                                           th:text="${'Giá nhập lần trước ' + #numbers.formatDecimal(s.orderUnitCost, 0, 'POINT', 0, 'COMMA') + ' đ/' + s.orderUnitText}"></small>
+                                </td>
+                                <td class="text-center" th:text="${s.product.formatSoLuong(s.sold)}"></td>
+                                <td class="text-center" th:text="${s.product.banTheoCan
+                                        ? #numbers.formatDecimal(s.dailyAverage / 1000, 1, 'POINT', 2, 'COMMA') + ' kg'
+                                        : #numbers.formatDecimal(s.dailyAverage, 1, 'POINT', 1, 'COMMA') + ' ' + s.product.donViTinh}"></td>
+                                <td class="text-center" th:text="${s.product.formatSoLuong(s.stock)}"></td>
+                                <td class="text-center" th:text="${s.incoming > 0 ? s.product.formatSoLuong(s.incoming) : '-'}"></td>
+                                <td class="text-center">
+                                    <span th:class="${'dashboard-badge ' + (s.urgent ? 'is-danger' : 'is-warning')}"
+                                          th:text="${s.daysLeft < 1 ? 'Dưới 1 ngày' : #numbers.formatDecimal(s.daysLeft, 1, 0) + ' ngày'}"></span>
+                                </td>
+                                <td class="text-center"><strong th:text="${s.orderQuantity + ' ' + s.orderUnitText}"></strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <p class="form-hint">Hàng có đơn vị lớn (thùng) được làm tròn lên theo thùng; hàng cân ký làm tròn lên theo kg. Hàng chưa bán được trong khoảng thời gian đã chọn không được gợi ý.</p>
+        </section>
+    </div>
+</body>
+</html>

@@ -54,12 +54,12 @@
                     <td>
                         <select name="productId" required>
                             <option value="">-- Chọn mặt hàng --</option>
-                            <option th:each="p : ${products}" th:value="${p.maMatHang}" th:attr="data-stock=${p.quantityInStock}"
+                            <option th:each="p : ${products}" th:value="${p.maMatHang}" th:attr="data-stock=${p.quantityInStock},data-stock-text=${p.tonKhoHienThi},data-factor=${p.heSoGia},data-unit=${p.donViGia}"
                                     th:text="${p.tenMatHang}"></option>
                         </select>
                     </td>
                     <td class="export-stock">-</td>
-                    <td><input type="number" name="quantity" min="1" step="1" value="1" required></td>
+                    <td><input type="number" name="quantity" min="0.001" step="1" value="1" required></td>
                     <td><button type="button" class="purchase-remove-line" aria-label="Xóa dòng hàng">×</button></td>
                 </tr>
             </template>
@@ -77,8 +77,11 @@
                         select.addEventListener('change', () => {
                             const option = select.selectedOptions[0];
                             const stock = option && option.dataset.stock ? option.dataset.stock : '';
-                            row.querySelector('.export-stock').textContent = stock === '' ? '-' : stock;
-                            quantity.max = stock;
+                            const factor = option && option.dataset.factor ? Number(option.dataset.factor) : 1;
+                            row.querySelector('.export-stock').textContent = stock === '' ? '-' : option.dataset.stockText;
+                            quantity.max = stock === '' ? '' : Number(stock) / factor;
+                            quantity.step = factor > 1 ? '0.001' : '1';
+                            quantity.placeholder = option && option.dataset.unit ? option.dataset.unit : '';
                         });
                         row.querySelector('.purchase-remove-line').addEventListener('click', () => {
                             if (body.children.length > 1) { row.remove(); renumber(); }

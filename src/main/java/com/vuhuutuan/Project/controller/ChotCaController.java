@@ -22,6 +22,9 @@ import java.time.LocalDateTime;
 @Controller
 @RequestMapping("/chot-ca")
 public class ChotCaController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.AuditService auditService;
+
     private static final int PAGE_SIZE = 20;
 
     private final CaThuNganService caThuNganService;
@@ -62,6 +65,11 @@ public class ChotCaController {
                        HttpSession session, RedirectAttributes redirectAttributes) {
         try {
             CaThuNgan shift = caThuNganService.close(currentUser(session).id(), parseMoney(tienMatThucTe), ghiChu);
+            auditService.log("Chốt ca", "Ca " + shift.getId(),
+                    "Dự kiến " + com.vuhuutuan.Project.service.AuditService.vnd(shift.getExpectedCash())
+                            + ", thực tế " + com.vuhuutuan.Project.service.AuditService.vnd(shift.getCountedCash())
+                            + ", chênh lệch " + com.vuhuutuan.Project.service.AuditService.vnd(shift.getDifference())
+                            + (shift.getNote() == null ? "" : ". Ghi chú: " + shift.getNote()));
             redirectAttributes.addFlashAttribute("successMessage", "Đã chốt ca. Bạn có thể in biên bản chốt ca.");
             return "redirect:/chot-ca/" + shift.getId();
         } catch (IllegalArgumentException | IllegalStateException exception) {

@@ -57,6 +57,27 @@
                         </datalist>
                         <small class="field-error" th:errors="*{donViTinh}"></small>
                     </div>
+                    <div class="form-group unit-options">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="banTheoCan" th:field="*{banTheoCan}">
+                            Bán theo cân (giá tính theo kg)
+                        </label>
+                        <small class="field-error" th:errors="*{banTheoCan}"></small>
+                        <small class="field-hint">Dùng cho rau, thịt, trái cây... Thu ngân nhập cân nặng như 0,5 kg; kho lưu theo gam.</small>
+                    </div>
+                    <div class="form-group" id="bulk-unit-group">
+                        <label for="donViLon">Đơn vị lớn (không bắt buộc)</label>
+                        <div class="bulk-unit-row">
+                            <span>1</span>
+                            <input id="donViLon" type="text" th:field="*{donViLon}" maxlength="20" placeholder="thùng">
+                            <span>=</span>
+                            <input id="heSoQuyDoi" type="number" min="2" max="10000" step="1" th:field="*{heSoQuyDoi}" placeholder="24">
+                            <span id="bulk-base-unit" th:text="${matHang.donViTinh}">cái</span>
+                        </div>
+                        <small class="field-error" th:errors="*{donViLon}"></small>
+                        <small class="field-error" th:errors="*{heSoQuyDoi}"></small>
+                        <small class="field-hint">Nhập hàng và bán theo thùng được quy đổi tự động ra đơn vị lẻ.</small>
+                    </div>
                     <div class="form-group">
                         <label for="hangSanXuat">Hãng sản xuất</label>
                         <input id="hangSanXuat" type="text" th:field="*{hangSanXuat}" placeholder="Nhập hãng sản xuất">
@@ -90,7 +111,7 @@
                     </div>
                     <div class="form-group product-stock-field">
                         <label>Số lượng tồn</label>
-                        <div class="product-stock-value" th:text="${matHang.quantityInStock != null ? matHang.quantityInStock : 0}">0</div>
+                        <div class="product-stock-value" th:text="${matHang.tonKhoHienThi}">0</div>
                     </div>
                 </div>
                 <p class="product-stock-note">Tồn kho chỉ tăng khi xác nhận nhận phiếu nhập.</p>
@@ -100,6 +121,25 @@
                 </div>
             </form>
             <script>
+                (() => {
+                    const weighted = document.getElementById('banTheoCan');
+                    const unit = document.getElementById('donViTinh');
+                    const bulkGroup = document.getElementById('bulk-unit-group');
+                    const baseUnit = document.getElementById('bulk-base-unit');
+                    const priceLabel = document.querySelector('label[for="giaBanGoc"]');
+                    const sync = () => {
+                        if (weighted.checked) {
+                            unit.value = 'kg';
+                        }
+                        unit.readOnly = weighted.checked;
+                        bulkGroup.hidden = weighted.checked;
+                        baseUnit.textContent = unit.value || 'cái';
+                        priceLabel.firstChild.textContent = weighted.checked ? 'Giá bán (đ/kg) ' : 'Giá bán ';
+                    };
+                    weighted.addEventListener('change', sync);
+                    unit.addEventListener('input', sync);
+                    sync();
+                })();
                 document.getElementById('maVach').addEventListener('keydown', (event) => {
                     if (event.key === 'Enter') {
                         event.preventDefault();

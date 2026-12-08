@@ -227,7 +227,7 @@ public class PurchasingService {
                 continue;
             }
             if (requested.getProductId() == null || requested.getQuantity() == null
-                    || requested.getQuantity() <= 0 || requested.getUnitCost() == null
+                    || requested.getQuantity().signum() <= 0 || requested.getUnitCost() == null
                     || !Double.isFinite(requested.getUnitCost()) || requested.getUnitCost() <= 0) {
                 throw new IllegalArgumentException("Mỗi dòng nhập phải có mặt hàng, số lượng và giá nhập hợp lệ.");
             }
@@ -241,12 +241,27 @@ public class PurchasingService {
 
             MatHang product = matHangRepository.findByMaMatHangAndDeletedAtIsNull(requested.getProductId())
                     .orElseThrow(() -> new IllegalArgumentException("Mặt hàng đã bị xóa hoặc không còn tồn tại."));
+            // Quy về đơn vị lưu kho: kg -> gam, thùng -> lon; giá nhập chia theo cùng hệ số.
+            int baseQuantity;
+            try {
+                baseQuantity = product.parseSoLuong(requested.getQuantity().toPlainString(), requested.isBulkUnit());
+            } catch (ArithmeticException exception) {
+                throw new IllegalArgumentException("Số lượng của \"" + product.getTenMatHang() + "\" quá lớn.");
+            }
+            if (baseQuantity <= 0) {
+                throw new IllegalArgumentException("Mỗi dòng nhập phải có số lượng lớn hơn 0.");
+            }
+            int costFactor = product.isBanTheoCan() ? product.getHeSoGia()
+                    : (requested.isBulkUnit() && product.isCoDonViLon() ? product.getHeSoQuyDoi() : 1);
             PurchaseOrderLine line = new PurchaseOrderLine();
             line.setPurchaseOrder(purchaseOrder);
             line.setProduct(product);
-            line.setQuantity(requested.getQuantity());
+            line.setQuantity(baseQuantity);
             line.setUnitCost(BigDecimal.valueOf(requested.getUnitCost())
-                    .setScale(2, RoundingMode.HALF_UP).doubleValue());
+                    .divide(BigDecimal.valueOf(costFactor), 2, RoundingMode.HALF_UP).doubleValue());
+            if (line.getUnitCost() <= 0) {
+                throw new IllegalArgumentException("Giá nhập của \"" + product.getTenMatHang() + "\" quá nhỏ.");
+            }
             line.setManufactureDate(requested.getManufactureDate());
             line.setExpiryDate(requested.getExpiryDate());
             lines.add(line);

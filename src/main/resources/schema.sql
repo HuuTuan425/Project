@@ -65,6 +65,9 @@ CREATE TABLE IF NOT EXISTS `hoa_don` (
   `nguoi_huy` bigint DEFAULT NULL,
   `ly_do_huy` varchar(500) DEFAULT NULL,
   `ma_giao_dich` varchar(50) DEFAULT NULL,
+  `giam_gia_khuyen_mai` double DEFAULT NULL,
+  `khuyen_mai_ap_dung` varchar(500) DEFAULT NULL,
+  `ma_giam_gia` varchar(30) DEFAULT NULL,
   PRIMARY KEY (`ma_hoa_don`),
   UNIQUE KEY `uk_hoa_don_ma_giao_dich` (`ma_giao_dich`),
   KEY `fk_hoa_don_khach_hang` (`ma_khach_hang`),
@@ -122,6 +125,9 @@ CREATE TABLE IF NOT EXISTS `mat_hang` (
   `ma_danh_muc` bigint DEFAULT NULL,
   `ma_vach` varchar(50) DEFAULT NULL,
   `don_vi_tinh` varchar(20) NOT NULL DEFAULT 'cái',
+  `ban_theo_can` tinyint(1) NOT NULL DEFAULT '0',
+  `don_vi_lon` varchar(20) DEFAULT NULL,
+  `he_so_quy_doi` int DEFAULT NULL,
   `gia_ban_goc` double NOT NULL,
   `hang_san_xuat` varchar(255) DEFAULT NULL,
   `ngay_san_xuat` date DEFAULT NULL,
@@ -323,4 +329,43 @@ CREATE TABLE IF NOT EXISTS `thanh_toan_ncc` (
   KEY `idx_ttncc_ncc` (`ma_nha_cung_cap`),
   CONSTRAINT `fk_ttncc_ncc` FOREIGN KEY (`ma_nha_cung_cap`) REFERENCES `nha_cung_cap` (`ma_nha_cung_cap`),
   CONSTRAINT `fk_ttncc_nguoi_tao` FOREIGN KEY (`nguoi_tao`) REFERENCES `tai_khoan` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `khuyen_mai` (
+  `ma_khuyen_mai` bigint NOT NULL AUTO_INCREMENT,
+  `ten` varchar(150) NOT NULL,
+  `loai` varchar(20) NOT NULL,
+  `ma_mat_hang` bigint DEFAULT NULL,
+  `ma_mat_hang_2` bigint DEFAULT NULL,
+  `so_luong_mua` int DEFAULT NULL,
+  `so_luong_tang` int DEFAULT NULL,
+  `gia_tri` double DEFAULT NULL,
+  `don_toi_thieu` double DEFAULT NULL,
+  `giam_toi_da` double DEFAULT NULL,
+  `ma_code` varchar(30) DEFAULT NULL,
+  `bat_dau` datetime DEFAULT NULL,
+  `ket_thuc` datetime DEFAULT NULL,
+  `dang_hoat_dong` tinyint(1) NOT NULL DEFAULT '1',
+  `gioi_han_luot` int DEFAULT NULL,
+  `so_lan_da_dung` int NOT NULL DEFAULT '0',
+  `ngay_tao` datetime NOT NULL,
+  PRIMARY KEY (`ma_khuyen_mai`),
+  UNIQUE KEY `uk_khuyen_mai_ma_code` (`ma_code`),
+  KEY `fk_khuyen_mai_mat_hang` (`ma_mat_hang`),
+  KEY `fk_khuyen_mai_mat_hang_2` (`ma_mat_hang_2`),
+  CONSTRAINT `fk_khuyen_mai_mat_hang` FOREIGN KEY (`ma_mat_hang`) REFERENCES `mat_hang` (`ma_mat_hang`),
+  CONSTRAINT `fk_khuyen_mai_mat_hang_2` FOREIGN KEY (`ma_mat_hang_2`) REFERENCES `mat_hang` (`ma_mat_hang`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `nhat_ky` (
+  `ma_nhat_ky` bigint NOT NULL AUTO_INCREMENT,
+  `thoi_gian` datetime NOT NULL,
+  `ma_tai_khoan` bigint DEFAULT NULL,
+  `ten_dang_nhap` varchar(50) DEFAULT NULL,
+  `hanh_dong` varchar(50) NOT NULL,
+  `doi_tuong` varchar(100) DEFAULT NULL,
+  `chi_tiet` varchar(1000) DEFAULT NULL,
+  PRIMARY KEY (`ma_nhat_ky`),
+  KEY `idx_nhat_ky_thoi_gian` (`thoi_gian`),
+  KEY `idx_nhat_ky_tai_khoan` (`ma_tai_khoan`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

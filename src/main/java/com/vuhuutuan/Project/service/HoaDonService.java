@@ -43,6 +43,7 @@ public class HoaDonService {
     private final ProductBatchRepository productBatchRepository;
     private final AppUserRepository appUserRepository;
     private final com.vuhuutuan.Project.repository.TraHangRepository traHangRepository;
+    private final KhuyenMaiService khuyenMaiService;
 
     public HoaDonService(
             HoaDonRepository hoaDonRepository,
@@ -50,9 +51,11 @@ public class HoaDonService {
             MatHangRepository matHangRepository,
             ProductBatchRepository productBatchRepository,
             AppUserRepository appUserRepository,
-            com.vuhuutuan.Project.repository.TraHangRepository traHangRepository
+            com.vuhuutuan.Project.repository.TraHangRepository traHangRepository,
+            KhuyenMaiService khuyenMaiService
     ) {
         this.traHangRepository = traHangRepository;
+        this.khuyenMaiService = khuyenMaiService;
         this.hoaDonRepository = hoaDonRepository;
         this.khachHangRepository = khachHangRepository;
         this.matHangRepository = matHangRepository;
@@ -96,14 +99,15 @@ public class HoaDonService {
             PaymentMethod paymentMethod,
             Double cashTendered,
             boolean nonCashPaymentConfirmed,
-            String cashierUsername
+            String cashierUsername,
+            String voucherCode
     ) {
         if (paymentMethod == PaymentMethod.MOMO || paymentMethod == PaymentMethod.ZALOPAY) {
             throw new IllegalArgumentException(
                     "Hóa đơn " + paymentMethod.getDisplayName() + " phải được thanh toán qua cổng thanh toán.");
         }
         return saveInvoice(customerId, requestedLines, requestedPoints, paymentMethod,
-                cashTendered, nonCashPaymentConfirmed, cashierUsername, null, null);
+                cashTendered, nonCashPaymentConfirmed, cashierUsername, null, null, voucherCode);
     }
 
     /**
@@ -119,7 +123,8 @@ public class HoaDonService {
             String cashierUsername,
             PaymentMethod paymentMethod,
             long paidAmount,
-            String transId
+            String transId,
+            String voucherCode
     ) {
         if (paymentMethod != PaymentMethod.MOMO && paymentMethod != PaymentMethod.ZALOPAY) {
             throw new IllegalArgumentException("Phương thức không phải cổng thanh toán.");
@@ -132,12 +137,13 @@ public class HoaDonService {
             return existing.get();
         }
         return saveInvoice(customerId, requestedLines, requestedPoints, paymentMethod,
-                null, true, cashierUsername, BigDecimal.valueOf(paidAmount), transId);
+                null, true, cashierUsername, BigDecimal.valueOf(paidAmount), transId, voucherCode);
     }
 
     /** Tính số tiền khách cần trả (chưa lưu, chưa trừ kho) để tạo yêu cầu thanh toán qua cổng. */
     @Transactional(readOnly = true)
-    public long quoteAmountDue(Long customerId, List<InvoiceLineForm> requestedLines, Integer requestedPoints) {
+    public long quoteAmountDue(Long customerId, List<InvoiceLineForm> requestedLines, Integer requestedPoints,
+                               String voucherCode) {
         requestedPoints = normalizePoints(customerId, requestedPoints);
         // customerId == null: khách lẻ, không tích và không dùng điểm.
         KhachHang customer = customerId == null ? null : khachHangRepository.findById(customerId)
@@ -146,39 +152,87 @@ public class HoaDonService {
             throw new IllegalArgumentException("Hóa đơn cần ít nhất một mặt hàng.");
         }
         LocalDateTime now = LocalDateTime.now();
-        BigDecimal subtotal = BigDecimal.ZERO;
-        for (Map.Entry<Long, Integer> entry : collectQuantities(requestedLines).entrySet()) {
-            MatHang product = matHangRepository.findById(entry.getKey())
+        Map<Long, Integer> quantities = collectQuantities(requestedLines);
+        Map<Long, MatHang> products = new LinkedHashMap<>();
+        for (Long id : quantities.keySet()) {
+            MatHang product = matHangRepository.findById(id)
                     .orElseThrow(() -> new IllegalArgumentException("Có mặt hàng không còn tồn tại."));
             if (product.isDeleted()) {
                 throw new IllegalArgumentException("Không thể bán mặt hàng đã bị xóa.");
             }
-            int quantity = entry.getValue();
-            if (product.getQuantityInStock() == null || product.getQuantityInStock() < quantity) {
+            if (product.getQuantityInStock() == null || product.getQuantityInStock() < quantities.get(id)) {
                 throw new IllegalArgumentException(
                         "Không đủ tồn kho cho mặt hàng \"" + product.getTenMatHang() + "\".");
             }
-            Double priceValue = product.getGiaApDung(now);
-            if (priceValue == null || !Double.isFinite(priceValue) || priceValue <= 0) {
-                throw new IllegalArgumentException(
-                        "Mặt hàng \"" + product.getTenMatHang() + "\" chưa có giá bán hợp lệ.");
-            }
-            BigDecimal unitPrice = BigDecimal.valueOf(priceValue).setScale(2, RoundingMode.HALF_UP);
-            subtotal = subtotal.add(unitPrice.multiply(BigDecimal.valueOf(quantity)));
+            products.put(id, product);
         }
+        Pricing pricing = price(quantities, products, now);
+        KhuyenMaiService.Result promotions = khuyenMaiService.evaluate(
+                quantities, pricing.unitPrices(), pricing.subtotal(), voucherCode, now);
+        BigDecimal afterPromotions = pricing.subtotal().subtract(promotions.discount());
         int availablePoints = availablePoints(customer);
         if (requestedPoints > availablePoints) {
             throw new IllegalArgumentException("Khách hàng không đủ điểm thưởng.");
         }
         BigDecimal discount = POINT_REDEMPTION_VALUE.multiply(BigDecimal.valueOf(requestedPoints));
-        if (discount.compareTo(subtotal) > 0) {
-            throw new IllegalArgumentException("Số điểm dùng vượt quá tổng tiền hàng.");
+        if (discount.compareTo(afterPromotions) > 0) {
+            throw new IllegalArgumentException("Số điểm dùng vượt quá số tiền còn phải trả.");
         }
-        BigDecimal amountDue = subtotal.subtract(discount).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal amountDue = afterPromotions.subtract(discount).setScale(2, RoundingMode.HALF_UP);
         if (amountDue.stripTrailingZeros().scale() > 0) {
             throw new IllegalArgumentException("Cổng thanh toán chỉ nhận số tiền nguyên đồng.");
         }
         return amountDue.longValueExact();
+    }
+
+    /** Xem trước khuyến mãi cho giỏ hàng đang lập (màn hình bán hàng gọi khi thay đổi hàng hoặc mã giảm giá). */
+    @Transactional(readOnly = true)
+    public PromotionPreview previewPromotions(List<InvoiceLineForm> requestedLines, String voucherCode) {
+        Map<Long, Integer> quantities = collectQuantities(requestedLines);
+        Map<Long, MatHang> products = new LinkedHashMap<>();
+        for (Long id : quantities.keySet()) {
+            matHangRepository.findById(id).ifPresent(product -> products.put(id, product));
+        }
+        quantities.keySet().retainAll(products.keySet());
+        LocalDateTime now = LocalDateTime.now();
+        Pricing pricing = price(quantities, products, now);
+        KhuyenMaiService.Result result = khuyenMaiService.evaluate(
+                quantities, pricing.unitPrices(), pricing.subtotal(), voucherCode, now);
+        return new PromotionPreview(pricing.subtotal().doubleValue(), result.discount().doubleValue(),
+                result.applied().stream().map(item -> new PromotionLine(item.description(), item.amount().doubleValue())).toList());
+    }
+
+    public record PromotionLine(String description, double amount) {
+    }
+
+    public record PromotionPreview(double subtotal, double discount, List<PromotionLine> items) {
+    }
+
+    private record Pricing(Map<Long, BigDecimal> unitPrices, Map<Long, BigDecimal> lineTotals, BigDecimal subtotal) {
+    }
+
+    /** Giá 1 đơn vị lưu kho và thành tiền từng mặt hàng; hàng cân ký làm tròn thành tiền tới đồng. */
+    private static Pricing price(Map<Long, Integer> quantities, Map<Long, MatHang> products, LocalDateTime time) {
+        Map<Long, BigDecimal> unitPrices = new LinkedHashMap<>();
+        Map<Long, BigDecimal> lineTotals = new LinkedHashMap<>();
+        BigDecimal subtotal = BigDecimal.ZERO;
+        for (Map.Entry<Long, Integer> entry : quantities.entrySet()) {
+            MatHang product = products.get(entry.getKey());
+            Double priceValue = product.getGiaApDung(time);
+            if (priceValue == null || !Double.isFinite(priceValue) || priceValue <= 0) {
+                throw new IllegalArgumentException(
+                        "Mặt hàng \"" + product.getTenMatHang() + "\" chưa có giá bán hợp lệ.");
+            }
+            BigDecimal unitPrice = BigDecimal.valueOf(priceValue).setScale(2, RoundingMode.HALF_UP)
+                    .divide(BigDecimal.valueOf(product.getHeSoGia()), 6, RoundingMode.HALF_UP);
+            BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(entry.getValue()));
+            lineTotal = product.isBanTheoCan() ? lineTotal.setScale(0, RoundingMode.HALF_UP)
+                    : lineTotal.setScale(2, RoundingMode.HALF_UP);
+            unitPrices.put(entry.getKey(), unitPrice);
+            lineTotals.put(entry.getKey(), lineTotal);
+            subtotal = subtotal.add(lineTotal);
+        }
+        return new Pricing(unitPrices, lineTotals, subtotal);
     }
 
     private HoaDon saveInvoice(
@@ -190,7 +244,8 @@ public class HoaDonService {
             boolean nonCashPaymentConfirmed,
             String cashierUsername,
             BigDecimal expectedAmount,
-            String paymentTransId
+            String paymentTransId,
+            String voucherCode
     ) {
         if (paymentMethod == null) {
             throw new IllegalArgumentException("Vui lòng chọn phương thức thanh toán.");
@@ -209,11 +264,16 @@ public class HoaDonService {
             throw new IllegalArgumentException("Hóa đơn cần ít nhất một mặt hàng.");
         }
 
-        Map<Long, Integer> quantitiesByProduct = collectQuantities(requestedLines);
+        // Khóa mặt hàng trước khi đọc tồn kho để hai quầy bán cùng lúc không trừ quá số hàng có.
         Map<Long, MatHang> lockedProducts = new LinkedHashMap<>();
-        quantitiesByProduct.keySet().stream().sorted(Comparator.naturalOrder())
+        requestedLines.stream()
+                .filter(line -> line != null && line.getProductId() != null)
+                .map(InvoiceLineForm::getProductId)
+                .distinct()
+                .sorted(Comparator.naturalOrder())
                 .forEach(id -> lockedProducts.put(id, matHangRepository.findByIdForUpdate(id)
                         .orElseThrow(() -> new IllegalArgumentException("Có mặt hàng không còn tồn tại."))));
+        Map<Long, Integer> quantitiesByProduct = collectQuantities(requestedLines);
         if (lockedProducts.values().stream().anyMatch(MatHang::isDeleted)) {
             throw new IllegalArgumentException("Không thể bán mặt hàng đã bị xóa.");
         }
@@ -227,7 +287,8 @@ public class HoaDonService {
         invoice.setDiemThuongDung(requestedPoints);
 
         List<ChiTietHoaDon> details = new ArrayList<>();
-        BigDecimal subtotal = BigDecimal.ZERO;
+        Pricing pricing = price(quantitiesByProduct, lockedProducts, paidAt);
+        BigDecimal subtotal = pricing.subtotal();
         for (Map.Entry<Long, Integer> entry : quantitiesByProduct.entrySet()) {
             MatHang product = lockedProducts.get(entry.getKey());
             int requestedQuantity = entry.getValue();
@@ -237,13 +298,7 @@ public class HoaDonService {
                 );
             }
 
-            Double priceValue = product.getGiaApDung(paidAt);
-            if (priceValue == null || !Double.isFinite(priceValue) || priceValue <= 0) {
-                throw new IllegalArgumentException(
-                        "Mặt hàng \"" + product.getTenMatHang() + "\" chưa có giá bán hợp lệ."
-                );
-            }
-            BigDecimal unitPrice = BigDecimal.valueOf(priceValue).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal unitPrice = pricing.unitPrices().get(entry.getKey());
 
             List<ProductBatch> batches = productBatchRepository.findSellableBatchesForUpdate(
                     product.getMaMatHang(), paidAt.toLocalDate());
@@ -275,19 +330,23 @@ public class HoaDonService {
             }
 
             product.setQuantityInStock(product.getQuantityInStock() - requestedQuantity);
-            subtotal = subtotal.add(unitPrice.multiply(BigDecimal.valueOf(requestedQuantity)));
         }
+
+        KhuyenMaiService.Result promotions = khuyenMaiService.evaluate(
+                quantitiesByProduct, pricing.unitPrices(), subtotal, voucherCode, paidAt);
+        khuyenMaiService.consume(promotions, paidAt);
+        BigDecimal afterPromotions = subtotal.subtract(promotions.discount());
 
         int availablePoints = availablePoints(customer);
         if (requestedPoints > availablePoints) {
             throw new IllegalArgumentException("Khách hàng không đủ điểm thưởng.");
         }
         BigDecimal discount = POINT_REDEMPTION_VALUE.multiply(BigDecimal.valueOf(requestedPoints));
-        if (discount.compareTo(subtotal) > 0) {
-            throw new IllegalArgumentException("Số điểm dùng vượt quá tổng tiền hàng.");
+        if (discount.compareTo(afterPromotions) > 0) {
+            throw new IllegalArgumentException("Số điểm dùng vượt quá số tiền còn phải trả.");
         }
 
-        BigDecimal amountDue = subtotal.subtract(discount).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal amountDue = afterPromotions.subtract(discount).setScale(2, RoundingMode.HALF_UP);
         BigDecimal tendered;
         BigDecimal change;
         if (paymentMethod == PaymentMethod.TIEN_MAT) {
@@ -319,6 +378,11 @@ public class HoaDonService {
         invoice.setTienThua(change.doubleValue());
         invoice.setChiTiet(details);
         invoice.setPaymentTransId(paymentTransId);
+        invoice.setPromotionDiscount(promotions.discount().doubleValue());
+        String promoText = promotions.describe();
+        invoice.setPromotionDetails(promoText.isEmpty() ? null
+                : promoText.length() > 500 ? promoText.substring(0, 497) + "..." : promoText);
+        invoice.setVoucherCode(promotions.voucherCode());
         return hoaDonRepository.save(invoice);
     }
 
@@ -420,6 +484,7 @@ public class HoaDonService {
             customer.setDiemThuong(Math.toIntExact(adjustedBalance));
         }
 
+        khuyenMaiService.releaseVoucher(invoice.getVoucherCode());
         invoice.setCancelled(true);
         invoice.setCancelledAt(LocalDateTime.now());
         invoice.setCancelledBy(manager);
@@ -427,20 +492,35 @@ public class HoaDonService {
         hoaDonRepository.save(invoice);
     }
 
+    /** Gộp các dòng hàng theo mặt hàng, đổi số lượng nhập (kg, thùng...) sang đơn vị lưu kho. */
     private Map<Long, Integer> collectQuantities(List<InvoiceLineForm> requestedLines) {
         Map<Long, Integer> quantities = new LinkedHashMap<>();
         Set<Long> uniqueProducts = new HashSet<>();
+        if (requestedLines == null) {
+            requestedLines = List.of();
+        }
         for (InvoiceLineForm line : requestedLines) {
             if (line == null || (line.getProductId() == null && line.getQuantity() == null)) {
                 continue;
             }
-            if (line.getProductId() == null || line.getQuantity() == null || line.getQuantity() <= 0) {
+            if (line.getProductId() == null || line.getQuantity() == null || line.getQuantity().signum() <= 0) {
                 throw new IllegalArgumentException("Mỗi mặt hàng được chọn phải có số lượng lớn hơn 0.");
             }
             if (!uniqueProducts.add(line.getProductId())) {
                 throw new IllegalArgumentException("Không chọn trùng mặt hàng trong cùng hóa đơn.");
             }
-            quantities.put(line.getProductId(), line.getQuantity());
+            MatHang product = matHangRepository.findById(line.getProductId())
+                    .orElseThrow(() -> new IllegalArgumentException("Có mặt hàng không còn tồn tại."));
+            int baseQuantity;
+            try {
+                baseQuantity = product.parseSoLuong(line.getQuantity().toPlainString(), line.isBulkUnit());
+            } catch (ArithmeticException exception) {
+                throw new IllegalArgumentException("Số lượng của \"" + product.getTenMatHang() + "\" quá lớn.");
+            }
+            if (baseQuantity <= 0) {
+                throw new IllegalArgumentException("Mỗi mặt hàng được chọn phải có số lượng lớn hơn 0.");
+            }
+            quantities.put(line.getProductId(), baseQuantity);
         }
         if (quantities.isEmpty()) {
             throw new IllegalArgumentException("Hóa đơn cần ít nhất một mặt hàng.");

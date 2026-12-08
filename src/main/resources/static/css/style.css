@@ -5063,3 +5063,135 @@ a.dashboard-list-main:hover strong {
     .shift-card, .shift-stat { break-inside: avoid; }
 }
 .debt-table td.text-center, .debt-table td:last-child, .debt-table td:nth-last-child(2) { white-space: nowrap; }
+
+/* ===== Đơn vị bán: thùng / lon, hàng cân ký ===== */
+.unit-select {
+    width: 100%;
+    margin-top: 6px;
+    min-height: 32px;
+    padding: 4px 8px;
+    border: 1px solid #d9e1ec;
+    border-radius: 8px;
+    background: #ffffff;
+    font-size: 0.85rem;
+}
+.unit-select[hidden] { display: none; }
+.purchase-quantity-cell { min-width: 120px; }
+.purchase-quantity-cell input { width: 100%; }
+
+/* ===== Khuyến mãi trên màn hình bán hàng ===== */
+#promo-discount { color: #c2410c; }
+.promo-list {
+    display: grid;
+    gap: 4px;
+    margin: -4px 0 0;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #fff7ed;
+    list-style: none;
+    font-size: 0.84rem;
+}
+.promo-list[hidden] { display: none; }
+.promo-list li { display: flex; justify-content: space-between; gap: 10px; color: #9a3412; }
+.promo-list li strong { white-space: nowrap; }
+.promo-detail-row small { color: #9a3412; }
+
+/* ===== Danh sách và biểu mẫu khuyến mãi ===== */
+.shift-stat.is-success { border-color: #86efac; background: #f0fdf4; }
+.shift-stat.is-success strong { color: #15803d; }
+.promo-code {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 1px 8px;
+    border: 1px dashed #f59e0b;
+    border-radius: 6px;
+    background: #fffbeb;
+    color: #b45309;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+.promo-table .customer-name-cell { display: block; }
+.promo-type { white-space: nowrap; font-weight: 600; color: #334155; }
+.promo-time span, .promo-time small { display: block; white-space: nowrap; }
+.promo-time small { color: #64748b; }
+.promo-actions { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+.promo-actions form { margin: 0; }
+.promo-type-picker {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    margin: 0 0 18px;
+    padding: 0;
+    border: 0;
+}
+.promo-type-picker legend { margin-bottom: 8px; font-weight: 700; color: #172033; }
+.promo-type-option {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 12px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: #ffffff;
+    cursor: pointer;
+}
+.promo-type-option.is-selected { border-color: var(--color-primary); background: #f0fdf4; box-shadow: 0 0 0 1px var(--color-primary) inset; }
+.promo-type-option input { margin-top: 4px; }
+.promo-type-option span { display: grid; gap: 2px; }
+.promo-type-option small { color: #64748b; font-size: 0.8rem; line-height: 1.4; }
+.promo-form [data-for][hidden], .promo-form [data-label-for][hidden] { display: none; }
+.promo-wide { grid-column: 1 / -1; }
+
+/* ===== Nhật ký thao tác ===== */
+@media (min-width: 1200px) {
+    .invoice-filter.audit-filter { grid-template-columns: minmax(200px, 2fr) repeat(4, minmax(130px, 1fr)) auto 42px; }
+    .invoice-filter.reorder-filter { grid-template-columns: repeat(2, minmax(180px, 260px)) auto; justify-content: start; }
+}
+.audit-time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.audit-action {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #3730a3;
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.audit-detail { min-width: 260px; color: #475569; font-size: 0.88rem; }
+
+/* ===== Gợi ý đặt hàng ===== */
+.reorder-group {
+    margin: 0 0 22px;
+    padding: 16px;
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    background: #ffffff;
+}
+.reorder-group-heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+.reorder-group-heading h2 { margin: 0; font-size: 1.08rem; }
+.reorder-group-heading small { color: #64748b; }
+.reorder-group-heading form { margin: 0; }
+.reorder-table td { white-space: nowrap; }
+.reorder-table td:first-child { white-space: normal; }
+
+/* ===== Nút xuất Excel ===== */
+.btn .btn-icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 6px;
+    vertical-align: -3px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}

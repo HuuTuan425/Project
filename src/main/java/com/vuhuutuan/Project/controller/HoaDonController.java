@@ -42,6 +42,9 @@ import java.util.Locale;
 @Controller
 @RequestMapping("/hoa-don")
 public class HoaDonController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.AuditService auditService;
+
     private static final int INVOICE_PAGE_SIZE = 10;
     private static final String PENDING_PAYMENT_ATTRIBUTE = "pendingGatewayPayments";
 
@@ -190,7 +193,8 @@ public class HoaDonController {
                     invoiceForm.getPaymentMethod(),
                     invoiceForm.getCashTendered(),
                     invoiceForm.isNonCashPaymentConfirmed(),
-                    currentUsername(session)
+                    currentUsername(session),
+                    invoiceForm.getVoucherCode()
             );
             redirectAttributes.addFlashAttribute("successMessage", "Đã lập hóa đơn thành công.");
             return "redirect:/hoa-don/" + invoice.getMaHoaDon();
@@ -209,7 +213,8 @@ public class HoaDonController {
     private String startGatewayPayment(InvoiceForm invoiceForm, HttpSession session, Model model) {
         try {
             long amount = hoaDonService.quoteAmountDue(
-                    invoiceForm.getCustomerId(), invoiceForm.getLines(), invoiceForm.getPointsToRedeem());
+                    invoiceForm.getCustomerId(), invoiceForm.getLines(), invoiceForm.getPointsToRedeem(),
+                    invoiceForm.getVoucherCode());
             PaymentMethod method = invoiceForm.getPaymentMethod();
             String orderId;
             String payUrl;
@@ -309,7 +314,8 @@ public class HoaDonController {
                     pending.cashierUsername(),
                     method,
                     pending.amount(),
-                    transId
+                    transId,
+                    form.getVoucherCode()
             );
             redirectAttributes.addFlashAttribute("successMessage",
                     "Khách đã thanh toán qua " + gateway + " (mã giao dịch " + transId + "). Đã lập hóa đơn thành công.");
@@ -338,6 +344,55 @@ public class HoaDonController {
             InvoiceForm form, PaymentMethod method, long amount, String cashierUsername) {
     }
 
+    /** Màn hình bán hàng gọi để xem trước khuyến mãi được áp dụng cho giỏ hàng hiện tại. */
+    @GetMapping("/khuyen-mai/tinh-thu")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public Map<String, Object> previewPromotions(
+            @RequestParam(name = "productId", required = false) List<Long> productIds,
+            @RequestParam(name = "quantity", required = false) List<String> quantities,
+            @RequestParam(name = "unit", required = false) List<String> units,
+            @RequestParam(name = "voucher", required = false) String voucher
+    ) {
+        List<InvoiceLineForm> lines = new ArrayList<>();
+        int count = productIds == null ? 0 : productIds.size();
+        for (int i = 0; i < count; i++) {
+            Long productId = productIds.get(i);
+            String quantityText = quantities != null && i < quantities.size() ? quantities.get(i) : null;
+            if (productId == null || quantityText == null || quantityText.isBlank()) {
+                continue;
+            }
+            InvoiceLineForm line = new InvoiceLineForm();
+            line.setProductId(productId);
+            try {
+                line.setQuantity(new java.math.BigDecimal(quantityText.trim().replace(',', '.')));
+            } catch (NumberFormatException exception) {
+                continue;
+            }
+            line.setUnit(units != null && i < units.size() ? units.get(i) : null);
+            lines.add(line);
+        }
+        Map<String, Object> result = new HashMap<>();
+        try {
+            var preview = hoaDonService.previewPromotions(lines, voucher);
+            result.put("subtotal", preview.subtotal());
+            result.put("discount", preview.discount());
+            result.put("items", preview.items());
+        } catch (IllegalArgumentException exception) {
+            result.put("error", exception.getMessage());
+            if (voucher != null && !voucher.isBlank()) {
+                try {
+                    var preview = hoaDonService.previewPromotions(lines, null);
+                    result.put("subtotal", preview.subtotal());
+                    result.put("discount", preview.discount());
+                    result.put("items", preview.items());
+                } catch (IllegalArgumentException ignored) {
+                    // Giỏ hàng chưa hợp lệ (chưa chọn số lượng...), bỏ qua phần khuyến mãi.
+                }
+            }
+        }
+        return result;
+    }
+
     @GetMapping("/bao-cao")
     public String baoCao(
             @RequestParam(required = false) LocalDate tuNgay,
@@ -358,19 +413,37 @@ public class HoaDonController {
 
         // Mặt hàng bán chạy: xếp theo doanh thu hoặc số lượng, lấy 10 mặt hàng đầu.
         boolean byQuantity = "so-luong".equals(bestSellerSort);
+        List<ChiTietHoaDonRepository.ProductSales> sales = chiTietHoaDonRepository
+                .findProductSales(from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+        // Hàng cân ký lưu theo gam: so sánh số lượng theo kg.
+        Map<Long, MatHang> soldProducts = new HashMap<>();
+        matHangService.findAllByIds(sales.stream().map(ChiTietHoaDonRepository.ProductSales::getProductId).toList())
+                .forEach(product -> soldProducts.put(product.getMaMatHang(), product));
+        java.util.function.ToDoubleFunction<ChiTietHoaDonRepository.ProductSales> quantityOf = row -> {
+            double quantity = row.getQuantity() == null ? 0 : row.getQuantity();
+            MatHang product = soldProducts.get(row.getProductId());
+            return product == null ? quantity : quantity / product.getHeSoGia();
+        };
         java.util.Comparator<ChiTietHoaDonRepository.ProductSales> order = byQuantity
-                ? java.util.Comparator.comparing(ChiTietHoaDonRepository.ProductSales::getQuantity)
+                ? java.util.Comparator.comparingDouble(quantityOf)
                 : java.util.Comparator.comparing(ChiTietHoaDonRepository.ProductSales::getRevenue);
-        List<ChiTietHoaDonRepository.ProductSales> bestSellers = chiTietHoaDonRepository
-                .findProductSales(from.atStartOfDay(), to.plusDays(1).atStartOfDay()).stream()
+        List<ChiTietHoaDonRepository.ProductSales> bestSellers = sales.stream()
                 .sorted(order.reversed())
                 .limit(10)
                 .toList();
+        Map<Long, String> bestSellerQuantity = new HashMap<>();
+        for (ChiTietHoaDonRepository.ProductSales row : bestSellers) {
+            MatHang product = soldProducts.get(row.getProductId());
+            long quantity = row.getQuantity() == null ? 0 : row.getQuantity();
+            bestSellerQuantity.put(row.getProductId(), product == null
+                    ? quantity + " sản phẩm" : product.formatSoLuong((int) quantity));
+        }
+        model.addAttribute("bestSellerQuantity", bestSellerQuantity);
         double top = bestSellers.isEmpty() ? 0 : (byQuantity
-                ? bestSellers.get(0).getQuantity() : bestSellers.get(0).getRevenue());
+                ? quantityOf.applyAsDouble(bestSellers.get(0)) : bestSellers.get(0).getRevenue());
         Map<Long, Integer> bestSellerPercent = new HashMap<>();
         for (ChiTietHoaDonRepository.ProductSales row : bestSellers) {
-            double value = byQuantity ? row.getQuantity() : row.getRevenue();
+            double value = byQuantity ? quantityOf.applyAsDouble(row) : row.getRevenue();
             bestSellerPercent.put(row.getProductId(),
                     top <= 0 ? 0 : (int) Math.max(3, Math.round(value * 100 / top)));
         }
@@ -415,6 +488,7 @@ public class HoaDonController {
     ) {
         try {
             hoaDonService.cancelInvoice(id, reason, currentUsername(session));
+            auditService.log("Hủy hóa đơn", "HĐ " + id, "Lý do: " + reason);
             redirectAttributes.addFlashAttribute("successMessage",
                     "Đã hủy hóa đơn, hoàn lại tồn kho và điều chỉnh điểm thưởng.");
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
@@ -426,7 +500,7 @@ public class HoaDonController {
     private void addInvoiceOptions(Model model) {
         List<InvoiceLineForm> lines = new ArrayList<>();
         InvoiceLineForm initialLine = new InvoiceLineForm();
-        initialLine.setQuantity(1);
+        initialLine.setQuantity(java.math.BigDecimal.ONE);
         lines.add(initialLine);
         InvoiceForm form = (InvoiceForm) model.getAttribute("invoiceForm");
         if (form == null) {

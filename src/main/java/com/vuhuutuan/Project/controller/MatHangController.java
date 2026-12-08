@@ -32,6 +32,9 @@ import java.util.NoSuchElementException;
 @Controller
 @RequestMapping("/mat-hang")
 public class MatHangController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.AuditService auditService;
+
     private final MatHangService matHangService;
     private final DanhMucRepository danhMucRepository;
     private final ProductBatchRepository productBatchRepository;
@@ -72,6 +75,7 @@ public class MatHangController {
         String back = "redirect:/mat-hang/thiet-lap-gia"
                 + (params.get("dm") == null || params.get("dm").isBlank() ? "" : "?dm=" + params.get("dm"));
         List<MatHang> changed = new java.util.ArrayList<>();
+        List<String> priceChanges = new java.util.ArrayList<>();
         try {
             for (String key : params.keySet()) {
                 if (!key.startsWith("gia_")) {
@@ -101,6 +105,9 @@ public class MatHangController {
                 if (same) {
                     continue;
                 }
+                priceChanges.add(product.getTenMatHang() + ": " + com.vuhuutuan.Project.service.AuditService.vnd(product.getGiaBanGoc())
+                        + " → " + com.vuhuutuan.Project.service.AuditService.vnd(price)
+                        + (promo != null ? " (KM " + com.vuhuutuan.Project.service.AuditService.vnd(promo) + ")" : ""));
                 product.setGiaBanGoc(price);
                 product.setGiaKhuyenMai(promo);
                 product.setThoiGianBatDauKM(promo == null ? null : promoFrom);
@@ -115,6 +122,9 @@ public class MatHangController {
             return back;
         }
         changed.forEach(matHangService::save);
+        if (!changed.isEmpty()) {
+            auditService.log("Thiết lập giá", changed.size() + " mặt hàng", String.join("; ", priceChanges));
+        }
         redirectAttributes.addFlashAttribute(changed.isEmpty() ? "errorMessage" : "successMessage",
                 changed.isEmpty() ? "Không có giá nào thay đổi." : "Đã cập nhật giá cho " + changed.size() + " mặt hàng.");
         return back;
@@ -265,6 +275,7 @@ public class MatHangController {
         resolveCategory(matHang, danhMucId, bindingResult);
         validatePromotion(matHang, bindingResult);
         validateBarcode(matHang, bindingResult);
+        validateUnits(matHang, bindingResult);
         if (bindingResult.hasErrors()) {
             model.addAttribute("from", fromPurchase ? from : null);
             addFormOptions(model);
@@ -273,6 +284,8 @@ public class MatHangController {
 
         matHang.setQuantityInStock(0);
         matHangService.save(matHang);
+        auditService.log("Thêm mặt hàng", "MH " + matHang.getMaMatHang() + " · " + matHang.getTenMatHang(),
+                "Giá bán " + com.vuhuutuan.Project.service.AuditService.vnd(matHang.getGiaBanGoc()) + "/" + matHang.getDonViGia());
         if (fromPurchase) {
             redirectAttributes.addFlashAttribute("successMessage",
                     "Đã thêm mặt hàng \"" + matHang.getTenMatHang() + "\". Bạn có thể chọn mặt hàng này trong đơn đặt hàng.");
@@ -311,17 +324,23 @@ public class MatHangController {
         } catch (NoSuchElementException exception) {
             return "redirect:/mat-hang";
         }
+        Double persistedPrice = persisted.getGiaBanGoc();
         matHang.setMaMatHang(id);
         matHang.setQuantityInStock(persisted.getQuantityInStock());
         resolveCategory(matHang, danhMucId, bindingResult);
         validatePromotion(matHang, bindingResult);
         validateBarcode(matHang, bindingResult);
+        validateUnits(matHang, bindingResult);
         if (bindingResult.hasErrors()) {
             addFormOptions(model);
             return "mathang/form";
         }
 
+        String oldPrice = com.vuhuutuan.Project.service.AuditService.vnd(persistedPrice);
         matHangService.save(matHang);
+        auditService.log("Sửa mặt hàng", "MH " + id + " · " + matHang.getTenMatHang(),
+                java.util.Objects.equals(persistedPrice, matHang.getGiaBanGoc()) ? "Không đổi giá bán"
+                        : "Giá bán " + oldPrice + " → " + com.vuhuutuan.Project.service.AuditService.vnd(matHang.getGiaBanGoc()));
         redirectAttributes.addFlashAttribute("successMessage", "Đã cập nhật mặt hàng.");
         return "redirect:/mat-hang";
     }
@@ -330,6 +349,7 @@ public class MatHangController {
     public String xoa(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         try {
             matHangService.deleteById(id);
+            auditService.log("Xóa mặt hàng", "MH " + id, null);
             redirectAttributes.addFlashAttribute(
                     "successMessage", "Đã ẩn mặt hàng khỏi danh sách; lịch sử giao dịch được giữ nguyên.");
         } catch (IllegalStateException exception) {
@@ -349,6 +369,31 @@ public class MatHangController {
         matHang.setDanhMuc(danhMuc);
         if (danhMuc == null) {
             bindingResult.rejectValue("danhMuc", "required", "Vui lòng chọn danh mục.");
+        }
+    }
+
+    private void validateUnits(MatHang matHang, BindingResult bindingResult) {
+        if (matHang.isBanTheoCan()) {
+            matHang.setDonViTinh("kg");
+            matHang.setDonViLon(null);
+            matHang.setHeSoQuyDoi(null);
+        } else if (matHang.getDonViLon() != null || matHang.getHeSoQuyDoi() != null) {
+            if (matHang.getDonViLon() == null) {
+                bindingResult.rejectValue("donViLon", "required", "Nhập tên đơn vị lớn, ví dụ: thùng.");
+            } else if (matHang.getDonViLon().equalsIgnoreCase(matHang.getDonViTinh())) {
+                bindingResult.rejectValue("donViLon", "same", "Đơn vị lớn phải khác đơn vị tính.");
+            }
+            if (matHang.getHeSoQuyDoi() == null || matHang.getHeSoQuyDoi() < 2 || matHang.getHeSoQuyDoi() > 10000) {
+                bindingResult.rejectValue("heSoQuyDoi", "range", "Số lượng quy đổi phải từ 2 đến 10.000.");
+            }
+        }
+        if (matHang.getMaMatHang() != null) {
+            // Đổi giữa hàng cân ký (lưu theo gam) và hàng đếm cái làm sai số lượng đã có trong kho.
+            MatHang persisted = matHangService.findById(matHang.getMaMatHang());
+            if (persisted.isBanTheoCan() != matHang.isBanTheoCan() && matHangService.hasStockHistory(persisted)) {
+                bindingResult.rejectValue("banTheoCan", "locked",
+                        "Mặt hàng đã có nhập hàng hoặc tồn kho nên không thể đổi giữa bán theo cân và bán theo cái.");
+            }
         }
     }
 

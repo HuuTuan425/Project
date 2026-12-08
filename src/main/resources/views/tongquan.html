@@ -133,7 +133,7 @@
                                 <span th:text="${'Mã ' + product.maMatHang}"></span>
                             </div>
                             <span th:class="${product.quantityInStock == 0 ? 'dashboard-badge is-danger' : 'dashboard-badge is-warning'}"
-                                  th:text="${product.quantityInStock == 0 ? 'Hết hàng' : 'Còn ' + product.quantityInStock}"></span>
+                                  th:text="${product.quantityInStock == 0 ? 'Hết hàng' : 'Còn ' + product.tonKhoHienThi}"></span>
                         </li>
                     </ul>
                     <p th:if="${#lists.isEmpty(lowStockProducts)}" class="dashboard-empty is-ok">Tồn kho các mặt hàng đều đủ.</p>

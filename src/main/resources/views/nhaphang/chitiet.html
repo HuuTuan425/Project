@@ -58,13 +58,13 @@
                         <tbody>
                             <tr th:each="line, row : ${purchaseOrder.lines}">
                                 <td><strong th:text="${line.product.tenMatHang}"></strong></td>
-                                <td th:text="${line.quantity}"></td>
-                                <td th:text="${line.receivedQuantity}"></td>
+                                <td th:text="${line.product.formatSoLuong(line.quantity)}"></td>
+                                <td th:text="${line.product.formatSoLuong(line.receivedQuantity)}"></td>
                                 <td>
                                     <span th:class="${line.quantity - line.receivedQuantity > 0 ? 'dashboard-badge is-warning' : 'dashboard-badge is-muted'}"
-                                          th:text="${line.quantity - line.receivedQuantity}"></span>
+                                          th:text="${line.product.formatSoLuong(line.quantity - line.receivedQuantity)}"></span>
                                 </td>
-                                <td th:text="${#numbers.formatDecimal(line.unitCost, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                                <td th:text="${#numbers.formatDecimal(line.unitCost * line.product.heSoGia, 0, 'POINT', 0, 'COMMA') + ' đ/' + line.product.donViGia}"></td>
                                 <td th:text="${#numbers.formatDecimal(line.unitCost * line.quantity, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
                                 <td th:text="${line.expiryDate != null ? #temporals.format(line.expiryDate, 'dd/MM/yyyy') : 'Không có'}"></td>
                                 <td th:if="${canReceiveOrders and purchaseOrder.status.name() != 'RECEIVED'}">
@@ -74,6 +74,7 @@
                                            th:max="${line.quantity - line.receivedQuantity}"
                                            th:value="${line.quantity - line.receivedQuantity}"
                                            th:name="receivedQuantities" th:id="${'received-' + row.index}" required>
+                                    <small class="form-hint" th:text="${line.product.donViCoSo}"></small>
                                 </td>
                             </tr>
                         </tbody>

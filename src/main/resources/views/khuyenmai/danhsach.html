@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Khuyến mãi')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Chương trình khuyến mãi</h1>
+                    <p class="list-count">Khuyến mãi đang chạy được tự áp dụng khi lập hóa đơn. Chương trình có mã chỉ áp dụng khi thu ngân nhập mã của khách.</p>
+                </div>
+                <a th:href="@{/khuyen-mai/them}" class="btn btn-primary">＋ Tạo khuyến mãi</a>
+            </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <div class="shift-stat-grid">
+                <article class="shift-stat">
+                    <span>Tổng số chương trình</span>
+                    <strong th:text="${#lists.size(promotions)}"></strong>
+                </article>
+                <article class="shift-stat is-success">
+                    <span>Đang chạy</span>
+                    <strong th:text="${runningCount}"></strong>
+                </article>
+                <article class="shift-stat">
+                    <span>Mã giảm giá</span>
+                    <strong th:text="${voucherCount}"></strong>
+                </article>
+                <article class="shift-stat">
+                    <span>Lượt đã áp dụng</span>
+                    <strong th:text="${totalUses}"></strong>
+                </article>
+            </div>
+
+            <div class="customer-table-scroll">
+                <table class="customer-table align-middle promo-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Chương trình</th>
+                            <th scope="col">Loại</th>
+                            <th scope="col">Điều kiện</th>
+                            <th scope="col">Thời gian</th>
+                            <th class="text-center" scope="col">Đã dùng</th>
+                            <th scope="col">Trạng thái</th>
+                            <th scope="col"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="p : ${promotions}">
+                            <td>
+                                <span class="customer-name-cell" th:text="${p.name}"></span>
+                                <small class="promo-code" th:if="${p.code != null}" th:text="${'Mã: ' + p.code}"></small>
+                            </td>
+                            <td><span class="promo-type" th:text="${p.type.displayName}"></span></td>
+                            <td class="category-description" th:text="${p.summary}"></td>
+                            <td class="promo-time">
+                                <span th:text="${p.startsAt != null ? 'Từ ' + #temporals.format(p.startsAt, 'dd/MM/yyyy HH:mm') : 'Từ khi tạo'}"></span>
+                                <small th:text="${p.endsAt != null ? 'Đến ' + #temporals.format(p.endsAt, 'dd/MM/yyyy HH:mm') : 'Không thời hạn'}"></small>
+                            </td>
+                            <td class="text-center" th:text="${p.usageCount + (p.usageLimit != null ? ' / ' + p.usageLimit : '')}"></td>
+                            <td>
+                                <span th:class="${'dashboard-badge ' + (p.statusText == 'Đang chạy' ? 'is-success' : (p.statusText == 'Sắp diễn ra' ? 'is-warning' : 'is-muted'))}"
+                                      th:text="${p.statusText}"></span>
+                            </td>
+                            <td class="promo-actions">
+                                <a class="btn btn-sm btn-outline-primary" th:href="@{/khuyen-mai/{id}/sua(id=${p.id})}">Sửa</a>
+                                <form th:action="@{/khuyen-mai/{id}/bat-tat(id=${p.id})}" method="post">
+                                    <button type="submit" th:class="${p.active ? 'btn btn-sm btn-secondary' : 'btn btn-sm btn-success'}"
+                                            th:text="${p.active ? 'Tắt' : 'Bật'}"></button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(promotions)}">
+                            <td colspan="7" class="invoice-history-empty">Chưa có chương trình khuyến mãi nào. Bấm “Tạo khuyến mãi” để bắt đầu.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="form-hint">Mỗi hóa đơn được áp dụng tất cả khuyến mãi theo mặt hàng (mua tặng, combo) và một khuyến mãi theo hóa đơn có lợi nhất cho khách (giảm % hoặc giảm tiền, kể cả mã giảm giá).</p>
+        </section>
+    </div>
+</body>
+</html>

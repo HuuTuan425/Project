@@ -53,7 +53,7 @@
                         <table class="purchase-line-table">
                             <thead>
                                 <tr>
-                                    <th>STT</th><th>Mặt hàng</th><th>Số lượng</th><th>Giá nhập</th>
+                                    <th>STT</th><th>Mặt hàng</th><th>Số lượng</th><th>Giá nhập / đơn vị đặt</th>
                                     <th>Ngày SX</th><th>Hạn SD</th><th>Thành tiền</th><th>Xóa</th>
                                 </tr>
                             </thead>
@@ -61,12 +61,16 @@
                                 <tr class="purchase-line" th:each="line, row : *{lines}">
                                     <td class="purchase-row-number" th:text="${row.count}">1</td>
                                     <td>
-                                        <select th:field="*{lines[__${row.index}__].productId}">
+                                        <select class="purchase-product" th:field="*{lines[__${row.index}__].productId}">
                                             <option value="">-- Chọn mặt hàng --</option>
-                                            <option th:each="mh : ${matHangs}" th:value="${mh.maMatHang}" th:text="${mh.tenMatHang}"></option>
+                                            <option th:each="mh : ${matHangs}" th:value="${mh.maMatHang}" th:text="${mh.tenMatHang}"
+                                                    th:attr="data-unit=${mh.donViGia},data-weighted=${mh.banTheoCan},data-bulk-unit=${mh.coDonViLon ? mh.donViLon : ''},data-bulk-factor=${mh.coDonViLon ? mh.heSoQuyDoi : 1}"></option>
                                         </select>
                                     </td>
-                                    <td><input type="number" min="1" value="1" th:field="*{lines[__${row.index}__].quantity}"></td>
+                                    <td class="purchase-quantity-cell">
+                                        <input type="number" min="0" step="1" class="purchase-quantity" th:field="*{lines[__${row.index}__].quantity}">
+                                        <select class="unit-select" th:name="${'lines[' + row.index + '].unit'}" th:attr="data-value=${line.unit}" aria-label="Đơn vị đặt" hidden></select>
+                                    </td>
                                     <td><input type="number" min="0.01" step="0.01" th:field="*{lines[__${row.index}__].unitCost}" placeholder="0 đ"></td>
                                     <td><input type="date" th:field="*{lines[__${row.index}__].manufactureDate}"></td>
                                     <td><input type="date" th:field="*{lines[__${row.index}__].expiryDate}"></td>
@@ -90,12 +94,16 @@
                 <tr class="purchase-line">
                     <td class="purchase-row-number"></td>
                     <td>
-                        <select name="lines[__index__].productId">
+                        <select class="purchase-product" name="lines[__index__].productId">
                             <option value="">-- Chọn mặt hàng --</option>
-                            <option th:each="mh : ${matHangs}" th:value="${mh.maMatHang}" th:text="${mh.tenMatHang}"></option>
+                            <option th:each="mh : ${matHangs}" th:value="${mh.maMatHang}" th:text="${mh.tenMatHang}"
+                                                    th:attr="data-unit=${mh.donViGia},data-weighted=${mh.banTheoCan},data-bulk-unit=${mh.coDonViLon ? mh.donViLon : ''},data-bulk-factor=${mh.coDonViLon ? mh.heSoQuyDoi : 1}"></option>
                         </select>
                     </td>
-                    <td><input type="number" min="1" value="1" name="lines[__index__].quantity"></td>
+                    <td class="purchase-quantity-cell">
+                        <input type="number" min="0" step="1" value="1" class="purchase-quantity" name="lines[__index__].quantity">
+                        <select class="unit-select" name="lines[__index__].unit" aria-label="Đơn vị đặt" hidden></select>
+                    </td>
                     <td><input type="number" min="0.01" step="0.01" name="lines[__index__].unitCost" placeholder="0 đ"></td>
                     <td><input type="date" name="lines[__index__].manufactureDate"></td>
                     <td><input type="date" name="lines[__index__].expiryDate"></td>
@@ -108,7 +116,7 @@
                 const template = document.getElementById('purchase-line-template');
                 const totalLabel = document.getElementById('purchase-total');
 
-                const formatMoney = (value) => Math.max(0, value).toLocaleString('vi-VN') + ' đ';
+                const formatMoney = (value) => Math.round(Math.max(0, value)).toLocaleString('vi-VN') + ' đ';
                 const renumberPurchaseLines = () => {
                     container.querySelectorAll('.purchase-line').forEach((row, index) => {
                         row.querySelector('.purchase-row-number').textContent = index + 1;
@@ -127,7 +135,34 @@
                     });
                     totalLabel.textContent = formatMoney(total);
                 };
+                // Chọn đơn vị đặt: lẻ hoặc thùng; hàng cân ký đặt theo kg (nhập được số lẻ).
+                const syncPurchaseUnit = (row) => {
+                    const option = row.querySelector('.purchase-product').selectedOptions[0];
+                    const unitSelect = row.querySelector('.unit-select');
+                    const quantityInput = row.querySelector('.purchase-quantity');
+                    const weighted = option && option.dataset.weighted === 'true';
+                    const bulkUnit = option ? option.dataset.bulkUnit || '' : '';
+                    const previous = unitSelect.value || unitSelect.dataset.value || '';
+                    unitSelect.dataset.value = '';
+                    unitSelect.innerHTML = '';
+                    if (option && option.value && bulkUnit && !weighted) {
+                        unitSelect.add(new Option(option.dataset.unit, ''));
+                        unitSelect.add(new Option(bulkUnit + ' (' + option.dataset.bulkFactor + ' ' + option.dataset.unit + ')', 'lon'));
+                        unitSelect.value = previous === 'lon' ? 'lon' : '';
+                        unitSelect.hidden = false;
+                    } else {
+                        unitSelect.add(new Option(option && option.value ? option.dataset.unit : '', ''));
+                        unitSelect.value = '';
+                        unitSelect.hidden = !(option && option.value && weighted);
+                    }
+                    quantityInput.step = weighted ? '0.001' : '1';
+                    if (quantityInput.value && Number.isFinite(Number(quantityInput.value))) {
+                        quantityInput.value = String(Number(quantityInput.value));
+                    }
+                };
                 const bindPurchaseLine = (row) => {
+                    syncPurchaseUnit(row);
+                    row.querySelector('.purchase-product').addEventListener('change', () => syncPurchaseUnit(row));
                     row.querySelectorAll('input').forEach((input) => input.addEventListener('input', updatePurchaseTotal));
                     row.querySelector('.purchase-remove-line').addEventListener('click', () => {
                         row.remove();

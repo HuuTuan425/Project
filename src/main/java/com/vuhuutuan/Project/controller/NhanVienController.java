@@ -36,6 +36,9 @@ import java.util.Set;
 @Controller
 @RequestMapping("/nhan-vien")
 public class NhanVienController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.AuditService auditService;
+
     private static final String[] WEEKDAY_LABELS = {"Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"};
 
     private final NhanSuService nhanSuService;
@@ -115,6 +118,7 @@ public class NhanVienController {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
             return "redirect:/nhan-vien/thiet-lap";
         }
+        auditService.log("Thiết lập lương", saved + " nhân viên", null);
         redirectAttributes.addFlashAttribute("successMessage", "Đã lưu thiết lập lương cho " + saved + " nhân viên.");
         return "redirect:/nhan-vien/thiet-lap";
     }

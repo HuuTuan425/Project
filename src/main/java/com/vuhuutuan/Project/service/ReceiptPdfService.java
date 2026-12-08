@@ -57,13 +57,20 @@ public class ReceiptPdfService {
             canvas.divider(8);
             for (ChiTietHoaDon item : invoice.getChiTiet()) {
                 canvas.line(item.getMatHang().getTenMatHang(), 9, true, 2);
-                canvas.line(item.getSoLuong() + " " + item.getMatHang().getDonViTinh()
-                                + " x " + money(item.getGiaTaiThoiDiem()),
+                var product = item.getMatHang();
+                Double unitPrice = item.getGiaTaiThoiDiem() == null ? null
+                        : item.getGiaTaiThoiDiem() * product.getHeSoGia();
+                canvas.line(product.formatSoLuong(item.getSoLuong())
+                                + " x " + money(unitPrice) + "/" + product.getDonViGia(),
                         8, false, 1);
                 canvas.right(money(item.getThanhTien()), 8, true, 7);
             }
 
             canvas.divider(7);
+            if (invoice.getPromotionDiscount() != null && invoice.getPromotionDiscount() > 0) {
+                canvas.line("Khuyến mãi: -" + money(invoice.getPromotionDiscount())
+                        + (invoice.getVoucherCode() == null ? "" : " (mã " + invoice.getVoucherCode() + ")"), 8, false, 3);
+            }
             canvas.line("Điểm đã dùng: " + number(invoice.getDiemThuongDung()), 8, false, 3);
             canvas.line("Tiền khách đưa: " + money(invoice.getTienKhachTra()), 8, false, 3);
             canvas.line("Tiền thừa: " + money(invoice.getTienThua()), 8, false, 3);

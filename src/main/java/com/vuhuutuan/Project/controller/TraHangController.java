@@ -24,6 +24,9 @@ import java.util.NoSuchElementException;
 /** Trả hàng: thu ngân hoặc quản lý nhận lại hàng khách trả, nhập lại kho và hoàn tiền. */
 @Controller
 public class TraHangController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.AuditService auditService;
+
     private static final int PAGE_SIZE = 20;
 
     private final TraHangService traHangService;
@@ -101,18 +104,35 @@ public class TraHangController {
     ) {
         Map<Long, Integer> quantities = new LinkedHashMap<>();
         try {
+            // Hàng cân ký nhập theo kg, quy về gam như khi bán.
+            Map<Long, com.vuhuutuan.Project.model.MatHang> productsByLine = new java.util.HashMap<>();
+            traHangService.view(id).lines().forEach(l -> productsByLine.put(l.line().getId(), l.line().getMatHang()));
             params.forEach((name, value) -> {
                 if (name.startsWith("tra_") && value != null && !value.isBlank()) {
+                    long lineId;
                     try {
-                        quantities.put(Long.parseLong(name.substring(4)), Integer.parseInt(value.trim()));
+                        lineId = Long.parseLong(name.substring(4));
                     } catch (NumberFormatException exception) {
-                        throw new IllegalArgumentException("Số lượng trả phải là số nguyên.");
+                        throw new IllegalArgumentException("Dòng hàng trả không hợp lệ.");
+                    }
+                    var product = productsByLine.get(lineId);
+                    if (product == null) {
+                        throw new IllegalArgumentException("Dòng hàng trả không thuộc hóa đơn này.");
+                    }
+                    try {
+                        quantities.put(lineId, product.parseSoLuong(value, false));
+                    } catch (ArithmeticException exception) {
+                        throw new IllegalArgumentException("Số lượng trả quá lớn.");
                     }
                 }
             });
             SessionUser user = currentUser(session);
             TraHang saved = traHangService.createReturn(id, quantities, params.get("lyDo"),
                     user == null ? "" : user.username());
+            auditService.log("Trả hàng", "HĐ " + id + " · phiếu TH" + saved.getId(),
+                    "Hoàn " + com.vuhuutuan.Project.service.AuditService.vnd(saved.getRefundTotal())
+                            + " (" + saved.getRefundMethod().getDisplayName() + "), " + saved.getTotalQuantity()
+                            + " đơn vị. Lý do: " + saved.getReason());
             redirectAttributes.addFlashAttribute("successMessage",
                     "Đã nhận lại hàng và nhập lại kho. Hoàn cho khách "
                             + String.format("%,.0f", saved.getRefundTotal()).replace(',', '.') + " đ ("

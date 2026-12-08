@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Khuyến mãi')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="customer-form-header">
+                <h2 th:text="${khuyenMai.id == null ? 'Tạo khuyến mãi' : 'Sửa khuyến mãi'}"></h2>
+                <a class="customer-back-link" th:href="@{/khuyen-mai}"><span aria-hidden="true">←</span> Quay lại danh sách</a>
+            </div>
+            <div th:if="${errors != null}" class="message error">
+                <p th:each="e : ${errors}" th:text="${e}"></p>
+            </div>
+            <form th:action="@{/khuyen-mai/luu}" th:object="${khuyenMai}" method="post" class="customer-form promo-form" novalidate>
+                <input type="hidden" th:field="*{id}">
+                <fieldset class="promo-type-picker">
+                    <legend>Loại khuyến mãi</legend>
+                    <label th:each="t : ${types}" class="promo-type-option">
+                        <input type="radio" th:field="*{type}" th:value="${t}">
+                        <span>
+                            <strong th:text="${t.displayName}"></strong>
+                            <small th:text="${t.description}"></small>
+                        </span>
+                    </label>
+                </fieldset>
+                <div class="customer-form-grid">
+                    <div class="form-group promo-wide">
+                        <label for="name">Tên chương trình <span class="required-mark">*</span></label>
+                        <input id="name" type="text" th:field="*{name}" maxlength="150" placeholder="Ví dụ: Mua 2 tặng 1 mì Hảo Hảo">
+                    </div>
+
+                    <div class="form-group" data-for="MUA_TANG COMBO">
+                        <label for="productId" data-label-for="MUA_TANG">Mặt hàng <span class="required-mark">*</span></label>
+                        <label for="productId" data-label-for="COMBO">Mặt hàng thứ nhất <span class="required-mark">*</span></label>
+                        <select id="productId" name="productId">
+                            <option value="">-- Chọn mặt hàng --</option>
+                            <option th:each="mh : ${matHangs}" th:value="${mh.maMatHang}" th:text="${mh.tenMatHang}"
+                                    th:selected="${productId != null and productId == mh.maMatHang}"
+                                    th:disabled="${mh.banTheoCan}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group" data-for="COMBO">
+                        <label for="product2Id">Mặt hàng thứ hai <span class="required-mark">*</span></label>
+                        <select id="product2Id" name="product2Id">
+                            <option value="">-- Chọn mặt hàng --</option>
+                            <option th:each="mh : ${matHangs}" th:value="${mh.maMatHang}" th:text="${mh.tenMatHang}"
+                                    th:selected="${product2Id != null and product2Id == mh.maMatHang}"
+                                    th:disabled="${mh.banTheoCan}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group" data-for="MUA_TANG">
+                        <label for="buyQuantity">Số lượng mua <span class="required-mark">*</span></label>
+                        <input id="buyQuantity" type="number" min="1" max="1000" th:field="*{buyQuantity}" placeholder="Ví dụ: 2">
+                    </div>
+                    <div class="form-group" data-for="MUA_TANG">
+                        <label for="freeQuantity">Số lượng tặng <span class="required-mark">*</span></label>
+                        <input id="freeQuantity" type="number" min="1" max="1000" th:field="*{freeQuantity}" placeholder="Ví dụ: 1">
+                        <small class="field-hint">Khách lấy (mua + tặng) sản phẩm thì phần tặng được trừ tiền.</small>
+                    </div>
+                    <div class="form-group" data-for="COMBO GIAM_PHAN_TRAM GIAM_TIEN">
+                        <label for="value" data-label-for="COMBO">Giảm mỗi combo (đ) <span class="required-mark">*</span></label>
+                        <label for="value" data-label-for="GIAM_PHAN_TRAM">Phần trăm giảm (%) <span class="required-mark">*</span></label>
+                        <label for="value" data-label-for="GIAM_TIEN">Số tiền giảm (đ) <span class="required-mark">*</span></label>
+                        <input id="value" type="number" min="1" step="1" th:field="*{value}">
+                    </div>
+                    <div class="form-group" data-for="GIAM_PHAN_TRAM GIAM_TIEN">
+                        <label for="minimumOrder">Hóa đơn tối thiểu (đ)</label>
+                        <input id="minimumOrder" type="number" min="0" step="1000" th:field="*{minimumOrder}" placeholder="Để trống: không yêu cầu">
+                    </div>
+                    <div class="form-group" data-for="GIAM_PHAN_TRAM">
+                        <label for="maximumDiscount">Giảm tối đa (đ)</label>
+                        <input id="maximumDiscount" type="number" min="0" step="1000" th:field="*{maximumDiscount}" placeholder="Để trống: không giới hạn">
+                    </div>
+                    <div class="form-group" data-for="GIAM_PHAN_TRAM GIAM_TIEN">
+                        <label for="code">Mã giảm giá</label>
+                        <input id="code" type="text" th:field="*{code}" maxlength="30" autocomplete="off"
+                               placeholder="Ví dụ: TET2027 — để trống thì tự áp dụng" style="text-transform: uppercase">
+                        <small class="field-hint">Có mã: chỉ áp dụng khi khách đưa mã. Không có mã: tự áp dụng cho mọi hóa đơn đủ điều kiện.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="startsAt">Bắt đầu</label>
+                        <input id="startsAt" type="datetime-local" th:field="*{startsAt}">
+                    </div>
+                    <div class="form-group">
+                        <label for="endsAt">Kết thúc</label>
+                        <input id="endsAt" type="datetime-local" th:field="*{endsAt}">
+                    </div>
+                    <div class="form-group">
+                        <label for="usageLimit">Giới hạn số lượt dùng</label>
+                        <input id="usageLimit" type="number" min="1" th:field="*{usageLimit}" placeholder="Để trống: không giới hạn">
+                        <small class="field-hint">Mỗi hóa đơn được áp dụng tính là một lượt.</small>
+                    </div>
+                </div>
+                <div class="customer-form-actions">
+                    <a th:href="@{/khuyen-mai}" class="btn btn-secondary">Hủy</a>
+                    <button type="submit" class="btn btn-primary">Lưu khuyến mãi</button>
+                </div>
+            </form>
+            <script>
+                (() => {
+                    const radios = document.querySelectorAll('input[name="type"]');
+                    const sync = () => {
+                        const checked = document.querySelector('input[name="type"]:checked');
+                        const type = checked ? checked.value : '';
+                        document.querySelectorAll('[data-for]').forEach((group) => {
+                            const show = group.dataset.for.split(' ').includes(type);
+                            group.hidden = !show;
+                            group.querySelectorAll('input, select').forEach((input) => { input.disabled = !show; });
+                        });
+                        document.querySelectorAll('[data-label-for]').forEach((label) => {
+                            label.hidden = label.dataset.labelFor !== type;
+                        });
+                        document.querySelectorAll('.promo-type-option').forEach((option) => {
+                            option.classList.toggle('is-selected', option.querySelector('input').checked);
+                        });
+                    };
+                    radios.forEach((radio) => radio.addEventListener('change', sync));
+                    sync();
+                })();
+            </script>
+        </section>
+    </div>
+</body>
+</html>

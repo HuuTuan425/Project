@@ -21,6 +21,9 @@ import java.util.NoSuchElementException;
 @Controller
 @RequestMapping("/nhap-hang/cong-no")
 public class CongNoController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.AuditService auditService;
+
     private final CongNoService congNoService;
 
     public CongNoController(CongNoService congNoService) {
@@ -68,6 +71,10 @@ public class CongNoController {
             }
             SessionUser user = (SessionUser) session.getAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE);
             var payment = congNoService.pay(id, amount, phuongThuc, ghiChu, user == null ? "" : user.username());
+            auditService.log("Trả tiền NCC", payment.getSupplier().getName(),
+                    com.vuhuutuan.Project.service.AuditService.vnd(payment.getAmount())
+                            + (payment.getMethod() == null ? "" : " (" + payment.getMethod().getDisplayName() + ")")
+                            + (payment.getNote() == null ? "" : ". " + payment.getNote()));
             redirectAttributes.addFlashAttribute("successMessage", "Đã ghi nhận trả "
                     + String.format("%,.0f", payment.getAmount()).replace(',', '.') + " đ cho nhà cung cấp.");
         } catch (IllegalArgumentException exception) {

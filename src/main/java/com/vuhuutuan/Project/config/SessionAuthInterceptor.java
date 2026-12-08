@@ -131,6 +131,21 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
         if (path.equals("/hoa-don/bao-cao") || path.startsWith("/hoa-don/bao-cao")) {
             return role == AccountRole.MANAGER;
         }
+        // Quầy bán hàng xem trước khuyến mãi của giỏ hàng
+        if (path.equals("/hoa-don/khuyen-mai/tinh-thu")) {
+            return "GET".equals(method) && role == AccountRole.CASHIER;
+        }
+        // Chương trình khuyến mãi và nhật ký thao tác: quản lý
+        if (path.equals("/khuyen-mai") || path.startsWith("/khuyen-mai/")) {
+            return role == AccountRole.MANAGER;
+        }
+        if (path.equals("/nhat-ky") || path.startsWith("/nhat-ky/")) {
+            return "GET".equals(method) && role == AccountRole.MANAGER;
+        }
+        if (path.equals("/mat-hang/excel")) {
+            return "GET".equals(method)
+                    && (role == AccountRole.WAREHOUSE || role == AccountRole.PURCHASING);
+        }
         if (path.equals("/khach-hang/them")) {
             return (role == AccountRole.ADMIN || role == AccountRole.CASHIER)
                     && ("GET".equals(method) || "POST".equals(method));

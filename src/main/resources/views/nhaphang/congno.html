@@ -9,6 +9,9 @@
                     <h1>Công nợ nhà cung cấp</h1>
                     <p class="list-count">Phải trả = giá trị hàng đã thực nhận (số lượng nhận × giá nhập). Còn nợ = phải trả − đã trả.</p>
                 </div>
+                <div class="page-heading-actions">
+                    <a class="btn btn-success" th:href="@{/nhap-hang/cong-no/excel}"><svg viewBox="0 0 24 24" aria-hidden="true" class="btn-icon"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Xuất Excel</a>
+                </div>
             </div>
             <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
             <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>

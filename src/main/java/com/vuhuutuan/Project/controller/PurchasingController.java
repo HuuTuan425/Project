@@ -33,14 +33,40 @@ import java.time.LocalDate;
 @Controller
 @RequestMapping("/nhap-hang")
 public class PurchasingController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.AuditService auditService;
+
     private static final int PURCHASE_ORDER_PAGE_SIZE = 10;
 
     private final PurchasingService purchasingService;
     private final MatHangRepository matHangRepository;
+    private final com.vuhuutuan.Project.service.GoiYDatHangService goiYDatHangService;
 
-    public PurchasingController(PurchasingService purchasingService, MatHangRepository matHangRepository) {
+    public PurchasingController(PurchasingService purchasingService, MatHangRepository matHangRepository,
+                                com.vuhuutuan.Project.service.GoiYDatHangService goiYDatHangService) {
         this.purchasingService = purchasingService;
         this.matHangRepository = matHangRepository;
+        this.goiYDatHangService = goiYDatHangService;
+    }
+
+    /** Gợi ý đặt hàng theo tốc độ bán: hàng nào sắp hết, nên đặt bao nhiêu, đặt ở nhà cung cấp nào. */
+    @GetMapping("/goi-y")
+    public String suggestions(
+            @RequestParam(name = "ngay", defaultValue = "30") int salesDays,
+            @RequestParam(name = "duTru", defaultValue = "14") int coverDays,
+            HttpSession session,
+            Model model
+    ) {
+        int days = Math.max(7, Math.min(180, salesDays));
+        int cover = Math.max(3, Math.min(90, coverDays));
+        var suggestions = goiYDatHangService.suggest(days, cover);
+        model.addAttribute("ngay", days);
+        model.addAttribute("duTru", cover);
+        model.addAttribute("suggestions", suggestions);
+        model.addAttribute("groups", goiYDatHangService.groupBySupplier(suggestions));
+        model.addAttribute("urgentCount", suggestions.stream().filter(s -> s.isUrgent()).count());
+        model.addAttribute("canCreateOrder", isAdmin(session) || isPurchasing(session));
+        return "nhaphang/goiy";
     }
 
     @GetMapping("/nha-cung-cap")
@@ -294,10 +320,44 @@ public class PurchasingController {
     }
 
     @GetMapping("/tao")
-    public String createForm(Model model) {
-        model.addAttribute("purchaseOrderForm", new PurchaseOrderForm());
+    public String createForm(
+            @RequestParam(name = "nhaCungCap", required = false) Long supplierId,
+            @RequestParam(name = "sp", required = false) List<Long> productIds,
+            @RequestParam(name = "sl", required = false) List<String> quantities,
+            @RequestParam(name = "dv", required = false) List<String> units,
+            @RequestParam(name = "gia", required = false) List<String> costs,
+            Model model
+    ) {
+        PurchaseOrderForm form = new PurchaseOrderForm();
+        form.setSupplierId(supplierId);
+        // Điền sẵn từ trang gợi ý đặt hàng.
+        if (productIds != null && !productIds.isEmpty()) {
+            List<PurchaseOrderLineForm> lines = new ArrayList<>();
+            for (int i = 0; i < productIds.size(); i++) {
+                PurchaseOrderLineForm line = new PurchaseOrderLineForm();
+                line.setProductId(productIds.get(i));
+                line.setQuantity(parseDecimal(quantities, i));
+                line.setUnit(units != null && i < units.size() ? units.get(i) : null);
+                java.math.BigDecimal cost = parseDecimal(costs, i);
+                line.setUnitCost(cost == null ? null : cost.doubleValue());
+                lines.add(line);
+            }
+            form.setLines(lines);
+        }
+        model.addAttribute("purchaseOrderForm", form);
         addPurchaseFormOptions(model);
         return "nhaphang/form";
+    }
+
+    private static java.math.BigDecimal parseDecimal(List<String> values, int index) {
+        if (values == null || index >= values.size() || values.get(index) == null || values.get(index).isBlank()) {
+            return null;
+        }
+        try {
+            return new java.math.BigDecimal(values.get(index).trim());
+        } catch (NumberFormatException exception) {
+            return null;
+        }
     }
 
     @PostMapping
@@ -312,6 +372,9 @@ public class PurchasingController {
             var purchaseOrder = purchasingService.createDraft(
                     form.getSupplierId(), creatorId, form.getExpectedDeliveryDate(),
                     form.getPaymentTerms(), form.getLines());
+            auditService.log("Lập đơn đặt hàng", "Phiếu nhập " + purchaseOrder.getId(),
+                    purchaseOrder.getSupplier().getName() + ", " + purchaseOrder.getLines().size() + " mặt hàng, "
+                            + com.vuhuutuan.Project.service.AuditService.vnd(purchaseOrder.getTotalCost()));
             redirectAttributes.addFlashAttribute("successMessage",
                     "Đã tạo phiếu nhập ở trạng thái chờ nhận hàng.");
             return "redirect:/nhap-hang/" + purchaseOrder.getId();
@@ -348,6 +411,7 @@ public class PurchasingController {
     ) {
         try {
             purchasingService.receive(id, receivedQuantities);
+            auditService.log("Nhận hàng", "Phiếu nhập " + id, null);
             redirectAttributes.addFlashAttribute("successMessage",
                     "Đã ghi nhận hàng thực nhận và cập nhật tồn kho theo lô.");
         } catch (IllegalArgumentException exception) {

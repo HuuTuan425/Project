@@ -25,4 +25,20 @@ public interface PurchaseOrderLineRepository extends JpaRepository<PurchaseOrder
             """)
     java.util.List<Object[]> receivedValueByOrder(
             @org.springframework.data.repository.query.Param("supplierId") Long supplierId);
+
+    /** Hàng đã đặt nhưng chưa về (phiếu chưa nhận đủ): {mã mặt hàng, số lượng còn chờ}. */
+    @org.springframework.data.jpa.repository.Query("""
+            select l.product.maMatHang, sum(l.quantity - l.receivedQuantity) from PurchaseOrderLine l
+            where l.purchaseOrder.status <> com.vuhuutuan.Project.model.PurchaseOrderStatus.RECEIVED
+              and l.quantity > l.receivedQuantity
+            group by l.product.maMatHang
+            """)
+    java.util.List<Object[]> pendingIncomingByProduct();
+
+    /** Các lần đặt hàng gần nhất trước: {mã mặt hàng, nhà cung cấp, giá nhập 1 đơn vị lưu kho}. */
+    @org.springframework.data.jpa.repository.Query("""
+            select l.product.maMatHang, l.purchaseOrder.supplier, l.unitCost from PurchaseOrderLine l
+            order by l.purchaseOrder.createdAt desc, l.id desc
+            """)
+    java.util.List<Object[]> latestPurchases();
 }

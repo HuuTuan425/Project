@@ -26,6 +26,9 @@ import java.util.List;
 
 @Controller
 public class AccountController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.AuditService auditService;
+
     private static final int ACCOUNT_PAGE_SIZE = 5;
 
     private final AccountService accountService;
@@ -145,6 +148,7 @@ public class AccountController {
                 form.getUsername(), form.getPassword(), form.getRole(),
                 form.getFullName(), form.getPhone(), form.getEmail()
         );
+        auditService.log("Tạo tài khoản", form.getUsername(), "Vai trò " + form.getRole());
         redirectAttributes.addFlashAttribute("successMessage", "Đã tạo tài khoản thành công.");
         return "redirect:/tai-khoan";
     }
@@ -158,6 +162,7 @@ public class AccountController {
     ) {
         try {
             accountService.setEnabled(id, enabled, currentUsername(session));
+            auditService.log(enabled ? "Mở khóa tài khoản" : "Khóa tài khoản", "Tài khoản " + id, null);
             redirectAttributes.addFlashAttribute("successMessage",
                     enabled ? "Đã mở khóa tài khoản." : "Đã khóa tài khoản.");
         } catch (IllegalArgumentException | java.util.NoSuchElementException exception) {
@@ -189,6 +194,7 @@ public class AccountController {
     ) {
         try {
             accountService.deleteAccount(id, currentUsername(session));
+            auditService.log("Xóa tài khoản", "Tài khoản " + id, null);
             redirectAttributes.addFlashAttribute("successMessage",
                     "Đã chuyển tài khoản sang trạng thái đã xóa; lịch sử vẫn được giữ.");
         } catch (IllegalArgumentException | java.util.NoSuchElementException exception) {

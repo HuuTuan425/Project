@@ -39,6 +39,18 @@ public class MatHang {
     @jakarta.validation.constraints.Size(max = 20, message = "Đơn vị tính tối đa 20 ký tự.")
     private String donViTinh = "cái";
 
+    /** Hàng cân ký (rau, thịt, trái cây...): giá tính theo kg, tồn kho và số lượng lưu theo gam. */
+    @Column(name = "ban_theo_can", nullable = false)
+    private boolean banTheoCan;
+
+    /** Đơn vị lớn để nhập hoặc bán theo lô, ví dụ thùng; heSoQuyDoi là số đơn vị lẻ trong 1 đơn vị lớn. */
+    @Column(name = "don_vi_lon", length = 20)
+    @jakarta.validation.constraints.Size(max = 20, message = "Đơn vị lớn tối đa 20 ký tự.")
+    private String donViLon;
+
+    @Column(name = "he_so_quy_doi")
+    private Integer heSoQuyDoi;
+
     @Column(name = "hang_san_xuat")
     private String hangSanXuat;
 
@@ -193,10 +205,112 @@ public class MatHang {
     }
 
     public String getDonViTinh() {
+        if (banTheoCan) {
+            return "kg";
+        }
         return donViTinh == null || donViTinh.isBlank() ? "cái" : donViTinh;
     }
 
     public void setDonViTinh(String donViTinh) {
         this.donViTinh = donViTinh == null || donViTinh.isBlank() ? "cái" : donViTinh.trim();
+    }
+
+    public boolean isBanTheoCan() {
+        return banTheoCan;
+    }
+
+    public void setBanTheoCan(boolean banTheoCan) {
+        this.banTheoCan = banTheoCan;
+    }
+
+    public String getDonViLon() {
+        return donViLon;
+    }
+
+    public void setDonViLon(String donViLon) {
+        this.donViLon = donViLon == null || donViLon.isBlank() ? null : donViLon.trim();
+    }
+
+    public Integer getHeSoQuyDoi() {
+        return heSoQuyDoi;
+    }
+
+    public void setHeSoQuyDoi(Integer heSoQuyDoi) {
+        this.heSoQuyDoi = heSoQuyDoi;
+    }
+
+    /** Có đơn vị lớn hợp lệ để quy đổi (ví dụ 1 thùng = 24 lon). */
+    public boolean isCoDonViLon() {
+        return !banTheoCan && donViLon != null && heSoQuyDoi != null && heSoQuyDoi > 1;
+    }
+
+    /** Đơn vị lưu trong kho: gam với hàng cân ký, còn lại là đơn vị tính. */
+    public String getDonViCoSo() {
+        return banTheoCan ? "g" : getDonViTinh();
+    }
+
+    /** Số đơn vị lưu kho trong 1 đơn vị tính giá: 1000 gam cho 1 kg, 1 với hàng thường. */
+    public int getHeSoGia() {
+        return banTheoCan ? 1000 : 1;
+    }
+
+    /** Giá bán áp dụng cho 1 đơn vị lưu kho (1 gam với hàng cân ký). */
+    public Double getGiaCoSo(LocalDateTime thoiDiem) {
+        Double price = getGiaApDung(thoiDiem);
+        return price == null ? null : price / getHeSoGia();
+    }
+
+    /** Hiển thị số lượng lưu kho theo cách người dùng đọc: 1,25 kg hoặc 50 lon (2 thùng 2 lon). */
+    public String formatSoLuong(Integer soLuongCoSo) {
+        int quantity = soLuongCoSo == null ? 0 : soLuongCoSo;
+        if (banTheoCan) {
+            java.math.BigDecimal kg = java.math.BigDecimal.valueOf(quantity)
+                    .divide(java.math.BigDecimal.valueOf(1000)).stripTrailingZeros();
+            return kg.toPlainString().replace('.', ',') + " kg";
+        }
+        String text = quantity + " " + getDonViTinh();
+        if (isCoDonViLon() && Math.abs(quantity) >= heSoQuyDoi) {
+            int big = quantity / heSoQuyDoi;
+            int rest = quantity % heSoQuyDoi;
+            text += " (" + big + " " + donViLon + (rest != 0 ? " " + rest + " " + getDonViTinh() : "") + ")";
+        }
+        return text;
+    }
+
+    public String getTonKhoHienThi() {
+        return formatSoLuong(quantityInStock);
+    }
+
+    /** Đơn vị tính giá hiển thị: "kg" với hàng cân ký. */
+    public String getDonViGia() {
+        return banTheoCan ? "kg" : getDonViTinh();
+    }
+
+    /**
+     * Đổi số lượng người dùng nhập sang đơn vị lưu kho. Hàng cân ký nhập theo kg (chấp nhận 0,5 hoặc 0.5),
+     * nhập theo đơn vị lớn thì nhân hệ số quy đổi; hàng thường phải là số nguyên.
+     */
+    public int parseSoLuong(String text, boolean theoDonViLon) {
+        if (text == null || text.isBlank()) {
+            throw new IllegalArgumentException("Thiếu số lượng của \"" + tenMatHang + "\".");
+        }
+        java.math.BigDecimal value;
+        try {
+            value = new java.math.BigDecimal(text.trim().replace(',', '.'));
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException("Số lượng của \"" + tenMatHang + "\" không hợp lệ.");
+        }
+        if (banTheoCan) {
+            java.math.BigDecimal grams = value.multiply(java.math.BigDecimal.valueOf(1000));
+            if (grams.stripTrailingZeros().scale() > 0) {
+                throw new IllegalArgumentException("Cân nặng của \"" + tenMatHang + "\" chỉ lấy tới gam (3 chữ số thập phân).");
+            }
+            return grams.intValueExact();
+        }
+        if (value.stripTrailingZeros().scale() > 0) {
+            throw new IllegalArgumentException("Số lượng của \"" + tenMatHang + "\" phải là số nguyên.");
+        }
+        int quantity = value.intValueExact();
+        return theoDonViLon && isCoDonViLon() ? Math.multiplyExact(quantity, heSoQuyDoi) : quantity;
     }
 }

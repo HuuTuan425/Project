@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Nhật ký thao tác')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Nhật ký thao tác</h1>
+                    <p class="list-count" th:text="${'Ghi lại ai đã hủy hóa đơn, đổi giá, kiểm kho, trả tiền nhà cung cấp... · ' + totalEntries + ' dòng'}"></p>
+                </div>
+            </div>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <form th:action="@{/nhat-ky}" method="get" class="invoice-filter audit-filter">
+                <div class="invoice-search-field">
+                    <label for="audit-search">Tìm theo nội dung</label>
+                    <input id="audit-search" type="search" name="q" th:value="${q}" placeholder="Ví dụ: HĐ 125, tên mặt hàng">
+                </div>
+                <div>
+                    <label for="audit-from">Từ ngày</label>
+                    <input id="audit-from" type="date" name="tuNgay" th:value="${tuNgay}">
+                </div>
+                <div>
+                    <label for="audit-to">Đến ngày</label>
+                    <input id="audit-to" type="date" name="denNgay" th:value="${denNgay}">
+                </div>
+                <div>
+                    <label for="audit-user">Người thao tác</label>
+                    <select id="audit-user" name="nguoi">
+                        <option value="">Tất cả</option>
+                        <option th:each="u : ${usernames}" th:value="${u}" th:text="${u}" th:selected="${u == nguoi}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label for="audit-action">Thao tác</label>
+                    <select id="audit-action" name="hanhDong">
+                        <option value="">Tất cả</option>
+                        <option th:each="a : ${actions}" th:value="${a}" th:text="${a}" th:selected="${a == hanhDong}"></option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Lọc</button>
+                <a th:href="@{/nhat-ky}" class="invoice-reset-button" title="Xóa bộ lọc" aria-label="Xóa bộ lọc">↻</a>
+            </form>
+
+            <div class="customer-table-scroll">
+                <table class="customer-table align-middle audit-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Thời gian</th>
+                            <th scope="col">Người thao tác</th>
+                            <th scope="col">Thao tác</th>
+                            <th scope="col">Đối tượng</th>
+                            <th scope="col">Chi tiết</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="n : ${entries}">
+                            <td class="audit-time" th:text="${#temporals.format(n.time, 'dd/MM/yyyy HH:mm:ss')}"></td>
+                            <td th:text="${n.username != null ? n.username : 'Hệ thống'}"></td>
+                            <td><span class="audit-action" th:text="${n.action}"></span></td>
+                            <td th:text="${n.target != null ? n.target : '-'}"></td>
+                            <td class="audit-detail" th:text="${n.detail != null ? n.detail : ''}"></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(entries)}">
+                            <td colspan="5" class="invoice-history-empty">Chưa có thao tác nào được ghi lại.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <nav class="simple-pager" th:if="${totalPages > 1}">
+                <a th:if="${currentPage > 0}" class="btn btn-secondary"
+                   th:href="@{/nhat-ky(page=${currentPage - 1},tuNgay=${tuNgay},denNgay=${denNgay},nguoi=${nguoi},hanhDong=${hanhDong},q=${q})}">‹ Trang trước</a>
+                <span th:text="${'Trang ' + (currentPage + 1) + ' / ' + totalPages}"></span>
+                <a th:if="${currentPage + 1 < totalPages}" class="btn btn-secondary"
+                   th:href="@{/nhat-ky(page=${currentPage + 1},tuNgay=${tuNgay},denNgay=${denNgay},nguoi=${nguoi},hanhDong=${hanhDong},q=${q})}">Trang sau ›</a>
+            </nav>
+        </section>
+    </div>
+</body>
+</html>

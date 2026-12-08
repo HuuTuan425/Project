@@ -29,6 +29,9 @@ import java.util.Map;
 @Controller
 @RequestMapping("/kho")
 public class KhoController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.AuditService auditService;
+
     private final KhoService khoService;
     private final PhieuKhoRepository phieuKhoRepository;
     private final MatHangRepository matHangRepository;
@@ -103,10 +106,16 @@ public class KhoController {
                     continue;
                 }
                 Long productId = Long.valueOf(entry.getKey().substring("thucTe_".length()));
-                actual.put(productId, Integer.valueOf(entry.getValue().trim()));
+                MatHang product = matHangRepository.findById(productId)
+                        .orElseThrow(() -> new IllegalArgumentException("Có mặt hàng không còn tồn tại."));
+                actual.put(productId, product.parseSoLuong(entry.getValue(), false));
             }
         } catch (NumberFormatException exception) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Số lượng thực tế phải là số nguyên.");
+            redirectAttributes.addFlashAttribute("errorMessage", "Số lượng thực tế không hợp lệ.");
+            return "redirect:/kho/kiem-kho";
+        } catch (IllegalArgumentException | ArithmeticException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", exception instanceof ArithmeticException
+                    ? "Số lượng thực tế quá lớn." : exception.getMessage());
             return "redirect:/kho/kiem-kho";
         }
         if (actual.isEmpty()) {
@@ -115,6 +124,8 @@ public class KhoController {
         }
         try {
             PhieuKho document = khoService.stockTake(actual, params.get("ghiChu"), currentUserId(session));
+            auditService.log("Kiểm kho", "Phiếu kho " + document.getId(),
+                    "Cân bằng " + document.getLines().size() + " mặt hàng có chênh lệch");
             redirectAttributes.addFlashAttribute("successMessage",
                     "Đã cân bằng kho cho " + document.getLines().size() + " mặt hàng có chênh lệch.");
             return "redirect:/kho/" + document.getId();
@@ -141,7 +152,7 @@ public class KhoController {
     public String xuat(
             @RequestParam(name = "loai", defaultValue = "xuat-huy") String typeSlug,
             @RequestParam(name = "productId", required = false) List<Long> productIds,
-            @RequestParam(name = "quantity", required = false) List<Integer> quantities,
+            @RequestParam(name = "quantity", required = false) List<String> quantities,
             @RequestParam(name = "ghiChu", required = false) String note,
             HttpSession session,
             RedirectAttributes redirectAttributes
@@ -154,19 +165,34 @@ public class KhoController {
         if (productIds != null) {
             for (int i = 0; i < productIds.size(); i++) {
                 Long productId = productIds.get(i);
-                Integer quantity = quantities != null && i < quantities.size() ? quantities.get(i) : null;
+                String quantityText = quantities != null && i < quantities.size() ? quantities.get(i) : null;
                 if (productId == null) {
                     continue;
                 }
-                if (quantity == null) {
+                if (quantityText == null || quantityText.isBlank()) {
                     redirectAttributes.addFlashAttribute("errorMessage", "Vui lòng nhập số lượng cho mọi dòng hàng.");
                     return "redirect:/kho/xuat?loai=" + type.getSlug();
                 }
-                lines.merge(productId, quantity, Integer::sum);
+                MatHang product = matHangRepository.findById(productId).orElse(null);
+                if (product == null) {
+                    continue;
+                }
+                try {
+                    lines.merge(productId, product.parseSoLuong(quantityText, false), Integer::sum);
+                } catch (IllegalArgumentException | ArithmeticException exception) {
+                    redirectAttributes.addFlashAttribute("errorMessage", exception instanceof ArithmeticException
+                            ? "Số lượng quá lớn." : exception.getMessage());
+                    return "redirect:/kho/xuat?loai=" + type.getSlug();
+                }
             }
         }
         try {
             PhieuKho document = khoService.exportStock(type, lines, note, currentUserId(session));
+            auditService.log("Xuất kho", "Phiếu kho " + document.getId(),
+                    type.getDisplayName() + ", " + document.getLines().size() + " mặt hàng"
+                            + (document.getTotalValue() == null ? "" : ", giá trị "
+                            + com.vuhuutuan.Project.service.AuditService.vnd(document.getTotalValue()))
+                            + (note == null || note.isBlank() ? "" : ". Ghi chú: " + note));
             redirectAttributes.addFlashAttribute("successMessage",
                     "Đã lập phiếu " + type.getDisplayName().toLowerCase() + " và trừ tồn kho.");
             return "redirect:/kho/" + document.getId();

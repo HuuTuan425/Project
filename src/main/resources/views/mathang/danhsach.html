@@ -10,6 +10,7 @@
                     <p class="list-count" th:text="${'Hiển thị ' + totalMatHang + ' mặt hàng'}"></p>
                 </div>
                 <div class="page-heading-actions">
+                    <a th:href="@{/mat-hang/excel}" class="btn btn-secondary"><svg viewBox="0 0 24 24" aria-hidden="true" class="btn-icon"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Xuất Excel tồn kho</a>
                     <a th:if="${canManageProducts}" th:href="@{/mat-hang/danh-muc}" class="btn btn-secondary">Danh mục hàng</a>
                     <a th:if="${canCreateProducts}" th:href="@{/mat-hang/them}" class="btn btn-success">＋ Thêm mặt hàng</a>
                 </div>
@@ -86,7 +87,7 @@
                                 th:text="${#numbers.formatDecimal(mh.giaBanGoc, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
                             <td class="text-center"
                                 th:text="${mh.giaKhuyenMai != null ? #numbers.formatDecimal(mh.giaKhuyenMai, 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}"></td>
-                            <td class="text-center" th:text="${mh.quantityInStock + ' ' + mh.donViTinh}"></td>
+                            <td class="text-center" th:text="${mh.tonKhoHienThi}"></td>
                             <td class="text-center product-expiry" th:with="expiry=${nearestExpiry[mh.maMatHang]}">
                                 <th:block th:if="${expiry != null}">
                                     <span th:text="${#temporals.format(expiry.date, 'dd/MM/yyyy')}"></span>

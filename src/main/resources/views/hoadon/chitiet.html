@@ -68,8 +68,8 @@
                         <tbody>
                             <tr th:each="ct : ${hoaDon.chiTiet}">
                                 <td class="invoice-product-name" th:text="${ct.matHang.tenMatHang}"></td>
-                                <td th:text="${#numbers.formatDecimal(ct.giaTaiThoiDiem != null ? ct.giaTaiThoiDiem : ct.matHang.giaApDung(hoaDon.thoiGianThanhToan), 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
-                                <td th:text="${ct.soLuong + ' ' + ct.matHang.donViTinh}"></td>
+                                <td th:text="${#numbers.formatDecimal(ct.giaTaiThoiDiem != null ? ct.giaTaiThoiDiem * ct.matHang.heSoGia : ct.matHang.giaApDung(hoaDon.thoiGianThanhToan), 0, 'POINT', 0, 'COMMA') + ' đ/' + ct.matHang.donViGia}"></td>
+                                <td th:text="${ct.matHang.formatSoLuong(ct.soLuong)}"></td>
                                 <td class="invoice-line-total" th:text="${#numbers.formatDecimal(ct.thanhTien, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
                             </tr>
                         </tbody>
@@ -89,6 +89,17 @@
                     </div>
                 </div>
                 <div class="invoice-payment-summary">
+                    <div th:if="${hoaDon.promotionDiscount > 0}">
+                        <span>Khuyến mãi<th:block th:if="${hoaDon.voucherCode != null}" th:text="${' (mã ' + hoaDon.voucherCode + ')'}"></th:block></span>
+                        <strong th:text="${'−' + #numbers.formatDecimal(hoaDon.promotionDiscount, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                    </div>
+                    <div th:if="${hoaDon.promotionDetails != null}" class="promo-detail-row">
+                        <small th:text="${hoaDon.promotionDetails}"></small>
+                    </div>
+                    <div th:if="${hoaDon.diemThuongDung != null and hoaDon.diemThuongDung > 0}">
+                        <span>Giảm giá điểm thưởng</span>
+                        <strong th:text="${'−' + #numbers.formatDecimal(hoaDon.diemThuongDung * 1000, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                    </div>
                     <div>
                         <span>Tiền khách đưa</span>
                         <strong th:text="${hoaDon.tienKhachTra != null ? #numbers.formatDecimal(hoaDon.tienKhachTra, 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}"></strong>

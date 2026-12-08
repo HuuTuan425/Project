@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Quản lý siêu thị</title>
     <!-- Nhớ là phải có file style.css ở thư mục static/css nhé -->
-    <link rel="stylesheet" th:href="@{/css/style.css(v=13)}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=14)}">
 </head>
 <body>
     <div th:fragment="page(content)" class="app-layout">
@@ -29,9 +29,14 @@
                     <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>Quản lý mặt hàng
                 </a>
                 <a th:if="${isAdmin}" th:href="@{/khach-hang}"
-                   th:classappend="${currentPath == '/khach-hang' or #strings.startsWith(currentPath, '/khach-hang/')} ? 'active' : ''"
-                   th:attr="aria-current=${currentPath == '/khach-hang' or #strings.startsWith(currentPath, '/khach-hang/')} ? 'page' : null">
+                   th:classappend="${(currentPath == '/khach-hang' or #strings.startsWith(currentPath, '/khach-hang/')) and currentPath != '/khach-hang/cham-soc'} ? 'active' : ''"
+                   th:attr="aria-current=${(currentPath == '/khach-hang' or #strings.startsWith(currentPath, '/khach-hang/')) and currentPath != '/khach-hang/cham-soc'} ? 'page' : null">
                     <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Quản lý khách hàng
+                </a>
+                <a th:if="${isAdmin}" th:href="@{/khach-hang/cham-soc}"
+                   th:classappend="${currentPath == '/khach-hang/cham-soc'} ? 'active' : ''"
+                   th:attr="aria-current=${currentPath == '/khach-hang/cham-soc'} ? 'page' : null">
+                    <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>Chăm sóc khách hàng
                 </a>
                 <a th:if="${isCashier}" th:href="@{/khach-hang/them(from='sale')}"
                    th:classappend="${currentPath == '/khach-hang/them'} ? 'active' : ''"

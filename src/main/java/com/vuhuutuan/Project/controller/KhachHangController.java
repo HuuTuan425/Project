@@ -135,6 +135,54 @@ public class KhachHangController {
         return "khachhang/lichsu";
     }
 
+    // Chăm sóc khách hàng: danh sách thẻ khách theo nhóm, kèm thói quen mua và nút liên hệ
+    @GetMapping("/cham-soc")
+    public String chamSoc(@RequestParam(name = "nhom", defaultValue = "khach-quen") String segment, Model model) {
+        if (!CUSTOMER_SEGMENTS.containsKey(segment) || "tat-ca".equals(segment)) {
+            segment = "khach-quen";
+        }
+        List<KhachHang> customers = khachHangService.searchCustomers(
+                null, PageRequest.of(0, Integer.MAX_VALUE, Sort.by(Sort.Direction.ASC, "hoTen"))
+        ).getContent();
+        Map<Long, CustomerInsight> insights = buildInsights();
+        Map<String, Long> segmentCounts = new LinkedHashMap<>();
+        CUSTOMER_SEGMENTS.keySet().stream().filter(key -> !"tat-ca".equals(key))
+                .forEach(key -> segmentCounts.put(key, 0L));
+        List<CareCard> cards = new java.util.ArrayList<>();
+        for (KhachHang customer : customers) {
+            CustomerInsight insight = insightOf(insights, customer);
+            segmentCounts.merge(insight.segment(), 1L, Long::sum);
+            if (segment.equals(insight.segment())) {
+                cards.add(new CareCard(customer, insight));
+            }
+        }
+        java.util.Comparator<CareCard> order = switch (segment) {
+            case "khach-quen" -> java.util.Comparator.comparingLong(
+                    (CareCard card) -> card.insight().recentInvoiceCount()).reversed();
+            case "lau-chua-mua" -> java.util.Comparator.comparing(
+                    (CareCard card) -> card.insight().lastPurchase());
+            default -> java.util.Comparator.comparing(
+                    (CareCard card) -> card.insight().lastPurchase(),
+                    java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder()));
+        };
+        cards.sort(order);
+        Map<String, String> segmentLabels = new LinkedHashMap<>(CUSTOMER_SEGMENTS);
+        segmentLabels.remove("tat-ca");
+        model.addAttribute("nhom", segment);
+        model.addAttribute("segmentLabels", segmentLabels);
+        model.addAttribute("segmentCounts", segmentCounts);
+        model.addAttribute("cards", cards);
+        model.addAttribute("careTip", CARE_TIPS.get(segment));
+        return "khachhang/chamsoc";
+    }
+
+    private static final Map<String, String> CARE_TIPS = Map.of(
+            "khach-quen", "Khách mua thường xuyên: nên nhắc điểm thưởng, báo trước hàng khuyến mãi để giữ chân khách.",
+            "khach-moi", "Khách mới đăng ký hoặc mới mua lần đầu: nên cảm ơn và giới thiệu chương trình tích điểm.",
+            "thinh-thoang", "Khách có mua nhưng chưa đều: gợi ý các mặt hàng khách hay mua kèm ưu đãi để khách quay lại.",
+            "lau-chua-mua", "Khách đã lâu không quay lại: nên gọi điện hoặc nhắn Zalo hỏi thăm, tặng ưu đãi quay lại."
+    );
+
     /**
      * Nhóm khách:
      * - Khách quen: từ 3 hóa đơn trở lên trong 90 ngày gần nhất.
@@ -166,6 +214,7 @@ public class KhachHangController {
                     stats.getInvoiceCount() == null ? 0 : stats.getInvoiceCount(),
                     recent,
                     stats.getTotalSpent() == null ? 0 : stats.getTotalSpent(),
+                    stats.getFirstPurchase(),
                     stats.getLastPurchase()
             ));
         }
@@ -177,8 +226,59 @@ public class KhachHangController {
     }
 
     public record CustomerInsight(String segment, String label, long invoiceCount, long recentInvoiceCount,
-                                  double totalSpent, LocalDateTime lastPurchase) {
-        static final CustomerInsight EMPTY = new CustomerInsight("khach-moi", "Khách mới", 0, 0, 0, null);
+                                  double totalSpent, LocalDateTime firstPurchase, LocalDateTime lastPurchase) {
+        static final CustomerInsight EMPTY = new CustomerInsight("khach-moi", "Khách mới", 0, 0, 0, null, null);
+
+        /** Số ngày kể từ lần mua gần nhất, null nếu chưa mua. */
+        public Long daysSinceLastPurchase() {
+            return lastPurchase == null ? null
+                    : java.time.temporal.ChronoUnit.DAYS.between(lastPurchase.toLocalDate(), java.time.LocalDate.now());
+        }
+
+        /** Mô tả thói quen mua dựa trên khoảng cách trung bình giữa các lần mua. */
+        public String habit() {
+            if (invoiceCount == 0 || firstPurchase == null || lastPurchase == null) {
+                return "Chưa mua lần nào";
+            }
+            if (invoiceCount == 1) {
+                return "Mới mua 1 lần";
+            }
+            double averageDays = java.time.Duration.between(firstPurchase, lastPurchase).toHours()
+                    / 24.0 / (invoiceCount - 1);
+            if (averageDays <= 1.5) {
+                return "Mua hằng ngày";
+            }
+            if (averageDays <= 10) {
+                return "Mua mỗi tuần";
+            }
+            if (averageDays <= 20) {
+                return "Mua 2 tuần một lần";
+            }
+            if (averageDays <= 45) {
+                return "Mua theo tháng";
+            }
+            return "Thỉnh thoảng mới mua";
+        }
+    }
+
+    public record CareCard(KhachHang customer, CustomerInsight insight) {
+        public String initial() {
+            String name = customer.getHoTen() == null ? "" : customer.getHoTen().trim();
+            if (name.isEmpty()) {
+                return "?";
+            }
+            String[] parts = name.split("\\s+");
+            return parts[parts.length - 1].substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+        }
+
+        public int colorIndex() {
+            return (int) (customer.getMaKhachHang() % 6);
+        }
+
+        /** Số điện thoại chỉ còn chữ số, dùng cho liên kết gọi điện và Zalo. */
+        public String phoneDigits() {
+            return customer.getSoDienThoai() == null ? "" : customer.getSoDienThoai().replaceAll("\\D", "");
+        }
     }
 
     //  Mở form Thêm mới

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Chăm sóc khách hàng')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section class="care-page">
+            <div class="page-heading">
+                <div>
+                    <h1>Chăm sóc khách hàng</h1>
+                    <p class="list-count">Phân nhóm khách thành viên theo tần suất mua để chăm sóc và giữ chân khách.</p>
+                </div>
+                <a th:href="@{/khach-hang}" class="btn btn-secondary">Danh sách khách hàng</a>
+            </div>
+
+            <nav class="care-tabs" aria-label="Nhóm khách hàng">
+                <a th:each="entry : ${segmentLabels}"
+                   th:href="@{/khach-hang/cham-soc(nhom=${entry.key})}"
+                   th:class="${'care-tab' + (nhom == entry.key ? ' active' : '')}"
+                   th:attr="aria-current=${nhom == entry.key ? 'page' : null}">
+                    <span th:text="${entry.value}"></span>
+                    <span class="care-tab-count" th:text="${segmentCounts[entry.key]}"></span>
+                </a>
+            </nav>
+
+            <p class="care-tip">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+                <span th:text="${careTip}"></span>
+            </p>
+
+            <div th:if="${#lists.isEmpty(cards)}" class="invoice-no-results" role="status">
+                <strong>Chưa có khách hàng nào trong nhóm này.</strong>
+            </div>
+
+            <ul class="care-list" th:if="${!#lists.isEmpty(cards)}">
+                <li th:each="card : ${cards}" class="care-card">
+                    <span th:class="${'care-avatar tone-' + card.colorIndex}" th:text="${card.initial}" aria-hidden="true"></span>
+                    <div class="care-info">
+                        <a class="care-name" th:href="@{/khach-hang/{id}/lich-su(id=${card.customer.maKhachHang})}"
+                           th:text="${card.customer.hoTen}"></a>
+                        <span class="care-habit"
+                              th:text="${nhom == 'lau-chua-mua'
+                                  ? 'Đã ' + card.insight.daysSinceLastPurchase() + ' ngày chưa quay lại'
+                                  : card.insight.habit()}"></span>
+                        <small class="care-meta"
+                               th:text="${card.insight.invoiceCount + ' lần mua · '
+                                   + #numbers.formatDecimal(card.insight.totalSpent, 0, 'POINT', 0, 'COMMA') + ' đ · '
+                                   + (card.customer.diemThuong != null ? card.customer.diemThuong : 0) + ' điểm'}"></small>
+                        <small class="care-meta" th:if="${card.insight.daysSinceLastPurchase() != null and nhom != 'lau-chua-mua'}"
+                               th:text="${card.insight.daysSinceLastPurchase() == 0 ? 'Lần cuối: hôm nay' : 'Lần cuối: ' + card.insight.daysSinceLastPurchase() + ' ngày trước'}"></small>
+                    </div>
+                    <div class="care-actions" th:if="${!#strings.isEmpty(card.phoneDigits())}">
+                        <a class="care-action" th:href="${'tel:' + card.phoneDigits()}"
+                           th:title="${'Gọi ' + card.customer.soDienThoai}" aria-label="Gọi điện">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                        </a>
+                        <a class="care-action is-chat" th:href="${'https://zalo.me/' + card.phoneDigits()}"
+                           target="_blank" rel="noopener" title="Nhắn Zalo" aria-label="Nhắn tin Zalo">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        </a>
+                    </div>
+                </li>
+            </ul>
+        </section>
+    </div>
+</body>
+</html>

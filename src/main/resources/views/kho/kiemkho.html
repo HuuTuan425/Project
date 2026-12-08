@@ -68,6 +68,32 @@
                     <button type="submit" class="btn btn-primary">Hoàn thành kiểm kho</button>
                 </div>
             </form>
+            <dialog class="app-dialog" id="stocktake-dialog" aria-labelledby="stocktake-dialog-title">
+                <div class="app-dialog-header">
+                    <h2 id="stocktake-dialog-title">Xác nhận cân bằng kho</h2>
+                    <p id="stocktake-dialog-lead"></p>
+                </div>
+                <div class="app-dialog-body">
+                    <div class="customer-table-scroll" id="stocktake-dialog-table-wrap">
+                        <table class="customer-table app-dialog-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Mặt hàng</th>
+                                    <th class="text-center" scope="col">Hệ thống</th>
+                                    <th class="text-center" scope="col">Thực tế</th>
+                                    <th class="text-center" scope="col">Lệch</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stocktake-dialog-rows"></tbody>
+                        </table>
+                    </div>
+                    <p class="app-dialog-note" id="stocktake-dialog-note"></p>
+                </div>
+                <div class="app-dialog-actions">
+                    <button type="button" class="btn btn-secondary" id="stocktake-dialog-cancel">Quay lại</button>
+                    <button type="button" class="btn btn-primary" id="stocktake-dialog-ok">Xác nhận cân bằng kho</button>
+                </div>
+            </dialog>
             <script>
                 (() => {
                     const rows = Array.from(document.querySelectorAll('.stocktake-row'));
@@ -102,14 +128,74 @@
                     category.addEventListener('change', applyFilter);
                     search.addEventListener('input', applyFilter);
                     rows.forEach((row) => row.querySelector('.stocktake-input').addEventListener('input', updateDiffs));
-                    document.getElementById('stocktake-form').addEventListener('submit', (event) => {
+                    const form = document.getElementById('stocktake-form');
+                    const dialog = document.getElementById('stocktake-dialog');
+                    const dialogLead = document.getElementById('stocktake-dialog-lead');
+                    const dialogRows = document.getElementById('stocktake-dialog-rows');
+                    const dialogTable = document.getElementById('stocktake-dialog-table-wrap');
+                    const dialogNote = document.getElementById('stocktake-dialog-note');
+                    const okButton = document.getElementById('stocktake-dialog-ok');
+                    const cancelButton = document.getElementById('stocktake-dialog-cancel');
+                    let confirmed = false;
+                    const cell = (text, className) => {
+                        const td = document.createElement('td');
+                        td.textContent = text;
+                        if (className) td.className = className;
+                        return td;
+                    };
+                    form.addEventListener('submit', (event) => {
+                        if (confirmed) return;
+                        event.preventDefault();
                         const changed = rows.filter((row) => {
                             const value = row.querySelector('.stocktake-input').value;
                             return value !== '' && Number(value) !== Number(row.dataset.stock);
-                        }).length;
-                        if (changed > 0 && !confirm('Cân bằng kho cho ' + changed + ' mặt hàng có chênh lệch?')) {
-                            event.preventDefault();
+                        });
+                        dialogRows.replaceChildren();
+                        changed.forEach((row) => {
+                            const actual = Number(row.querySelector('.stocktake-input').value);
+                            const stock = Number(row.dataset.stock);
+                            const diff = actual - stock;
+                            const tr = document.createElement('tr');
+                            tr.append(
+                                cell(row.querySelector('.customer-name-cell').textContent, 'customer-name-cell'),
+                                cell(String(stock), 'text-center'),
+                                cell(String(actual), 'text-center'),
+                                cell(diff > 0 ? '+' + diff : String(diff), 'text-center stock-diff ' + (diff < 0 ? 'is-minus' : 'is-plus'))
+                            );
+                            dialogRows.append(tr);
+                        });
+                        const hasChanges = changed.length > 0;
+                        dialogTable.hidden = !hasChanges;
+                        okButton.hidden = !hasChanges;
+                        cancelButton.textContent = hasChanges ? 'Quay lại' : 'Đã hiểu';
+                        document.getElementById('stocktake-dialog-title').textContent =
+                            hasChanges ? 'Xác nhận cân bằng kho' : 'Chưa có gì để cân bằng';
+                        if (hasChanges) {
+                            const minus = changed.filter((row) => Number(row.querySelector('.stocktake-input').value) < Number(row.dataset.stock)).length;
+                            dialogLead.textContent = 'Có ' + changed.length + ' mặt hàng lệch so với hệ thống ('
+                                + minus + ' thiếu, ' + (changed.length - minus) + ' thừa). '
+                                + 'Tồn kho trên hệ thống sẽ được sửa theo số đếm thực tế:';
+                            const note = document.getElementById('stocktake-note').value.trim();
+                            dialogNote.textContent = (note ? 'Ghi chú: ' + note + '. ' : '')
+                                + 'Hệ thống sẽ lưu một phiếu kiểm kho, xem lại ở mục Phiếu kho.';
+                        } else {
+                            dialogLead.textContent = rows.some((row) => row.querySelector('.stocktake-input').value !== '')
+                                ? 'Số đếm thực tế khớp với tồn kho trên hệ thống, không cần cân bằng kho.'
+                                : 'Bạn chưa nhập số lượng thực tế cho mặt hàng nào.';
+                            dialogNote.textContent = '';
                         }
+                        dialog.showModal();
+                        (hasChanges ? okButton : cancelButton).focus();
+                    });
+                    cancelButton.addEventListener('click', () => dialog.close());
+                    dialog.addEventListener('click', (event) => {
+                        if (event.target === dialog) dialog.close();
+                    });
+                    okButton.addEventListener('click', () => {
+                        confirmed = true;
+                        okButton.disabled = true;
+                        okButton.textContent = 'Đang lưu...';
+                        form.requestSubmit();
                     });
                 })();
             </script>

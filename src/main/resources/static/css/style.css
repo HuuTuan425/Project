@@ -4905,3 +4905,42 @@ a.dashboard-list-main:hover strong {
         display: none !important;
     }
 }
+
+/* Hộp thoại xác nhận theo giao diện hệ thống */
+.app-dialog {
+    width: min(640px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 24px 60px rgb(15 23 42 / 28%);
+}
+.app-dialog[open] { display: flex; flex-direction: column; }
+.app-dialog::backdrop { background: rgb(15 23 42 / 45%); }
+.app-dialog-header { padding: 22px 24px 8px; }
+.app-dialog-header h2 { margin: 0 0 6px; font-size: 1.25rem; }
+.app-dialog-header p { margin: 0; color: #475569; line-height: 1.5; }
+.app-dialog-body { padding: 8px 24px; overflow: auto; }
+.app-dialog-table { margin: 0; }
+.app-dialog-note { margin: 12px 0 0; color: #64748b; font-size: 0.9rem; }
+.app-dialog-note:empty { display: none; }
+.app-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 24px 20px;
+    border-top: 1px solid #e2e8f0;
+    margin-top: 12px;
+}
+@media (max-width: 560px) {
+    .app-dialog-actions { flex-direction: column-reverse; }
+    .app-dialog-actions .btn { width: 100%; }
+}
+.app-dialog [hidden] { display: none !important; }
+.app-dialog-table { width: 100%; min-width: 0 !important; }
+@media (max-width: 560px) {
+    .app-dialog-header, .app-dialog-body, .app-dialog-actions { padding-left: 16px; padding-right: 16px; }
+    .app-dialog-table th, .app-dialog-table td { padding: 10px 8px; font-size: 0.85rem; white-space: normal; }
+}

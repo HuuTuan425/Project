@@ -83,6 +83,7 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
                 || path.equals("/quen-mat-khau")
                 || path.equals("/dat-lai-mat-khau")
                 || path.startsWith("/css/")
+                || path.startsWith("/favicon")
                 || path.equals("/error");
     }
 

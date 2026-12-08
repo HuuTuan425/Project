@@ -61,4 +61,33 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Long> {
             """)
     Double sumRevenue(@Param("fromTime") java.time.LocalDateTime fromTime,
                       @Param("untilTime") java.time.LocalDateTime untilTime);
+
+    // Chăm sóc khách hàng: thống kê mua hàng của từng khách thành viên (bỏ hóa đơn đã hủy)
+    interface CustomerPurchaseStats {
+        Long getCustomerId();
+
+        Long getInvoiceCount();
+
+        Long getRecentInvoiceCount();
+
+        Double getTotalSpent();
+
+        java.time.LocalDateTime getFirstPurchase();
+
+        java.time.LocalDateTime getLastPurchase();
+    }
+
+    @Query("""
+            select h.khachHang.maKhachHang as customerId, count(h) as invoiceCount,
+                   sum(case when h.thoiGianThanhToan >= :recentFrom then 1 else 0 end) as recentInvoiceCount,
+                   coalesce(sum(h.tongTien), 0) as totalSpent,
+                   min(h.thoiGianThanhToan) as firstPurchase, max(h.thoiGianThanhToan) as lastPurchase
+            from HoaDon h
+            where h.cancelled = false and h.khachHang is not null
+            group by h.khachHang.maKhachHang
+            """)
+    java.util.List<CustomerPurchaseStats> findCustomerPurchaseStats(
+            @Param("recentFrom") java.time.LocalDateTime recentFrom);
+
+    java.util.List<HoaDon> findByKhachHangOrderByThoiGianThanhToanDesc(KhachHang khachHang);
 }

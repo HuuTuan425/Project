@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Lịch sử mua hàng')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section class="invoice-detail">
+            <header class="invoice-detail-header">
+                <div>
+                    <p class="invoice-eyebrow">Chăm sóc khách hàng</p>
+                    <h1 th:text="${khachHang.hoTen}"></h1>
+                </div>
+                <span th:class="${'customer-segment is-' + insight.segment}" th:text="${insight.label}"></span>
+            </header>
+
+            <dl class="invoice-meta">
+                <div class="invoice-meta-item">
+                    <dt>Số điện thoại</dt>
+                    <dd th:text="${#strings.isEmpty(khachHang.soDienThoai) ? '-' : khachHang.soDienThoai}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt>CMND/CCCD</dt>
+                    <dd th:text="${#strings.isEmpty(khachHang.soCMND) ? '-' : khachHang.soCMND}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt>Email</dt>
+                    <dd th:text="${#strings.isEmpty(khachHang.email) ? '-' : khachHang.email}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt>Điểm thưởng</dt>
+                    <dd th:text="${(khachHang.diemThuong != null ? khachHang.diemThuong : 0) + ' điểm'}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt>Mua gần nhất</dt>
+                    <dd th:text="${insight.lastPurchase == null ? 'Chưa mua' : #temporals.format(insight.lastPurchase, 'dd/MM/yyyy HH:mm')}"></dd>
+                </div>
+            </dl>
+
+            <div class="customer-stat-grid">
+                <div class="customer-stat">
+                    <small>Số lần mua</small>
+                    <strong th:text="${paidInvoiceCount}"></strong>
+                </div>
+                <div class="customer-stat">
+                    <small>Mua trong 90 ngày</small>
+                    <strong th:text="${insight.recentInvoiceCount + ' lần'}"></strong>
+                </div>
+                <div class="customer-stat">
+                    <small>Tổng chi tiêu</small>
+                    <strong th:text="${#numbers.formatDecimal(totalSpent, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                </div>
+                <div class="customer-stat">
+                    <small>Trung bình mỗi lần</small>
+                    <strong th:text="${#numbers.formatDecimal(averageSpent, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                </div>
+            </div>
+
+            <section class="invoice-items" aria-labelledby="customer-products-title">
+                <div class="invoice-section-heading">
+                    <h2 id="customer-products-title">Mặt hàng hay mua</h2>
+                    <span th:text="${#lists.size(products) + ' mặt hàng'}"></span>
+                </div>
+                <div class="invoice-table-scroll">
+                    <table class="invoice-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Mặt hàng</th>
+                                <th scope="col">Số lượng đã mua</th>
+                                <th scope="col">Thành tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="item : ${products}">
+                                <td class="invoice-product-name" th:text="${item.productName}"></td>
+                                <td th:text="${item.quantity}"></td>
+                                <td class="invoice-line-total" th:text="${#numbers.formatDecimal(item.revenue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(products)}">
+                                <td colspan="3" class="invoice-history-empty">Khách chưa mua mặt hàng nào.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="invoice-items" aria-labelledby="customer-invoices-title">
+                <div class="invoice-section-heading">
+                    <h2 id="customer-invoices-title">Các lần mua hàng</h2>
+                    <span th:text="${#lists.size(invoices) + ' hóa đơn'}"></span>
+                </div>
+                <div class="invoice-table-scroll">
+                    <table class="invoice-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Mã HĐ</th>
+                                <th scope="col">Thời gian</th>
+                                <th scope="col">Tổng tiền</th>
+                                <th scope="col">Điểm cộng / dùng</th>
+                                <th scope="col">Trạng thái</th>
+                                <th scope="col"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="hd : ${invoices}">
+                                <td th:text="${hd.maHoaDon}"></td>
+                                <td th:text="${hd.thoiGianThanhToan != null ? #temporals.format(hd.thoiGianThanhToan, 'dd/MM/yyyy HH:mm') : '-'}"></td>
+                                <td class="invoice-line-total" th:text="${#numbers.formatDecimal(hd.tongTien, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                                <td th:text="${'+' + (hd.diemThuongCong != null ? hd.diemThuongCong : 0) + ' / -' + (hd.diemThuongDung != null ? hd.diemThuongDung : 0)}"></td>
+                                <td>
+                                    <span class="invoice-badge"
+                                          th:classappend="${hd.cancelled} ? ' is-cancelled' : ' is-paid'"
+                                          th:text="${hd.cancelled} ? 'Đã hủy' : 'Đã thanh toán'"></span>
+                                </td>
+                                <td>
+                                    <a class="btn btn-sm btn-outline-primary"
+                                       th:href="@{/hoa-don/{id}(id=${hd.maHoaDon})}">Xem</a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(invoices)}">
+                                <td colspan="6" class="invoice-history-empty">Khách chưa có hóa đơn nào.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <footer class="invoice-actions">
+                <a class="btn btn-secondary" th:href="@{/khach-hang}">Danh sách khách hàng</a>
+                <a class="btn btn-primary" th:href="@{/khach-hang/sua/{id}(id=${khachHang.maKhachHang})}">Sửa thông tin</a>
+            </footer>
+        </section>
+    </div>
+</body>
+</html>

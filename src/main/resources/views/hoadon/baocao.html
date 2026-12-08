@@ -78,6 +78,37 @@
                            th:text="${'Chưa thể tính lợi nhuận cho ' + summary.detailsWithoutCost + ' dòng hàng từ hóa đơn cũ chưa lưu giá vốn.'}"></small>
                     <small>Chỉ số lợi nhuận chưa trừ chi phí vận hành. Hóa đơn đã hủy không được tính vào doanh thu và lợi nhuận.</small>
                 </div>
+                <section class="best-sellers" aria-labelledby="best-sellers-title">
+                    <div class="best-sellers-heading">
+                        <h2 id="best-sellers-title">Mặt hàng bán chạy</h2>
+                        <nav class="segmented" aria-label="Xếp hạng theo">
+                            <a th:href="@{/hoa-don/bao-cao(tuNgay=${tuNgay}, denNgay=${denNgay}, banChay='doanh-thu')}"
+                               th:classappend="${banChay == 'doanh-thu'} ? 'active' : ''">Doanh thu</a>
+                            <a th:href="@{/hoa-don/bao-cao(tuNgay=${tuNgay}, denNgay=${denNgay}, banChay='so-luong')}"
+                               th:classappend="${banChay == 'so-luong'} ? 'active' : ''">Số lượng</a>
+                        </nav>
+                    </div>
+                    <ol th:if="${!#lists.isEmpty(bestSellers)}" class="best-seller-list">
+                        <li th:each="item, stat : ${bestSellers}">
+                            <span class="best-seller-rank" th:text="${stat.count}"></span>
+                            <div class="best-seller-body">
+                                <div class="best-seller-line">
+                                    <strong th:text="${item.productName}"></strong>
+                                    <span class="best-seller-value"
+                                          th:text="${banChay == 'so-luong'
+                                              ? item.quantity + ' sp'
+                                              : #numbers.formatDecimal(item.revenue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></span>
+                                </div>
+                                <div class="best-seller-bar"><span th:style="${'width:' + bestSellerPercent[item.productId] + '%'}"></span></div>
+                                <small th:text="${banChay == 'so-luong'
+                                    ? 'Doanh thu ' + #numbers.formatDecimal(item.revenue, 0, 'POINT', 0, 'COMMA') + ' đ'
+                                    : 'Đã bán ' + item.quantity + ' sản phẩm'}"></small>
+                            </div>
+                        </li>
+                    </ol>
+                    <p th:if="${#lists.isEmpty(bestSellers)}" class="report-empty">Chưa bán mặt hàng nào trong khoảng thời gian này.</p>
+                    <small class="best-seller-note">Doanh thu theo giá bán tại thời điểm bán, chưa trừ giảm giá bằng điểm thưởng; không tính hóa đơn đã hủy.</small>
+                </section>
                 <div class="report-table-heading">
                     <h2>Doanh thu theo thu ngân</h2>
                     <a class="btn btn-outline-primary" th:href="@{/hoa-don}">Xem lịch sử hóa đơn <span class="history-arrow" aria-hidden="true">→</span></a>

@@ -21,6 +21,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Arrays;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;
@@ -34,8 +36,43 @@ public class MatHangController {
         this.matHangService = matHangService;
     }
 
+    /** Các nhóm lọc tồn kho: khóa trên URL -> nhãn hiển thị. */
+    private static final Map<String, String> STOCK_FILTERS = new LinkedHashMap<>();
+
+    static {
+        STOCK_FILTERS.put("tat-ca", "Tất cả mặt hàng");
+        STOCK_FILTERS.put("sap-het", "Sắp hết hàng");
+        STOCK_FILTERS.put("con-du", "Còn đủ hàng");
+        STOCK_FILTERS.put("het-hang", "Hết hàng");
+        STOCK_FILTERS.put("can-han", "Cận hạn dùng");
+    }
+
+    private static boolean matchesStockFilter(
+            MatHang product,
+            String filter,
+            Map<Long, MatHangService.ExpiryInfo> nearestExpiry
+    ) {
+        int stock = product.getQuantityInStock() == null ? 0 : product.getQuantityInStock();
+        return switch (filter) {
+            case "sap-het" -> stock > 0 && stock <= DashboardController.LOW_STOCK_THRESHOLD;
+            case "con-du" -> stock > DashboardController.LOW_STOCK_THRESHOLD;
+            case "het-hang" -> stock == 0;
+            case "can-han" -> {
+                MatHangService.ExpiryInfo expiry = nearestExpiry.get(product.getMaMatHang());
+                yield stock > 0 && expiry != null && expiry.daysRemaining() >= 0
+                        && expiry.daysRemaining() <= DashboardController.EXPIRY_WARNING_DAYS;
+            }
+            default -> true;
+        };
+    }
+
     @GetMapping
-    public String danhSach(@RequestParam(required = false) String q, Model model, HttpSession session) {
+    public String danhSach(
+            @RequestParam(required = false) String q,
+            @RequestParam(name = "loc", defaultValue = "tat-ca") String filter,
+            Model model,
+            HttpSession session
+    ) {
         // Thủ kho (và quản trị viên) được thêm, sửa, xóa; nhân viên mua hàng chỉ xem
         SessionUser user = (SessionUser) session.getAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE);
         model.addAttribute("canManageProducts", user != null && (user.isAdmin() || user.isWarehouse()));
@@ -49,10 +86,29 @@ public class MatHangController {
             }
         }
         String query = search.isEmpty() ? null : "%" + search.toLowerCase(Locale.ROOT) + "%";
-        List<MatHang> products = matHangService.searchProducts(productId, query);
+        List<MatHang> allMatches = matHangService.searchProducts(productId, query);
+        Map<Long, MatHangService.ExpiryInfo> nearestExpiry =
+                matHangService.nearestExpiryDates(allMatches, LocalDate.now());
+
+        // Lọc tồn kho: đếm số mặt hàng của từng nhóm để hiện trên nút lọc.
+        Map<String, Long> filterCounts = new LinkedHashMap<>();
+        for (String key : STOCK_FILTERS.keySet()) {
+            filterCounts.put(key, allMatches.stream()
+                    .filter(product -> matchesStockFilter(product, key, nearestExpiry)).count());
+        }
+        String activeFilter = STOCK_FILTERS.containsKey(filter) ? filter : "tat-ca";
+        List<MatHang> products = allMatches.stream()
+                .filter(product -> matchesStockFilter(product, activeFilter, nearestExpiry))
+                .toList();
+
         model.addAttribute("dsMatHang", products);
-        model.addAttribute("nearestExpiry", matHangService.nearestExpiryDates(products, LocalDate.now()));
+        model.addAttribute("nearestExpiry", nearestExpiry);
         model.addAttribute("q", search);
+        model.addAttribute("loc", activeFilter);
+        model.addAttribute("stockFilters", STOCK_FILTERS);
+        model.addAttribute("stockFilterCounts", filterCounts);
+        model.addAttribute("lowStockThreshold", DashboardController.LOW_STOCK_THRESHOLD);
+        model.addAttribute("expiryWarningDays", DashboardController.EXPIRY_WARNING_DAYS);
         model.addAttribute("totalMatHang", products.size());
         return "mathang/danhsach";
     }

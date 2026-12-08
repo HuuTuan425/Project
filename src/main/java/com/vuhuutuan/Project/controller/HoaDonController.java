@@ -30,6 +30,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import com.vuhuutuan.Project.repository.ChiTietHoaDonRepository;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -49,6 +50,7 @@ public class HoaDonController {
     private final MatHangService matHangService;
     private final MomoPaymentService momoPaymentService;
     private final ZaloPayPaymentService zaloPayPaymentService;
+    private final ChiTietHoaDonRepository chiTietHoaDonRepository;
 
     // Tài khoản ngân hàng nhận tiền của siêu thị, dùng để tạo mã VietQR cho chuyển khoản.
     @Value("${bank.bin:}")
@@ -63,13 +65,15 @@ public class HoaDonController {
             KhachHangService khachHangService,
             MatHangService matHangService,
             MomoPaymentService momoPaymentService,
-            ZaloPayPaymentService zaloPayPaymentService
+            ZaloPayPaymentService zaloPayPaymentService,
+            ChiTietHoaDonRepository chiTietHoaDonRepository
     ) {
         this.hoaDonService = hoaDonService;
         this.khachHangService = khachHangService;
         this.matHangService = matHangService;
         this.momoPaymentService = momoPaymentService;
         this.zaloPayPaymentService = zaloPayPaymentService;
+        this.chiTietHoaDonRepository = chiTietHoaDonRepository;
     }
 
     @GetMapping
@@ -332,6 +336,7 @@ public class HoaDonController {
     public String baoCao(
             @RequestParam(required = false) LocalDate tuNgay,
             @RequestParam(required = false) LocalDate denNgay,
+            @RequestParam(name = "banChay", defaultValue = "doanh-thu") String bestSellerSort,
             Model model
     ) {
         LocalDate today = LocalDate.now();
@@ -344,6 +349,28 @@ public class HoaDonController {
             return "hoadon/baocao";
         }
         model.addAttribute("summary", hoaDonService.summarize(from, to));
+
+        // Mặt hàng bán chạy: xếp theo doanh thu hoặc số lượng, lấy 10 mặt hàng đầu.
+        boolean byQuantity = "so-luong".equals(bestSellerSort);
+        java.util.Comparator<ChiTietHoaDonRepository.ProductSales> order = byQuantity
+                ? java.util.Comparator.comparing(ChiTietHoaDonRepository.ProductSales::getQuantity)
+                : java.util.Comparator.comparing(ChiTietHoaDonRepository.ProductSales::getRevenue);
+        List<ChiTietHoaDonRepository.ProductSales> bestSellers = chiTietHoaDonRepository
+                .findProductSales(from.atStartOfDay(), to.plusDays(1).atStartOfDay()).stream()
+                .sorted(order.reversed())
+                .limit(10)
+                .toList();
+        double top = bestSellers.isEmpty() ? 0 : (byQuantity
+                ? bestSellers.get(0).getQuantity() : bestSellers.get(0).getRevenue());
+        Map<Long, Integer> bestSellerPercent = new HashMap<>();
+        for (ChiTietHoaDonRepository.ProductSales row : bestSellers) {
+            double value = byQuantity ? row.getQuantity() : row.getRevenue();
+            bestSellerPercent.put(row.getProductId(),
+                    top <= 0 ? 0 : (int) Math.max(3, Math.round(value * 100 / top)));
+        }
+        model.addAttribute("bestSellers", bestSellers);
+        model.addAttribute("bestSellerPercent", bestSellerPercent);
+        model.addAttribute("banChay", byQuantity ? "so-luong" : "doanh-thu");
         return "hoadon/baocao";
     }
 

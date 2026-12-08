@@ -1,13 +1,15 @@
 package com.vuhuutuan.Project.controller;
 
+import com.vuhuutuan.Project.model.HoaDon;
 import com.vuhuutuan.Project.model.KhachHang;
+import com.vuhuutuan.Project.repository.ChiTietHoaDonRepository;
+import com.vuhuutuan.Project.repository.HoaDonRepository;
 import com.vuhuutuan.Project.model.LoaiKhachHang;
 import com.vuhuutuan.Project.model.SessionUser;
 import com.vuhuutuan.Project.config.SessionAuthInterceptor;
 import com.vuhuutuan.Project.service.KhachHangService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
@@ -17,52 +19,166 @@ import org.springframework.validation.BindingResult;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/khach-hang")
 public class KhachHangController {
     private static final int CUSTOMER_PAGE_SIZE = 10;
+    static final int REGULAR_MIN_INVOICES = 3;
+    static final int REGULAR_WINDOW_DAYS = 90;
+    static final int NEW_CUSTOMER_DAYS = 30;
+    static final int INACTIVE_DAYS = 60;
+    static final Map<String, String> CUSTOMER_SEGMENTS = new LinkedHashMap<>();
+
+    static {
+        CUSTOMER_SEGMENTS.put("tat-ca", "Tất cả khách");
+        CUSTOMER_SEGMENTS.put("khach-quen", "Khách quen");
+        CUSTOMER_SEGMENTS.put("khach-moi", "Khách mới");
+        CUSTOMER_SEGMENTS.put("thinh-thoang", "Thỉnh thoảng");
+        CUSTOMER_SEGMENTS.put("lau-chua-mua", "Lâu chưa quay lại");
+    }
 
     @Autowired
     private KhachHangService khachHangService;
 
-    // Hiển thị danh sách
+    @Autowired
+    private HoaDonRepository hoaDonRepository;
+
+    @Autowired
+    private ChiTietHoaDonRepository chiTietHoaDonRepository;
+
+    // Hiển thị danh sách, có phân nhóm khách theo tần suất mua
     @GetMapping
     public String danhSach(
             @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page,
+            @RequestParam(name = "nhom", defaultValue = "tat-ca") String segment,
             Model model
     ) {
         String search = q == null ? "" : q.trim();
         String searchPattern = search.isEmpty()
                 ? null : "%" + search.toLowerCase(java.util.Locale.ROOT) + "%";
-        int requestedPage = Math.max(0, page);
-        Page<KhachHang> customerPage = khachHangService.searchCustomers(
-                searchPattern,
-                PageRequest.of(requestedPage, CUSTOMER_PAGE_SIZE,
-                        Sort.by(Sort.Direction.ASC, "maKhachHang"))
-        );
-        int totalPages = Math.max(1, customerPage.getTotalPages());
-        int currentPage = Math.min(requestedPage, totalPages - 1);
-        if (currentPage != requestedPage) {
-            customerPage = khachHangService.searchCustomers(
-                    searchPattern,
-                    PageRequest.of(currentPage, CUSTOMER_PAGE_SIZE,
-                            Sort.by(Sort.Direction.ASC, "maKhachHang"))
-            );
+        if (!CUSTOMER_SEGMENTS.containsKey(segment)) {
+            segment = "tat-ca";
         }
-        long totalCustomers = customerPage.getTotalElements();
-        int pageStart = totalCustomers == 0 ? 0 : currentPage * CUSTOMER_PAGE_SIZE + 1;
-        int pageEnd = (int) Math.min((long) (currentPage + 1) * CUSTOMER_PAGE_SIZE, totalCustomers);
-        model.addAttribute("dsKhachHang", customerPage.getContent());
+        List<KhachHang> customers = khachHangService.searchCustomers(
+                searchPattern,
+                PageRequest.of(0, Integer.MAX_VALUE, Sort.by(Sort.Direction.ASC, "maKhachHang"))
+        ).getContent();
+        Map<Long, CustomerInsight> insights = buildInsights();
+        Map<String, Long> segmentCounts = new LinkedHashMap<>();
+        CUSTOMER_SEGMENTS.keySet().forEach(key -> segmentCounts.put(key, 0L));
+        segmentCounts.put("tat-ca", (long) customers.size());
+        for (KhachHang customer : customers) {
+            String key = insightOf(insights, customer).segment();
+            segmentCounts.merge(key, 1L, Long::sum);
+        }
+        String selectedSegment = segment;
+        List<KhachHang> filtered = "tat-ca".equals(segment) ? customers : customers.stream()
+                .filter(customer -> selectedSegment.equals(insightOf(insights, customer).segment()))
+                .toList();
+
+        long totalCustomers = filtered.size();
+        int totalPages = Math.max(1, (int) Math.ceil(totalCustomers / (double) CUSTOMER_PAGE_SIZE));
+        int currentPage = Math.min(Math.max(0, page), totalPages - 1);
+        int fromIndex = Math.min(currentPage * CUSTOMER_PAGE_SIZE, filtered.size());
+        int toIndex = Math.min(fromIndex + CUSTOMER_PAGE_SIZE, filtered.size());
+        List<KhachHang> pageContent = filtered.subList(fromIndex, toIndex);
+        Map<Long, CustomerInsight> pageInsights = new LinkedHashMap<>();
+        pageContent.forEach(customer -> pageInsights.put(customer.getMaKhachHang(), insightOf(insights, customer)));
+
+        int pageStart = totalCustomers == 0 ? 0 : fromIndex + 1;
+        model.addAttribute("dsKhachHang", pageContent);
+        model.addAttribute("insights", pageInsights);
         model.addAttribute("q", search);
+        model.addAttribute("nhom", segment);
+        model.addAttribute("customerSegments", CUSTOMER_SEGMENTS);
+        model.addAttribute("segmentCounts", segmentCounts);
         model.addAttribute("currentPage", currentPage);
         model.addAttribute("totalPages", totalPages);
         model.addAttribute("totalCustomers", totalCustomers);
         model.addAttribute("pageStart", pageStart);
-        model.addAttribute("pageEnd", pageEnd);
+        model.addAttribute("pageEnd", toIndex);
+        model.addAttribute("regularMinInvoices", REGULAR_MIN_INVOICES);
+        model.addAttribute("regularWindowDays", REGULAR_WINDOW_DAYS);
+        model.addAttribute("newCustomerDays", NEW_CUSTOMER_DAYS);
+        model.addAttribute("inactiveDays", INACTIVE_DAYS);
         return "khachhang/danhsach";
+    }
+
+    // Lịch sử mua hàng của một khách thành viên
+    @GetMapping("/{id}/lich-su")
+    public String lichSu(@PathVariable("id") Long id, Model model, RedirectAttributes redirectAttributes) {
+        KhachHang customer = khachHangService.findById(id);
+        if (customer == null) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Không tìm thấy khách hàng.");
+            return "redirect:/khach-hang";
+        }
+        List<HoaDon> invoices = hoaDonRepository.findByKhachHangOrderByThoiGianThanhToanDesc(customer);
+        List<HoaDon> paidInvoices = invoices.stream().filter(invoice -> !invoice.isCancelled()).toList();
+        double totalSpent = paidInvoices.stream()
+                .mapToDouble(invoice -> invoice.getTongTien() == null ? 0 : invoice.getTongTien())
+                .sum();
+        model.addAttribute("khachHang", customer);
+        model.addAttribute("insight", buildInsights().getOrDefault(customer.getMaKhachHang(), CustomerInsight.EMPTY));
+        model.addAttribute("invoices", invoices);
+        model.addAttribute("paidInvoiceCount", paidInvoices.size());
+        model.addAttribute("totalSpent", totalSpent);
+        model.addAttribute("averageSpent", paidInvoices.isEmpty() ? 0 : totalSpent / paidInvoices.size());
+        model.addAttribute("products", chiTietHoaDonRepository.findProductSalesByCustomer(customer.getMaKhachHang()));
+        return "khachhang/lichsu";
+    }
+
+    /**
+     * Nhóm khách:
+     * - Khách quen: từ 3 hóa đơn trở lên trong 90 ngày gần nhất.
+     * - Khách mới: chưa mua lần nào hoặc lần mua đầu tiên trong 30 ngày gần nhất.
+     * - Lâu chưa quay lại: lần mua gần nhất cách đây hơn 60 ngày.
+     * - Thỉnh thoảng: các khách còn lại.
+     */
+    private Map<Long, CustomerInsight> buildInsights() {
+        LocalDateTime now = LocalDateTime.now();
+        Map<Long, CustomerInsight> result = new HashMap<>();
+        for (HoaDonRepository.CustomerPurchaseStats stats
+                : hoaDonRepository.findCustomerPurchaseStats(now.minusDays(REGULAR_WINDOW_DAYS))) {
+            long recent = stats.getRecentInvoiceCount() == null ? 0 : stats.getRecentInvoiceCount();
+            String segment;
+            if (recent >= REGULAR_MIN_INVOICES) {
+                segment = "khach-quen";
+            } else if (stats.getFirstPurchase() != null
+                    && stats.getFirstPurchase().isAfter(now.minusDays(NEW_CUSTOMER_DAYS))) {
+                segment = "khach-moi";
+            } else if (stats.getLastPurchase() != null
+                    && stats.getLastPurchase().isBefore(now.minusDays(INACTIVE_DAYS))) {
+                segment = "lau-chua-mua";
+            } else {
+                segment = "thinh-thoang";
+            }
+            result.put(stats.getCustomerId(), new CustomerInsight(
+                    segment,
+                    CUSTOMER_SEGMENTS.get(segment),
+                    stats.getInvoiceCount() == null ? 0 : stats.getInvoiceCount(),
+                    recent,
+                    stats.getTotalSpent() == null ? 0 : stats.getTotalSpent(),
+                    stats.getLastPurchase()
+            ));
+        }
+        return result;
+    }
+
+    private static CustomerInsight insightOf(Map<Long, CustomerInsight> insights, KhachHang customer) {
+        return insights.getOrDefault(customer.getMaKhachHang(), CustomerInsight.EMPTY);
+    }
+
+    public record CustomerInsight(String segment, String label, long invoiceCount, long recentInvoiceCount,
+                                  double totalSpent, LocalDateTime lastPurchase) {
+        static final CustomerInsight EMPTY = new CustomerInsight("khach-moi", "Khách mới", 0, 0, 0, null);
     }
 
     //  Mở form Thêm mới

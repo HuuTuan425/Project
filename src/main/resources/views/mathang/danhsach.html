@@ -14,19 +14,32 @@
             <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
             <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
             <p class="product-expiry-note">Hạn sử dụng hiển thị là hạn gần nhất trong các lô còn hàng.</p>
+            <nav class="stock-filter" aria-label="Lọc tồn kho">
+                <a th:each="f : ${stockFilters}"
+                   th:href="@{/mat-hang(loc=${f.key}, q=${#strings.isEmpty(q) ? null : q})}"
+                   th:class="${'stock-filter-chip is-' + f.key + (loc == f.key ? ' active' : '')}"
+                   th:attr="aria-current=${loc == f.key} ? 'page' : null">
+                    <span th:text="${f.value}"></span>
+                    <span class="stock-filter-count" th:text="${stockFilterCounts[f.key]}"></span>
+                </a>
+            </nav>
+            <p class="stock-filter-hint" th:if="${loc == 'sap-het'}" th:text="${'Còn từ 1 đến ' + lowStockThreshold + ' sản phẩm trong kho: nên lập đơn đặt hàng.'}"></p>
+            <p class="stock-filter-hint" th:if="${loc == 'can-han'}" th:text="${'Có lô còn hàng hết hạn trong ' + expiryWarningDays + ' ngày tới: ưu tiên bán trước, cân nhắc giảm giá để hạn chế thất thoát.'}"></p>
             <form th:action="@{/mat-hang}" method="get" class="customer-filter product-filter">
+                <input type="hidden" name="loc" th:value="${loc}">
                 <div>
                     <label for="product-search">Tìm kiếm mặt hàng</label>
                     <input id="product-search" type="search" name="q" th:value="${q}"
                            placeholder="Tìm theo mã, tên mặt hàng hoặc hãng sản xuất...">
                 </div>
                 <button type="submit" class="btn btn-primary">Tìm kiếm</button>
-                <a th:if="${not #strings.isEmpty(q)}" th:href="@{/mat-hang}"
+                <a th:if="${not #strings.isEmpty(q) or loc != 'tat-ca'}" th:href="@{/mat-hang}"
                    class="btn btn-secondary">Xóa bộ lọc</a>
             </form>
 
             <div th:if="${#lists.isEmpty(dsMatHang)}" class="invoice-no-results" role="status" aria-live="polite">
-                <strong th:if="${#strings.isEmpty(q)}">Chưa có mặt hàng nào.</strong>
+                <strong th:if="${#strings.isEmpty(q) and loc == 'tat-ca'}">Chưa có mặt hàng nào.</strong>
+                <strong th:if="${#strings.isEmpty(q) and loc != 'tat-ca'}" th:text="${'Không có mặt hàng nào thuộc nhóm “' + stockFilters[loc] + '”.'}"></strong>
                 <strong th:if="${not #strings.isEmpty(q)}">
                     Không tìm thấy mặt hàng phù hợp với từ khóa “<span th:text="${q}"></span>”.
                 </strong>
@@ -73,7 +86,10 @@
                                           ? 'Không có lô còn hàng' : 'Không có hạn được ghi nhận'}"></span>
                             </td>
                             <td class="text-center">
-                                <span th:class="${mh.conHang ? 'invoice-badge is-paid' : 'invoice-badge is-cancelled'}"
+                                <span th:if="${mh.conHang and mh.quantityInStock != null and mh.quantityInStock &lt;= lowStockThreshold}"
+                                      class="invoice-badge is-pending">Sắp hết hàng</span>
+                                <span th:unless="${mh.conHang and mh.quantityInStock != null and mh.quantityInStock &lt;= lowStockThreshold}"
+                                      th:class="${mh.conHang ? 'invoice-badge is-paid' : 'invoice-badge is-cancelled'}"
                                       th:text="${mh.trangThaiHienThi}"></span>
                             </td>
                             <td class="text-center">

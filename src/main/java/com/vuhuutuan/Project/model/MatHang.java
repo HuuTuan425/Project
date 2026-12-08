@@ -19,10 +19,10 @@ public class MatHang {
     @NotBlank(message = "Tên mặt hàng không được để trống.")
     private String tenMatHang;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "loai_mat_hang")
-    @NotNull(message = "Vui lòng chọn loại mặt hàng.")
-    private LoaiMatHang loaiMatHang;
+    // Bắt buộc chọn danh mục: kiểm tra ở controller vì form gửi mã danh mục (danhMucId)
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "ma_danh_muc")
+    private DanhMuc danhMuc;
 
     @Column(name = "gia_ban_goc")
     @NotNull(message = "Vui lòng nhập giá bán.")
@@ -90,12 +90,12 @@ public class MatHang {
         this.tenMatHang = tenMatHang;
     }
 
-    public LoaiMatHang getLoaiMatHang() {
-        return loaiMatHang;
+    public DanhMuc getDanhMuc() {
+        return danhMuc;
     }
 
-    public void setLoaiMatHang(LoaiMatHang loaiMatHang) {
-        this.loaiMatHang = loaiMatHang;
+    public void setDanhMuc(DanhMuc danhMuc) {
+        this.danhMuc = danhMuc;
     }
 
     public Double getGiaBanGoc() {

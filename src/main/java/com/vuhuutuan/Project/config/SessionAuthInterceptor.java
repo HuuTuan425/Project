@@ -115,6 +115,10 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
             return "GET".equals(method)
                     && (role == AccountRole.WAREHOUSE || role == AccountRole.PURCHASING);
         }
+        if (path.equals("/mat-hang/them")) {
+            // Nhân viên mua hàng cần tạo mặt hàng mới trước khi lập đơn đặt hàng
+            return role == AccountRole.WAREHOUSE || role == AccountRole.PURCHASING;
+        }
         if (path.startsWith("/mat-hang")) {
             return role == AccountRole.WAREHOUSE;
         }

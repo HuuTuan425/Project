@@ -36,6 +36,8 @@ public class RetailSchemaMigration implements ApplicationRunner {
             requireTable(metadata, catalog, "chi_tiet_hoa_don");
             requireTable(metadata, catalog, "tai_khoan");
 
+            migrateProductCategories(statement, metadata, catalog);
+
             ensureColumn(statement, metadata, catalog, "khach_hang", "da_xoa_luc",
                     "ALTER TABLE khach_hang ADD COLUMN da_xoa_luc DATETIME NULL");
             ensureColumn(statement, metadata, catalog, "mat_hang", "da_xoa_luc",
@@ -427,5 +429,76 @@ public class RetailSchemaMigration implements ApplicationRunner {
             }
         }
         return false;
+    }
+
+    /** Danh mục mặt hàng mặc định của siêu thị, chỉ thêm khi bảng danh mục còn trống. */
+    static final List<String[]> DEFAULT_CATEGORIES = List.of(
+            new String[]{"Đồ khô", "Mì, gạo, miến, đồ hộp, ngũ cốc"},
+            new String[]{"Nước uống", "Nước suối, nước ngọt, trà, cà phê"},
+            new String[]{"Sữa và chế phẩm từ sữa", "Sữa tươi, sữa chua, phô mai"},
+            new String[]{"Bánh kẹo", "Bánh quy, kẹo, snack"},
+            new String[]{"Gia vị", "Nước mắm, dầu ăn, nước tương, tương ớt"},
+            new String[]{"Thực phẩm tươi sống", "Rau củ, thịt, cá, trứng"},
+            new String[]{"Hóa mỹ phẩm", "Dầu gội, sữa tắm, kem đánh răng, bột giặt"},
+            new String[]{"Đồ gia dụng", "Đồ dùng nhà bếp, đồ điện gia dụng nhỏ"},
+            new String[]{"Thời trang", "Quần áo, phụ kiện"}
+    );
+
+    // Trước đây loại mặt hàng là danh sách cố định (cột loai_mat_hang). Chuyển sang bảng danh_muc để
+    // người dùng tự thêm/sửa danh mục; mặt hàng cũ được gán sang danh mục tương ứng.
+    private void migrateProductCategories(Statement statement, DatabaseMetaData metadata, String catalog)
+            throws SQLException {
+        statement.executeUpdate("""
+                CREATE TABLE IF NOT EXISTS danh_muc (
+                    ma_danh_muc BIGINT NOT NULL AUTO_INCREMENT,
+                    ten_danh_muc VARCHAR(80) NOT NULL,
+                    mo_ta VARCHAR(255) NULL,
+                    PRIMARY KEY (ma_danh_muc),
+                    UNIQUE KEY uk_danh_muc_ten (ten_danh_muc)
+                )
+                """);
+        ensureColumn(statement, metadata, catalog, "mat_hang", "ma_danh_muc",
+                "ALTER TABLE mat_hang ADD COLUMN ma_danh_muc BIGINT NULL");
+        boolean empty;
+        try (ResultSet resultSet = statement.executeQuery("SELECT COUNT(*) FROM danh_muc")) {
+            empty = resultSet.next() && resultSet.getLong(1) == 0;
+        }
+        if (empty) {
+            try (var insert = statement.getConnection().prepareStatement(
+                    "INSERT INTO danh_muc (ten_danh_muc, mo_ta) VALUES (?, ?)")) {
+                for (String[] category : DEFAULT_CATEGORIES) {
+                    insert.setString(1, category[0]);
+                    insert.setString(2, category[1]);
+                    insert.addBatch();
+                }
+                insert.executeBatch();
+            }
+        }
+        if (columnExists(metadata, catalog, "mat_hang", "loai_mat_hang")) {
+            int moved = statement.executeUpdate("""
+                    UPDATE mat_hang m JOIN danh_muc d ON d.ten_danh_muc = CASE
+                        WHEN m.loai_mat_hang = 'MY_PHAM' THEN 'Hóa mỹ phẩm'
+                        WHEN m.loai_mat_hang = 'DIEN_MAY' THEN 'Đồ gia dụng'
+                        WHEN m.loai_mat_hang = 'HANG_THOI_TRANG' THEN 'Thời trang'
+                        WHEN m.loai_mat_hang <> 'THUC_PHAM' THEN NULL
+                        WHEN LOWER(m.ten_mat_hang) LIKE '%nước mắm%' OR LOWER(m.ten_mat_hang) LIKE '%tương%'
+                            OR LOWER(m.ten_mat_hang) LIKE '%dầu ăn%' OR LOWER(m.ten_mat_hang) LIKE '%hạt nêm%'
+                            OR LOWER(m.ten_mat_hang) LIKE '%muối%' OR LOWER(m.ten_mat_hang) LIKE '%bột ngọt%'
+                            THEN 'Gia vị'
+                        WHEN LOWER(m.ten_mat_hang) LIKE '%sữa%' THEN 'Sữa và chế phẩm từ sữa'
+                        WHEN LOWER(m.ten_mat_hang) LIKE '%bánh%' OR LOWER(m.ten_mat_hang) LIKE '%kẹo%'
+                            OR LOWER(m.ten_mat_hang) LIKE '%snack%' THEN 'Bánh kẹo'
+                        WHEN LOWER(m.ten_mat_hang) LIKE 'nước%' OR LOWER(m.ten_mat_hang) LIKE '%trà%'
+                            OR LOWER(m.ten_mat_hang) LIKE '%cà phê%' OR LOWER(m.ten_mat_hang) LIKE '%bia%'
+                            THEN 'Nước uống'
+                        ELSE 'Đồ khô'
+                    END
+                    SET m.ma_danh_muc = d.ma_danh_muc
+                    WHERE m.ma_danh_muc IS NULL AND m.loai_mat_hang IS NOT NULL
+                    """);
+            if (moved > 0) {
+                logger.info("Đã gán danh mục cho {} mặt hàng từ loại mặt hàng cũ.", moved);
+            }
+        }
     }
 }

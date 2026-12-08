@@ -41,4 +41,19 @@ public interface MatHangRepository extends JpaRepository<MatHang, Long> {
             Integer threshold);
 
     long countByDeletedAtIsNullAndQuantityInStockLessThanEqual(Integer threshold);
+
+    // Danh mục hàng
+    long countByDanhMucAndDeletedAtIsNull(com.vuhuutuan.Project.model.DanhMuc danhMuc);
+
+    @Query("""
+            select m.danhMuc.maDanhMuc, count(m) from MatHang m
+            where m.deletedAt is null and m.danhMuc is not null
+            group by m.danhMuc.maDanhMuc
+            """)
+    List<Object[]> countActiveProductsByCategory();
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("update MatHang m set m.danhMuc = null where m.danhMuc = :danhMuc")
+    int detachCategory(@org.springframework.data.repository.query.Param("danhMuc")
+                       com.vuhuutuan.Project.model.DanhMuc danhMuc);
 }

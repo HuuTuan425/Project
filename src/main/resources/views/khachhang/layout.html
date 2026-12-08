@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Quản lý siêu thị</title>
     <!-- Nhớ là phải có file style.css ở thư mục static/css nhé -->
-    <link rel="stylesheet" th:href="@{/css/style.css(v=14)}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=15)}">
 </head>
 <body>
     <div th:fragment="page(content)" class="app-layout">
@@ -24,9 +24,14 @@
                     <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Tổng quan
                 </a>
                 <a th:if="${isAdmin or isWarehouse or isPurchasing}" th:href="@{/mat-hang}"
-                   th:classappend="${currentPath == '/mat-hang' or #strings.startsWith(currentPath, '/mat-hang/')} ? 'active' : ''"
-                   th:attr="aria-current=${currentPath == '/mat-hang' or #strings.startsWith(currentPath, '/mat-hang/')} ? 'page' : null">
+                   th:classappend="${(currentPath == '/mat-hang' or #strings.startsWith(currentPath, '/mat-hang/')) and !#strings.startsWith(currentPath, '/mat-hang/danh-muc')} ? 'active' : ''"
+                   th:attr="aria-current=${(currentPath == '/mat-hang' or #strings.startsWith(currentPath, '/mat-hang/')) and !#strings.startsWith(currentPath, '/mat-hang/danh-muc')} ? 'page' : null">
                     <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>Quản lý mặt hàng
+                </a>
+                <a th:if="${isAdmin or isWarehouse}" th:href="@{/mat-hang/danh-muc}"
+                   th:classappend="${#strings.startsWith(currentPath, '/mat-hang/danh-muc')} ? 'active' : ''"
+                   th:attr="aria-current=${#strings.startsWith(currentPath, '/mat-hang/danh-muc')} ? 'page' : null">
+                    <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>Danh mục hàng
                 </a>
                 <a th:if="${isAdmin}" th:href="@{/khach-hang}"
                    th:classappend="${(currentPath == '/khach-hang' or #strings.startsWith(currentPath, '/khach-hang/')) and currentPath != '/khach-hang/cham-soc'} ? 'active' : ''"

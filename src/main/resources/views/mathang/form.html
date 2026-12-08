@@ -6,13 +6,18 @@
         <section>
             <div class="customer-form-header">
                 <h2 th:text="${matHang.maMatHang == null ? 'Thêm mặt hàng' : 'Sửa mặt hàng'}"></h2>
-                <a class="customer-back-link" th:href="@{/mat-hang}">
+                <a class="customer-back-link" th:href="${from == 'nhap-hang' ? '/nhap-hang/tao' : '/mat-hang'}">
                     <span aria-hidden="true">←</span> Quay lại danh sách
                 </a>
             </div>
             <form th:action="${matHang.maMatHang == null ? '/mat-hang/them' : '/mat-hang/sua/' + matHang.maMatHang}"
                   th:object="${matHang}" method="post" class="customer-form product-form" novalidate>
                 <input type="hidden" th:field="*{maMatHang}">
+                <input type="hidden" name="from" th:if="${from != null}" th:value="${from}">
+                <p th:if="${from == 'nhap-hang'}" class="message info">
+                    Mặt hàng mới có tồn kho bằng 0. Sau khi lưu, bạn quay lại đơn đặt hàng để chọn mặt hàng này;
+                    tồn kho sẽ tăng khi thủ kho nhận hàng.
+                </p>
                 <div th:if="${#fields.hasGlobalErrors()}" class="message error" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></div>
                 <div class="customer-form-grid product-form-grid">
                     <div class="form-group">
@@ -21,12 +26,16 @@
                         <small class="field-error" th:errors="*{tenMatHang}"></small>
                     </div>
                     <div class="form-group">
-                        <label for="loaiMatHang">Loại mặt hàng <span class="required-mark">*</span></label>
-                        <select id="loaiMatHang" th:field="*{loaiMatHang}" required>
-                            <option value="">-- Chọn loại --</option>
-                            <option th:each="loai : ${loaiMatHangs}" th:value="${loai}" th:text="${loai.displayName}"></option>
+                        <label for="danhMucId">Danh mục <span class="required-mark">*</span></label>
+                        <select id="danhMucId" name="danhMucId" required>
+                            <option value="">-- Chọn danh mục --</option>
+                            <option th:each="dm : ${danhMucs}" th:value="${dm.maDanhMuc}" th:text="${dm.tenDanhMuc}"
+                                    th:selected="${matHang.danhMuc != null and matHang.danhMuc.maDanhMuc == dm.maDanhMuc}"></option>
                         </select>
-                        <small class="field-error" th:errors="*{loaiMatHang}"></small>
+                        <small class="field-error" th:errors="*{danhMuc}"></small>
+                        <small class="field-hint" th:if="${isAdmin or isWarehouse}">
+                            Chưa có danh mục phù hợp? <a th:href="@{/mat-hang/danh-muc}">Thêm danh mục</a>
+                        </small>
                     </div>
                     <div class="form-group">
                         <label for="hangSanXuat">Hãng sản xuất</label>
@@ -67,7 +76,7 @@
                 <p class="product-stock-note">Tồn kho chỉ tăng khi xác nhận nhận phiếu nhập.</p>
                 <div class="customer-form-actions">
                     <button type="submit" class="btn btn-success">Lưu mặt hàng</button>
-                    <a th:href="@{/mat-hang}" class="btn btn-secondary">Hủy</a>
+                    <a th:href="${from == 'nhap-hang' ? '/nhap-hang/tao' : '/mat-hang'}" class="btn btn-secondary">Hủy</a>
                 </div>
             </form>
         </section>

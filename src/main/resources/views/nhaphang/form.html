@@ -13,6 +13,7 @@
                     <span aria-hidden="true">←</span> Quay lại danh sách
                 </a>
             </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
             <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
             <p th:if="${#lists.isEmpty(suppliers)}" class="message error">
                 Chưa có nhà cung cấp. <a th:href="@{/nhap-hang/nha-cung-cap}">Thêm nhà cung cấp</a> trước.
@@ -39,7 +40,15 @@
                 <div class="purchase-lines-card">
                     <div class="purchase-lines-heading">
                         <h2>Danh sách mặt hàng</h2>
+                        <a th:href="@{/mat-hang/them(from='nhap-hang')}" class="btn btn-sm btn-outline-primary">＋ Tạo mặt hàng mới</a>
                     </div>
+                    <p class="purchase-new-product-hint" th:if="${#lists.isEmpty(matHangs)}">
+                        Chưa có mặt hàng nào trong hệ thống. Hãy bấm <strong>Tạo mặt hàng mới</strong> để khai báo mặt hàng
+                        (tên, danh mục, giá bán) trước, rồi quay lại lập đơn đặt hàng.
+                    </p>
+                    <p class="purchase-new-product-hint" th:unless="${#lists.isEmpty(matHangs)}">
+                        Không thấy mặt hàng cần đặt trong danh sách? Bấm <strong>Tạo mặt hàng mới</strong>, nên tạo trước khi điền đơn.
+                    </p>
                     <div class="purchase-table-wrap">
                         <table class="purchase-line-table">
                             <thead>

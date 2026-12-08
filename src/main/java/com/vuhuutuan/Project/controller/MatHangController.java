@@ -1,7 +1,8 @@
 package com.vuhuutuan.Project.controller;
 
 import com.vuhuutuan.Project.config.SessionAuthInterceptor;
-import com.vuhuutuan.Project.model.LoaiMatHang;
+import com.vuhuutuan.Project.model.DanhMuc;
+import com.vuhuutuan.Project.repository.DanhMucRepository;
 import com.vuhuutuan.Project.model.SessionUser;
 import jakarta.servlet.http.HttpSession;
 import com.vuhuutuan.Project.model.MatHang;
@@ -19,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.Arrays;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -31,9 +31,11 @@ import java.util.NoSuchElementException;
 @RequestMapping("/mat-hang")
 public class MatHangController {
     private final MatHangService matHangService;
+    private final DanhMucRepository danhMucRepository;
 
-    public MatHangController(MatHangService matHangService) {
+    public MatHangController(MatHangService matHangService, DanhMucRepository danhMucRepository) {
         this.matHangService = matHangService;
+        this.danhMucRepository = danhMucRepository;
     }
 
     /** Các nhóm lọc tồn kho: khóa trên URL -> nhãn hiển thị. */
@@ -70,12 +72,16 @@ public class MatHangController {
     public String danhSach(
             @RequestParam(required = false) String q,
             @RequestParam(name = "loc", defaultValue = "tat-ca") String filter,
+            @RequestParam(name = "dm", required = false) Long categoryId,
             Model model,
             HttpSession session
     ) {
         // Thủ kho (và quản trị viên) được thêm, sửa, xóa; nhân viên mua hàng chỉ xem
         SessionUser user = (SessionUser) session.getAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE);
         model.addAttribute("canManageProducts", user != null && (user.isAdmin() || user.isWarehouse()));
+        // Nhân viên mua hàng cũng được tạo mặt hàng mới để đặt hàng nhà cung cấp
+        model.addAttribute("canCreateProducts", user != null
+                && (user.isAdmin() || user.isWarehouse() || user.isPurchasing()));
         String search = q == null ? "" : q.trim();
         Long productId = null;
         if (!search.isEmpty()) {
@@ -87,6 +93,12 @@ public class MatHangController {
         }
         String query = search.isEmpty() ? null : "%" + search.toLowerCase(Locale.ROOT) + "%";
         List<MatHang> allMatches = matHangService.searchProducts(productId, query);
+        if (categoryId != null) {
+            allMatches = allMatches.stream()
+                    .filter(product -> product.getDanhMuc() != null
+                            && categoryId.equals(product.getDanhMuc().getMaDanhMuc()))
+                    .toList();
+        }
         Map<Long, MatHangService.ExpiryInfo> nearestExpiry =
                 matHangService.nearestExpiryDates(allMatches, LocalDate.now());
 
@@ -105,6 +117,8 @@ public class MatHangController {
         model.addAttribute("nearestExpiry", nearestExpiry);
         model.addAttribute("q", search);
         model.addAttribute("loc", activeFilter);
+        model.addAttribute("dm", categoryId);
+        model.addAttribute("danhMucs", danhMucRepository.findAllByOrderByTenDanhMucAsc());
         model.addAttribute("stockFilters", STOCK_FILTERS);
         model.addAttribute("stockFilterCounts", filterCounts);
         model.addAttribute("lowStockThreshold", DashboardController.LOW_STOCK_THRESHOLD);
@@ -127,8 +141,9 @@ public class MatHangController {
     }
 
     @GetMapping("/them")
-    public String formThem(Model model) {
+    public String formThem(Model model, @RequestParam(required = false) String from) {
         model.addAttribute("matHang", new MatHang());
+        model.addAttribute("from", "nhap-hang".equals(from) ? from : null);
         addFormOptions(model);
         return "mathang/form";
     }
@@ -137,17 +152,27 @@ public class MatHangController {
     public String them(
             @Valid @ModelAttribute("matHang") MatHang matHang,
             BindingResult bindingResult,
+            @RequestParam(required = false) Long danhMucId,
+            @RequestParam(required = false) String from,
             Model model,
             RedirectAttributes redirectAttributes
     ) {
+        boolean fromPurchase = "nhap-hang".equals(from);
+        resolveCategory(matHang, danhMucId, bindingResult);
         validatePromotion(matHang, bindingResult);
         if (bindingResult.hasErrors()) {
+            model.addAttribute("from", fromPurchase ? from : null);
             addFormOptions(model);
             return "mathang/form";
         }
 
         matHang.setQuantityInStock(0);
         matHangService.save(matHang);
+        if (fromPurchase) {
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã thêm mặt hàng \"" + matHang.getTenMatHang() + "\". Bạn có thể chọn mặt hàng này trong đơn đặt hàng.");
+            return "redirect:/nhap-hang/tao";
+        }
         redirectAttributes.addFlashAttribute("successMessage", "Đã thêm mặt hàng.");
         return "redirect:/mat-hang";
     }
@@ -168,6 +193,7 @@ public class MatHangController {
             @PathVariable Long id,
             @Valid @ModelAttribute("matHang") MatHang matHang,
             BindingResult bindingResult,
+            @RequestParam(required = false) Long danhMucId,
             Model model,
             RedirectAttributes redirectAttributes
     ) {
@@ -182,6 +208,7 @@ public class MatHangController {
         }
         matHang.setMaMatHang(id);
         matHang.setQuantityInStock(persisted.getQuantityInStock());
+        resolveCategory(matHang, danhMucId, bindingResult);
         validatePromotion(matHang, bindingResult);
         if (bindingResult.hasErrors()) {
             addFormOptions(model);
@@ -208,7 +235,15 @@ public class MatHangController {
     }
 
     private void addFormOptions(Model model) {
-        model.addAttribute("loaiMatHangs", Arrays.asList(LoaiMatHang.values()));
+        model.addAttribute("danhMucs", danhMucRepository.findAllByOrderByTenDanhMucAsc());
+    }
+
+    private void resolveCategory(MatHang matHang, Long danhMucId, BindingResult bindingResult) {
+        DanhMuc danhMuc = danhMucId == null ? null : danhMucRepository.findById(danhMucId).orElse(null);
+        matHang.setDanhMuc(danhMuc);
+        if (danhMuc == null) {
+            bindingResult.rejectValue("danhMuc", "required", "Vui lòng chọn danh mục.");
+        }
     }
 
     private void validatePromotion(MatHang matHang, BindingResult bindingResult) {

@@ -4430,3 +4430,124 @@ a.dashboard-list-main:hover strong {
         flex: none;
     }
 }
+
+/* Danh mục hàng */
+.page-heading-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.product-filter {
+    grid-template-columns: minmax(180px, 240px) minmax(240px, 1fr) auto auto;
+}
+
+.message.info {
+    border-color: #bae6fd;
+    background: #f0f9ff;
+    color: #075985;
+}
+
+.field-hint {
+    display: block;
+    margin-top: 4px;
+    color: var(--color-muted);
+    font-size: 13px;
+}
+
+.category-add-form {
+    display: grid;
+    grid-template-columns: minmax(200px, 1fr) minmax(200px, 1.4fr) auto;
+    align-items: end;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding: 16px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.category-add-form label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.category-table {
+    min-width: 640px;
+}
+
+.category-description {
+    color: var(--color-muted);
+}
+
+.category-count {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: #f0fdf4;
+    color: #15803d;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.category-count:hover {
+    background: #dcfce7;
+}
+
+.category-delete-form {
+    display: inline;
+    margin: 0;
+}
+
+.category-edit-form {
+    display: grid;
+    grid-template-columns: minmax(160px, 1fr) minmax(200px, 1.4fr) auto auto;
+    align-items: center;
+    gap: 8px;
+}
+
+.purchase-lines-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.purchase-new-product-hint {
+    margin: 0 0 12px;
+    color: var(--color-muted);
+    font-size: 14px;
+}
+
+@media (max-width: 760px) {
+    .product-filter,
+    .category-add-form,
+    .category-edit-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .page-heading-actions {
+        width: 100%;
+    }
+}
+
+.customer-filter select,
+.category-add-form input,
+.category-edit-form input {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 1px solid #d6ded9;
+    border-radius: 10px;
+    background: #fff;
+    color: #172033;
+    font: inherit;
+}
+
+.category-add-form label {
+    color: #334155;
+    font-size: 0.86rem;
+    font-weight: 650;
+}

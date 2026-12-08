@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Danh mục hàng')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Danh mục hàng</h1>
+                    <p class="list-count" th:text="${'Có ' + #lists.size(danhMucs) + ' danh mục'}"></p>
+                </div>
+                <a th:href="@{/mat-hang}" class="btn btn-secondary">Quản lý mặt hàng</a>
+            </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <form th:action="@{/mat-hang/danh-muc}" method="post" class="category-add-form">
+                <div>
+                    <label for="new-category-name">Tên danh mục mới <span class="required-mark">*</span></label>
+                    <input id="new-category-name" type="text" name="tenDanhMuc" maxlength="80" required
+                           th:value="${draftName}" placeholder="Ví dụ: Đồ khô, Nước uống, Đồ gia dụng">
+                </div>
+                <div>
+                    <label for="new-category-description">Mô tả</label>
+                    <input id="new-category-description" type="text" name="moTa" maxlength="255"
+                           th:value="${draftDescription}" placeholder="Ví dụ: Mì, gạo, đồ hộp">
+                </div>
+                <button type="submit" class="btn btn-success">＋ Thêm danh mục</button>
+            </form>
+
+            <div class="customer-table-scroll">
+                <table class="customer-table category-table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Tên danh mục</th>
+                            <th scope="col">Mô tả</th>
+                            <th class="text-center" scope="col">Số mặt hàng</th>
+                            <th class="text-center" scope="col">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="c : ${danhMucs}">
+                            <th:block th:if="${editingId != null and editingId == c.maDanhMuc}">
+                                <td colspan="4">
+                                    <form th:action="@{/mat-hang/danh-muc/{id}/sua(id=${c.maDanhMuc})}" method="post"
+                                          class="category-edit-form">
+                                        <input type="text" name="tenDanhMuc" maxlength="80" required
+                                               th:value="${c.tenDanhMuc}" aria-label="Tên danh mục">
+                                        <input type="text" name="moTa" maxlength="255"
+                                               th:value="${c.moTa}" aria-label="Mô tả" placeholder="Mô tả">
+                                        <button type="submit" class="btn btn-sm btn-success">Lưu</button>
+                                        <a th:href="@{/mat-hang/danh-muc}" class="btn btn-sm btn-secondary">Hủy</a>
+                                    </form>
+                                </td>
+                            </th:block>
+                            <th:block th:unless="${editingId != null and editingId == c.maDanhMuc}">
+                                <td class="customer-name-cell" th:text="${c.tenDanhMuc}"></td>
+                                <td class="category-description" th:text="${#strings.isEmpty(c.moTa) ? '-' : c.moTa}"></td>
+                                <td class="text-center">
+                                    <a class="category-count"
+                                       th:href="@{/mat-hang(dm=${c.maDanhMuc})}"
+                                       th:text="${(productCounts[c.maDanhMuc] != null ? productCounts[c.maDanhMuc] : 0) + ' mặt hàng'}"></a>
+                                </td>
+                                <td class="text-center">
+                                    <div class="customer-actions">
+                                        <a th:href="@{/mat-hang/danh-muc(sua=${c.maDanhMuc})}"
+                                           class="btn btn-sm btn-outline-primary">
+                                            <svg class="invoice-view-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Sửa
+                                        </a>
+                                        <form th:action="@{/mat-hang/danh-muc/{id}/xoa(id=${c.maDanhMuc})}" method="post"
+                                              class="category-delete-form"
+                                              th:attr="data-name=${c.tenDanhMuc}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <svg class="invoice-view-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Xóa
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </th:block>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(danhMucs)}">
+                            <td colspan="4" class="invoice-history-empty">Chưa có danh mục nào. Hãy thêm danh mục đầu tiên ở trên.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="stock-filter-hint">Chỉ xóa được danh mục chưa có mặt hàng. Muốn xóa, hãy chuyển các mặt hàng sang danh mục khác trước.</p>
+            <script>
+                document.querySelectorAll('.category-delete-form').forEach((form) => {
+                    form.addEventListener('submit', (event) => {
+                        if (!confirm('Xóa danh mục "' + form.dataset.name + '"?')) {
+                            event.preventDefault();
+                        }
+                    });
+                });
+            </script>
+        </section>
+    </div>
+</body>
+</html>

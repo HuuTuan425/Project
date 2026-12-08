@@ -42,14 +42,17 @@ public class HoaDonService {
     private final MatHangRepository matHangRepository;
     private final ProductBatchRepository productBatchRepository;
     private final AppUserRepository appUserRepository;
+    private final com.vuhuutuan.Project.repository.TraHangRepository traHangRepository;
 
     public HoaDonService(
             HoaDonRepository hoaDonRepository,
             KhachHangRepository khachHangRepository,
             MatHangRepository matHangRepository,
             ProductBatchRepository productBatchRepository,
-            AppUserRepository appUserRepository
+            AppUserRepository appUserRepository,
+            com.vuhuutuan.Project.repository.TraHangRepository traHangRepository
     ) {
+        this.traHangRepository = traHangRepository;
         this.hoaDonRepository = hoaDonRepository;
         this.khachHangRepository = khachHangRepository;
         this.matHangRepository = matHangRepository;
@@ -347,6 +350,10 @@ public class HoaDonService {
         if (invoice.isCancelled()) {
             throw new IllegalStateException("Hóa đơn này đã được hủy trước đó.");
         }
+        if (traHangRepository.existsByInvoice(invoice)) {
+            throw new IllegalStateException(
+                    "Hóa đơn đã có phiếu trả hàng nên không thể hủy. Hãy dùng chức năng Trả hàng cho phần hàng còn lại.");
+        }
         if (invoice.getChiTiet() == null || invoice.getChiTiet().isEmpty()) {
             throw new IllegalStateException("Không thể hủy hóa đơn không có chi tiết hàng hóa.");
         }
@@ -518,9 +525,17 @@ public class HoaDonService {
                     );
                 })
                 .toList();
+        // Hàng khách trả lại trong kỳ: trừ khỏi doanh thu, giá vốn của hàng trả được cộng lại vào kho.
+        BigDecimal refunds = BigDecimal.valueOf(traHangRepository.sumRefunds(start, endExclusive))
+                .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal returnedCost = BigDecimal.valueOf(traHangRepository.sumReturnedCost(start, endExclusive))
+                .setScale(2, RoundingMode.HALF_UP);
+        long returnCount = traHangRepository.countReturns(start, endExclusive);
+        BigDecimal grossProfit = costedRevenue.subtract(cost).subtract(refunds.subtract(returnedCost));
         return new SalesSummary(
-                from, to, invoices.size(), revenue, cost, costedRevenue,
-                costedRevenue.subtract(cost), detailsWithoutCost, cashierSales
+                from, to, invoices.size(), revenue, cost.subtract(returnedCost), costedRevenue,
+                grossProfit, detailsWithoutCost, cashierSales,
+                returnCount, refunds, revenue.subtract(refunds)
         );
     }
 
@@ -536,7 +551,10 @@ public class HoaDonService {
             BigDecimal costedRevenue,
             BigDecimal grossProfit,
             long detailsWithoutCost,
-            List<CashierSales> cashierSales
+            List<CashierSales> cashierSales,
+            long returnCount,
+            BigDecimal refundTotal,
+            BigDecimal netRevenue
     ) {
     }
 }

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Trả hàng')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Trả hàng</h1>
+                    <p class="list-count">Khách mang hàng đến trả: nhập mã hóa đơn in trên phiếu tính tiền để bắt đầu.</p>
+                </div>
+            </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <form th:action="@{/tra-hang}" method="get" class="return-lookup">
+                <label for="return-invoice">Mã hóa đơn</label>
+                <div class="return-lookup-row">
+                    <input id="return-invoice" type="text" name="hoaDon" inputmode="numeric" autocomplete="off"
+                           th:value="${hoaDon}" placeholder="Ví dụ: 125" required autofocus>
+                    <button type="submit" class="btn btn-primary">Tìm hóa đơn</button>
+                </div>
+            </form>
+
+            <h2 class="section-title" th:text="${seeAll ? 'Lịch sử trả hàng' : 'Phiếu trả hàng bạn đã lập'}"></h2>
+            <div class="customer-table-scroll">
+                <table class="customer-table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Mã phiếu</th>
+                            <th scope="col">Thời gian</th>
+                            <th scope="col">Hóa đơn</th>
+                            <th scope="col">Người nhận trả</th>
+                            <th class="text-center" scope="col">Số lượng</th>
+                            <th class="text-center" scope="col">Tiền hoàn</th>
+                            <th scope="col">Lý do</th>
+                            <th scope="col"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="t : ${returns.content}">
+                            <td th:text="${'TH' + t.id}"></td>
+                            <td th:text="${#temporals.format(t.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+                            <td th:text="${'HĐ ' + t.invoice.maHoaDon}"></td>
+                            <td th:text="${t.createdBy.fullName != null ? t.createdBy.fullName : t.createdBy.username}"></td>
+                            <td class="text-center" th:text="${t.totalQuantity}"></td>
+                            <td class="text-center" th:text="${#numbers.formatDecimal(t.refundTotal, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            <td class="category-description" th:text="${#strings.abbreviate(t.reason, 60)}"></td>
+                            <td><a class="btn btn-sm btn-outline-primary" th:href="@{/tra-hang/{id}(id=${t.id})}">Xem</a></td>
+                        </tr>
+                        <tr th:if="${returns.empty}">
+                            <td colspan="8" class="invoice-history-empty">Chưa có phiếu trả hàng nào.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <nav class="simple-pager" th:if="${returns.totalPages > 1}">
+                <a th:if="${returns.hasPrevious()}" class="btn btn-secondary" th:href="@{/tra-hang(trang=${returns.number - 1})}">‹ Trang trước</a>
+                <span th:text="${'Trang ' + (returns.number + 1) + ' / ' + returns.totalPages}"></span>
+                <a th:if="${returns.hasNext()}" class="btn btn-secondary" th:href="@{/tra-hang(trang=${returns.number + 1})}">Trang sau ›</a>
+            </nav>
+        </section>
+    </div>
+</body>
+</html>

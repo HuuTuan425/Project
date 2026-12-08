@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Lịch sử chốt ca')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Lịch sử chốt ca</h1>
+                    <p class="list-count" th:text="${seeAll ? 'Các ca thu ngân của toàn siêu thị' : 'Các ca bạn đã làm'}"></p>
+                </div>
+                <a th:if="${isCashier or isManager or isAdmin}" th:href="@{/chot-ca}" class="btn btn-primary">Ca hiện tại</a>
+            </div>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+            <div class="customer-table-scroll">
+                <table class="customer-table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Ca</th>
+                            <th scope="col">Thu ngân</th>
+                            <th scope="col">Mở ca</th>
+                            <th scope="col">Chốt ca</th>
+                            <th class="text-center" scope="col">Hóa đơn</th>
+                            <th class="text-center" scope="col">Doanh thu</th>
+                            <th class="text-center" scope="col">Tiền mặt phải có</th>
+                            <th class="text-center" scope="col">Đếm được</th>
+                            <th class="text-center" scope="col">Chênh lệch</th>
+                            <th scope="col"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="c : ${shifts.content}">
+                            <td th:text="${'CA' + c.id}"></td>
+                            <td th:text="${c.cashier.fullName != null ? c.cashier.fullName : c.cashier.username}"></td>
+                            <td th:text="${#temporals.format(c.openedAt, 'dd/MM/yyyy HH:mm')}"></td>
+                            <td>
+                                <span th:if="${c.closedAt != null}" th:text="${#temporals.format(c.closedAt, 'dd/MM/yyyy HH:mm')}"></span>
+                                <span th:if="${c.closedAt == null}" class="stock-doc-type is-kiem-kho">Đang mở</span>
+                            </td>
+                            <td class="text-center" th:text="${c.invoiceCount != null ? c.invoiceCount : '-'}"></td>
+                            <td class="text-center" th:text="${c.revenue != null ? #numbers.formatDecimal(c.revenue, 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}"></td>
+                            <td class="text-center" th:text="${c.expectedCash != null ? #numbers.formatDecimal(c.expectedCash, 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}"></td>
+                            <td class="text-center" th:text="${c.countedCash != null ? #numbers.formatDecimal(c.countedCash, 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}"></td>
+                            <td class="text-center">
+                                <span th:if="${c.difference == null}">-</span>
+                                <span th:if="${c.difference != null}"
+                                      th:class="${c.difference < 0 ? 'stock-diff is-minus' : (c.difference > 0 ? 'stock-diff is-plus' : 'stock-diff')}"
+                                      th:text="${c.difference == 0 ? 'Khớp' : (c.difference > 0 ? '+' : '−') + #numbers.formatDecimal(c.difference < 0 ? -c.difference : c.difference, 0, 'POINT', 0, 'COMMA') + ' đ'}"></span>
+                            </td>
+                            <td><a class="btn btn-sm btn-outline-primary" th:href="@{/chot-ca/{id}(id=${c.id})}">Xem</a></td>
+                        </tr>
+                        <tr th:if="${shifts.empty}">
+                            <td colspan="10" class="invoice-history-empty">Chưa có ca thu ngân nào.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <nav class="simple-pager" th:if="${shifts.totalPages > 1}">
+                <a th:if="${shifts.hasPrevious()}" class="btn btn-secondary" th:href="@{/chot-ca/lich-su(trang=${shifts.number - 1})}">‹ Trang trước</a>
+                <span th:text="${'Trang ' + (shifts.number + 1) + ' / ' + shifts.totalPages}"></span>
+                <a th:if="${shifts.hasNext()}" class="btn btn-secondary" th:href="@{/chot-ca/lich-su(trang=${shifts.number + 1})}">Trang sau ›</a>
+            </nav>
+        </section>
+    </div>
+</body>
+</html>

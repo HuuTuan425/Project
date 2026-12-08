@@ -31,6 +31,7 @@ public class ReceiptController {
     @GetMapping("/hoa-don/{id}/pdf")
     public ResponseEntity<byte[]> pdf(
             @PathVariable Long id,
+            @org.springframework.web.bind.annotation.RequestParam(name = "in", defaultValue = "0") String print,
             HttpSession session
     ) throws IOException {
         HoaDon invoice = hoaDonService.findById(id);
@@ -48,7 +49,8 @@ public class ReceiptController {
                 .contentType(MediaType.APPLICATION_PDF)
                 .cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(filename, StandardCharsets.UTF_8).build().toString())
+                        ("1".equals(print) ? ContentDisposition.inline() : ContentDisposition.attachment())
+                                .filename(filename, StandardCharsets.UTF_8).build().toString())
                 .body(receipt);
     }
 }

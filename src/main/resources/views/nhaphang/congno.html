@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Công nợ nhà cung cấp')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Công nợ nhà cung cấp</h1>
+                    <p class="list-count">Phải trả = giá trị hàng đã thực nhận (số lượng nhận × giá nhập). Còn nợ = phải trả − đã trả.</p>
+                </div>
+            </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <div class="shift-stat-grid">
+                <article class="shift-stat">
+                    <span>Tổng tiền hàng đã nhận</span>
+                    <strong th:text="${#numbers.formatDecimal(totalPurchased, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                </article>
+                <article class="shift-stat">
+                    <span>Đã trả</span>
+                    <strong th:text="${#numbers.formatDecimal(totalPaid, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                </article>
+                <article class="shift-stat is-warning">
+                    <span>Còn nợ</span>
+                    <strong th:text="${#numbers.formatDecimal(totalOwing, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                </article>
+                <article class="shift-stat">
+                    <span>Nhà cung cấp còn nợ</span>
+                    <strong th:text="${owingCount}"></strong>
+                </article>
+            </div>
+
+            <div class="customer-table-scroll">
+                <table class="customer-table align-middle debt-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Nhà cung cấp</th>
+                            <th class="text-center" scope="col">Tiền hàng đã nhận</th>
+                            <th class="text-center" scope="col">Đã trả</th>
+                            <th class="text-center" scope="col">Còn nợ</th>
+                            <th scope="col">Tiến độ trả</th>
+                            <th scope="col">Trả gần nhất</th>
+                            <th scope="col"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="r : ${rows}">
+                            <td>
+                                <span class="customer-name-cell" th:text="${r.supplier.name}"></span>
+                                <small class="product-barcode" th:if="${r.supplier.phone != null}" th:text="${r.supplier.phone}"></small>
+                            </td>
+                            <td class="text-center" th:text="${#numbers.formatDecimal(r.purchased, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            <td class="text-center" th:text="${#numbers.formatDecimal(r.paid, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            <td class="text-center">
+                                <strong th:class="${r.owing() > 0 ? 'stock-diff is-minus' : 'stock-diff is-plus'}"
+                                        th:text="${r.owing() > 0 ? #numbers.formatDecimal(r.owing(), 0, 'POINT', 0, 'COMMA') + ' đ' : 'Đã trả đủ'}"></strong>
+                            </td>
+                            <td>
+                                <div class="debt-progress" th:attr="aria-label=${'Đã trả ' + r.paidPercent() + '%'}">
+                                    <span th:style="${'width:' + r.paidPercent() + '%'}"></span>
+                                </div>
+                                <small th:text="${r.paidPercent() + '%'}"></small>
+                            </td>
+                            <td th:text="${r.lastPaidAt != null ? #temporals.format(r.lastPaidAt, 'dd/MM/yyyy') : '-'}"></td>
+                            <td><a class="btn btn-sm btn-outline-primary" th:href="@{/nhap-hang/cong-no/{id}(id=${r.supplier.id})}"
+                                   th:text="${r.owing() > 0 ? 'Trả tiền' : 'Xem'}"></a></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(rows)}">
+                            <td colspan="7" class="invoice-history-empty">Chưa có nhà cung cấp nào.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

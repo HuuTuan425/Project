@@ -264,6 +264,7 @@ public class MatHangController {
         boolean fromPurchase = "nhap-hang".equals(from);
         resolveCategory(matHang, danhMucId, bindingResult);
         validatePromotion(matHang, bindingResult);
+        validateBarcode(matHang, bindingResult);
         if (bindingResult.hasErrors()) {
             model.addAttribute("from", fromPurchase ? from : null);
             addFormOptions(model);
@@ -314,6 +315,7 @@ public class MatHangController {
         matHang.setQuantityInStock(persisted.getQuantityInStock());
         resolveCategory(matHang, danhMucId, bindingResult);
         validatePromotion(matHang, bindingResult);
+        validateBarcode(matHang, bindingResult);
         if (bindingResult.hasErrors()) {
             addFormOptions(model);
             return "mathang/form";
@@ -347,6 +349,12 @@ public class MatHangController {
         matHang.setDanhMuc(danhMuc);
         if (danhMuc == null) {
             bindingResult.rejectValue("danhMuc", "required", "Vui lòng chọn danh mục.");
+        }
+    }
+
+    private void validateBarcode(MatHang matHang, BindingResult bindingResult) {
+        if (matHangService.barcodeTaken(matHang.getMaVach(), matHang.getMaMatHang())) {
+            bindingResult.rejectValue("maVach", "duplicate", "Mã vạch này đã được gán cho mặt hàng khác.");
         }
     }
 

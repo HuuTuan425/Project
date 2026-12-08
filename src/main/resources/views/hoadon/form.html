@@ -8,6 +8,10 @@
                 <h1>Lập hóa đơn</h1>
             </div>
             <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+            <div th:if="${shiftOpen != null and !shiftOpen}" class="message info shift-reminder">
+                <span>Bạn chưa mở ca thu ngân. Mở ca để cuối ca đối chiếu được tiền trong két.</span>
+                <a th:href="@{/chot-ca}" class="btn btn-sm btn-primary">Mở ca</a>
+            </div>
             <div th:if="${isCashier}" class="cashier-sale-notice" role="note">
                 <span class="cashier-sale-notice-icon" aria-hidden="true">i</span>
                 <p>Cổng thanh toán điện tử chưa được kết nối. Hãy xác nhận giao dịch bên ngoài trước khi ghi nhận.</p>
@@ -30,6 +34,15 @@
                         <div class="invoice-card-heading">
                             <h2>Mặt hàng</h2>
                         </div>
+                        <div class="barcode-scan-wrap">
+                            <label for="barcode-scan">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14M7 5v14M10 5v14M14 5v14M17 5v14M21 5v14"/></svg>
+                                Quét mã vạch
+                            </label>
+                            <input id="barcode-scan" type="text" inputmode="numeric" autocomplete="off"
+                                   placeholder="Đặt con trỏ ở đây rồi quét, hoặc gõ mã và nhấn Enter">
+                            <small id="barcode-feedback" class="barcode-feedback" role="status" aria-live="polite"></small>
+                        </div>
                         <div class="product-search-wrap">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
                             <input id="product-search" type="search" placeholder="Tìm mặt hàng">
@@ -46,8 +59,8 @@
                                             <select th:id="${'product-' + row.index}" th:field="*{lines[__${row.index}__].productId}">
                                                 <option value="">-- Chọn mặt hàng --</option>
                                                 <option th:each="mh : ${matHangs}" th:value="${mh.maMatHang}"
-                                                        th:attr="data-price=${giaMatHangs[mh.maMatHang]}"
-                                                        th:text="${mh.tenMatHang + ' (còn ' + mh.quantityInStock + ')'}"></option>
+                                                        th:attr="data-price=${giaMatHangs[mh.maMatHang]},data-barcode=${mh.maVach},data-stock=${mh.quantityInStock},data-unit=${mh.donViTinh}"
+                                                        th:text="${mh.tenMatHang + ' (còn ' + mh.quantityInStock + ' ' + mh.donViTinh + ')'}"></option>
                                             </select>
                                         </td>
                                         <td class="unit-price">0 đ</td>
@@ -143,8 +156,8 @@
                         <select name="lines[__index__].productId">
                             <option value="">-- Chọn mặt hàng --</option>
                             <option th:each="mh : ${matHangs}" th:value="${mh.maMatHang}"
-                                    th:attr="data-price=${giaMatHangs[mh.maMatHang]}"
-                                    th:text="${mh.tenMatHang + ' (còn ' + mh.quantityInStock + ')'}"></option>
+                                    th:attr="data-price=${giaMatHangs[mh.maMatHang]},data-barcode=${mh.maVach},data-stock=${mh.quantityInStock},data-unit=${mh.donViTinh}"
+                                    th:text="${mh.tenMatHang + ' (còn ' + mh.quantityInStock + ' ' + mh.donViTinh + ')'}"></option>
                         </select>
                     </td>
                     <td class="unit-price">0 đ</td>
@@ -360,6 +373,66 @@
                 pointsToRedeem.addEventListener('input', updateInvoiceTotals);
                 paymentMethod.addEventListener('change', updateInvoiceTotals);
                 updateInvoiceTotals();
+
+                // Quét mã vạch: máy quét gõ mã rồi nhấn Enter như bàn phím.
+                const barcodeInput = document.getElementById('barcode-scan');
+                const barcodeFeedback = document.getElementById('barcode-feedback');
+                const productsByBarcode = new Map();
+                lineTemplate.content.querySelectorAll('option[data-barcode]').forEach((option) => {
+                    if (option.dataset.barcode) {
+                        productsByBarcode.set(option.dataset.barcode.toLowerCase(), option);
+                    }
+                });
+                const showBarcodeFeedback = (text, ok) => {
+                    barcodeFeedback.textContent = text;
+                    barcodeFeedback.classList.toggle('is-error', !ok);
+                    barcodeFeedback.classList.toggle('is-ok', ok);
+                };
+                barcodeInput.addEventListener('keydown', (event) => {
+                    if (event.key !== 'Enter') {
+                        return;
+                    }
+                    event.preventDefault();
+                    const code = barcodeInput.value.trim();
+                    barcodeInput.value = '';
+                    if (!code) {
+                        return;
+                    }
+                    const option = productsByBarcode.get(code.toLowerCase());
+                    if (!option) {
+                        showBarcodeFeedback('Không tìm thấy mã vạch ' + code + ' trong các mặt hàng còn bán được.', false);
+                        return;
+                    }
+                    const rows = Array.from(lineContainer.querySelectorAll('.invoice-line'));
+                    let row = rows.find((r) => r.querySelector('select').value === option.value);
+                    let quantity;
+                    if (row) {
+                        const quantityInput = row.querySelector('input[type="number"]');
+                        quantity = Number(quantityInput.value || 0) + 1;
+                        quantityInput.value = quantity;
+                    } else {
+                        row = rows.find((r) => !r.querySelector('select').value);
+                        if (!row) {
+                            document.getElementById('add-line').click();
+                            row = lineContainer.querySelector('.invoice-line:last-child');
+                        }
+                        row.querySelector('select').value = option.value;
+                        row.querySelector('input[type="number"]').value = 1;
+                        quantity = 1;
+                    }
+                    updateInvoiceTotals();
+                    row.classList.remove('is-scanned');
+                    void row.offsetWidth;
+                    row.classList.add('is-scanned');
+                    const name = option.text.replace(/ \(còn .*\)$/, '');
+                    const stock = Number(option.dataset.stock || 0);
+                    if (quantity > stock) {
+                        showBarcodeFeedback(name + ': số lượng ' + quantity + ' vượt tồn kho (' + stock + ' ' + option.dataset.unit + ').', false);
+                    } else {
+                        showBarcodeFeedback('Đã thêm ' + name + ' — số lượng ' + quantity + ' ' + option.dataset.unit + '.', true);
+                    }
+                });
+                barcodeInput.focus();
             </script>
         </section>
     </div>

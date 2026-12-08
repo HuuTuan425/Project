@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Chốt ca')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Chốt ca thu ngân</h1>
+                    <p class="list-count" th:if="${summary == null}">Mở ca trước khi bán hàng: đếm tiền lẻ có sẵn trong két và nhập vào bên dưới.</p>
+                    <p class="list-count" th:if="${summary != null}"
+                       th:text="${'Ca mở lúc ' + #temporals.format(summary.shift.openedAt, 'HH:mm dd/MM/yyyy') + ' · số liệu tính đến ' + #temporals.format(summary.until, 'HH:mm')}"></p>
+                </div>
+                <a th:href="@{/chot-ca/lich-su}" class="btn btn-secondary">Lịch sử chốt ca</a>
+            </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <!-- Chưa mở ca -->
+            <div th:if="${summary == null}" class="shift-card">
+                <form th:action="@{/chot-ca/mo}" method="post" class="shift-form">
+                    <div class="form-group">
+                        <label for="opening-cash">Tiền lẻ đầu ca (đ)</label>
+                        <input id="opening-cash" type="number" name="tienDauCa" min="0" step="1000" required
+                               placeholder="Ví dụ: 500000" autofocus>
+                        <small class="field-hint">Số tiền có sẵn trong két để thối cho khách. Nhập 0 nếu két trống.</small>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Mở ca</button>
+                </form>
+                <p class="form-hint" th:if="${lastShift != null}">
+                    Ca gần nhất: chốt lúc <span th:text="${#temporals.format(lastShift.closedAt, 'HH:mm dd/MM/yyyy')}"></span>,
+                    <a th:href="@{/chot-ca/{id}(id=${lastShift.id})}">xem biên bản</a>.
+                </p>
+            </div>
+
+            <!-- Đang trong ca -->
+            <th:block th:if="${summary != null}">
+                <div class="shift-stat-grid">
+                    <article class="shift-stat">
+                        <span>Hóa đơn trong ca</span>
+                        <strong th:text="${summary.invoiceCount}"></strong>
+                    </article>
+                    <article class="shift-stat">
+                        <span>Doanh thu</span>
+                        <strong th:text="${#numbers.formatDecimal(summary.revenue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                    </article>
+                    <article class="shift-stat">
+                        <span>Trả hàng</span>
+                        <strong th:text="${summary.returnCount + ' phiếu'}"></strong>
+                    </article>
+                    <article class="shift-stat is-highlight">
+                        <span>Tiền mặt phải có trong két</span>
+                        <strong th:text="${#numbers.formatDecimal(summary.expectedCash, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                    </article>
+                </div>
+
+                <div class="shift-columns">
+                    <section class="shift-card">
+                        <h2>Đối chiếu tiền mặt</h2>
+                        <dl class="shift-lines">
+                            <div><dt>Tiền lẻ đầu ca</dt><dd th:text="${#numbers.formatDecimal(summary.shift.openingCash, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
+                            <div><dt>+ Tiền mặt bán hàng</dt><dd th:text="${#numbers.formatDecimal(summary.cashSales, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
+                            <div><dt>− Tiền mặt hoàn trả khách</dt><dd th:text="${#numbers.formatDecimal(summary.cashRefunds, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
+                            <div class="is-total"><dt>= Tiền mặt phải có</dt><dd th:text="${#numbers.formatDecimal(summary.expectedCash, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
+                        </dl>
+                        <h3>Theo phương thức thanh toán</h3>
+                        <dl class="shift-lines">
+                            <div th:each="m : ${summary.methods}">
+                                <dt th:text="${m.method.displayName + ' (' + m.invoiceCount + ' hóa đơn)'}"></dt>
+                                <dd th:text="${#numbers.formatDecimal(m.amount, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd>
+                            </div>
+                            <div th:if="${#lists.isEmpty(summary.methods)}"><dt>Chưa có hóa đơn nào trong ca</dt><dd>-</dd></div>
+                        </dl>
+                    </section>
+
+                    <section class="shift-card">
+                        <h2>Kết thúc ca</h2>
+                        <form th:action="@{/chot-ca/dong}" method="post" id="close-shift-form" class="shift-form">
+                            <div class="form-group">
+                                <label for="counted-cash">Tiền mặt đếm được trong két (đ)</label>
+                                <input id="counted-cash" type="number" name="tienMatThucTe" min="0" step="1000" required
+                                       th:value="${enteredCash}" th:attr="data-expected=${summary.expectedCash}" placeholder="Đếm toàn bộ tiền trong két">
+                            </div>
+                            <p class="shift-diff" id="shift-diff" aria-live="polite"></p>
+                            <div class="form-group">
+                                <label for="close-note">Ghi chú</label>
+                                <input id="close-note" type="text" name="ghiChu" maxlength="500" th:value="${enteredNote}"
+                                       placeholder="Bắt buộc nếu tiền bị lệch, ví dụ: thối nhầm cho khách">
+                            </div>
+                            <button type="submit" class="btn btn-primary">Chốt ca</button>
+                        </form>
+                    </section>
+                </div>
+
+                <dialog class="app-dialog" id="close-shift-dialog" aria-labelledby="close-shift-title">
+                    <div class="app-dialog-header">
+                        <h2 id="close-shift-title">Chốt ca?</h2>
+                        <p id="close-shift-lead"></p>
+                    </div>
+                    <div class="app-dialog-actions">
+                        <button type="button" class="btn btn-secondary" id="close-shift-cancel">Quay lại</button>
+                        <button type="button" class="btn btn-primary" id="close-shift-ok">Chốt ca</button>
+                    </div>
+                </dialog>
+                <script>
+                    (() => {
+                        const form = document.getElementById('close-shift-form');
+                        const input = document.getElementById('counted-cash');
+                        const diffLabel = document.getElementById('shift-diff');
+                        const expected = Number(input.dataset.expected);
+                        const money = (value) => Math.round(value).toLocaleString('vi-VN') + ' đ';
+                        const describe = () => {
+                            if (input.value === '') return '';
+                            const diff = Number(input.value) - expected;
+                            if (Math.abs(diff) < 1) return 'Khớp với hệ thống.';
+                            return diff > 0 ? 'Thừa ' + money(diff) + ' so với hệ thống.' : 'Thiếu ' + money(-diff) + ' so với hệ thống.';
+                        };
+                        const update = () => {
+                            diffLabel.textContent = describe();
+                            const diff = input.value === '' ? 0 : Number(input.value) - expected;
+                            diffLabel.className = 'shift-diff' + (Math.abs(diff) < 1 ? ' is-ok' : diff > 0 ? ' is-plus' : ' is-minus');
+                        };
+                        input.addEventListener('input', update);
+                        update();
+                        const dialog = document.getElementById('close-shift-dialog');
+                        const ok = document.getElementById('close-shift-ok');
+                        const cancel = document.getElementById('close-shift-cancel');
+                        let confirmed = false;
+                        form.addEventListener('submit', (event) => {
+                            if (confirmed) return;
+                            event.preventDefault();
+                            const note = document.getElementById('close-note').value.trim();
+                            let problem = '';
+                            if (input.value === '' || Number(input.value) < 0) problem = 'Hãy nhập số tiền mặt đếm được trong két.';
+                            else if (Math.abs(Number(input.value) - expected) >= 1 && !note) problem = describe() + ' Hãy ghi chú lý do chênh lệch trước khi chốt ca.';
+                            document.getElementById('close-shift-title').textContent = problem ? 'Chưa thể chốt ca' : 'Chốt ca?';
+                            document.getElementById('close-shift-lead').textContent = problem
+                                || ('Tiền đếm được ' + money(Number(input.value)) + '. ' + describe() + ' Sau khi chốt, ca này không sửa được nữa.');
+                            ok.hidden = Boolean(problem);
+                            cancel.textContent = problem ? 'Đã hiểu' : 'Quay lại';
+                            dialog.showModal();
+                            (problem ? cancel : ok).focus();
+                        });
+                        cancel.addEventListener('click', () => dialog.close());
+                        dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+                        ok.addEventListener('click', () => {
+                            confirmed = true;
+                            ok.disabled = true;
+                            ok.textContent = 'Đang chốt...';
+                            form.requestSubmit();
+                        });
+                    })();
+                </script>
+            </th:block>
+        </section>
+    </div>
+</body>
+</html>

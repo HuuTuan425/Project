@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Phiếu trả hàng')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section class="invoice-detail">
+            <header class="invoice-detail-header">
+                <div>
+                    <p class="invoice-eyebrow">Phiếu trả hàng</p>
+                    <h1 th:text="${'TH' + traHang.id + ' · Hóa đơn ' + traHang.invoice.maHoaDon}"></h1>
+                </div>
+                <span class="stock-doc-type is-xuat-noi-bo">Đã nhập lại kho</span>
+            </header>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+
+            <dl class="invoice-meta">
+                <div class="invoice-meta-item">
+                    <dt>Thời gian</dt>
+                    <dd th:text="${#temporals.format(traHang.createdAt, 'dd/MM/yyyy HH:mm')}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt>Người nhận trả</dt>
+                    <dd th:text="${traHang.createdBy.fullName != null ? traHang.createdBy.fullName : traHang.createdBy.username}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt>Khách hàng</dt>
+                    <dd th:text="${traHang.invoice.khachHang != null ? traHang.invoice.khachHang.hoTen : 'Khách lẻ'}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt>Hoàn tiền qua</dt>
+                    <dd th:text="${traHang.refundMethod.displayName}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt>Lý do</dt>
+                    <dd th:text="${traHang.reason}"></dd>
+                </div>
+                <div class="invoice-meta-item" th:if="${traHang.pointsRevoked > 0}">
+                    <dt>Điểm thu hồi</dt>
+                    <dd th:text="${traHang.pointsRevoked + ' điểm'}"></dd>
+                </div>
+            </dl>
+
+            <section class="invoice-items">
+                <div class="invoice-section-heading">
+                    <h2>Hàng khách trả</h2>
+                    <span th:text="${traHang.totalQuantity + ' sản phẩm'}"></span>
+                </div>
+                <div class="invoice-table-scroll">
+                    <table class="invoice-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Mặt hàng</th>
+                                <th scope="col">Đơn giá lúc bán</th>
+                                <th scope="col">Số lượng trả</th>
+                                <th scope="col">Tiền hoàn</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="line : ${traHang.lines}">
+                                <td class="invoice-product-name" th:text="${line.product.tenMatHang}"></td>
+                                <td th:text="${#numbers.formatDecimal(line.unitPrice, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                                <td th:text="${line.quantity + ' ' + line.product.donViTinh}"></td>
+                                <td class="invoice-line-total" th:text="${#numbers.formatDecimal(line.refundAmount, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="invoice-totals">
+                <div></div>
+                <div class="invoice-payment-summary">
+                    <div class="invoice-grand-total">
+                        <span>Tổng tiền hoàn cho khách</span>
+                        <strong th:text="${#numbers.formatDecimal(traHang.refundTotal, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                    </div>
+                </div>
+            </section>
+            <p class="form-hint">Hàng trả đã được nhập lại đúng lô đã bán. Nếu hàng bị hỏng, thủ kho lập phiếu xuất hủy cho phần hàng đó.</p>
+
+            <footer class="invoice-actions no-print">
+                <a class="btn btn-secondary" th:href="@{/tra-hang}">Danh sách trả hàng</a>
+                <a class="btn btn-secondary" th:if="${isAdmin or isManager}" th:href="@{/hoa-don/{id}(id=${traHang.invoice.maHoaDon})}">Xem hóa đơn gốc</a>
+                <button type="button" class="btn btn-primary" onclick="window.print()">In phiếu trả hàng</button>
+            </footer>
+        </section>
+    </div>
+</body>
+</html>

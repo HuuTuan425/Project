@@ -43,6 +43,13 @@ public class RetailSchemaMigration implements ApplicationRunner {
                     "ALTER TABLE khach_hang ADD COLUMN da_xoa_luc DATETIME NULL");
             ensureColumn(statement, metadata, catalog, "mat_hang", "da_xoa_luc",
                     "ALTER TABLE mat_hang ADD COLUMN da_xoa_luc DATETIME NULL");
+            // Mã vạch (quét ở quầy) và đơn vị tính của mặt hàng
+            ensureColumn(statement, metadata, catalog, "mat_hang", "ma_vach",
+                    "ALTER TABLE mat_hang ADD COLUMN ma_vach VARCHAR(50) NULL");
+            ensureColumn(statement, metadata, catalog, "mat_hang", "don_vi_tinh",
+                    "ALTER TABLE mat_hang ADD COLUMN don_vi_tinh VARCHAR(20) NOT NULL DEFAULT 'cái'");
+            ensureIndex(statement, metadata, catalog, "mat_hang", "uk_mat_hang_ma_vach",
+                    "CREATE UNIQUE INDEX uk_mat_hang_ma_vach ON mat_hang (ma_vach)");
 
             ensureColumn(statement, metadata, catalog, "tai_khoan", "ho_ten",
                     "ALTER TABLE tai_khoan ADD COLUMN ho_ten VARCHAR(120) NULL");

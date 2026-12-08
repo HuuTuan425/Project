@@ -57,7 +57,8 @@ public class ReceiptPdfService {
             canvas.divider(8);
             for (ChiTietHoaDon item : invoice.getChiTiet()) {
                 canvas.line(item.getMatHang().getTenMatHang(), 9, true, 2);
-                canvas.line(item.getSoLuong() + " x " + money(item.getGiaTaiThoiDiem()),
+                canvas.line(item.getSoLuong() + " " + item.getMatHang().getDonViTinh()
+                                + " x " + money(item.getGiaTaiThoiDiem()),
                         8, false, 1);
                 canvas.right(money(item.getThanhTien()), 8, true, 7);
             }

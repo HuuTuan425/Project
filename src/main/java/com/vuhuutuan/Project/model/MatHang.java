@@ -29,6 +29,16 @@ public class MatHang {
     @Positive(message = "Giá bán phải lớn hơn 0.")
     private Double giaBanGoc;
 
+    @Column(name = "ma_vach", length = 50, unique = true)
+    @jakarta.validation.constraints.Size(max = 50, message = "Mã vạch tối đa 50 ký tự.")
+    @jakarta.validation.constraints.Pattern(regexp = "^[0-9A-Za-z-]*$",
+            message = "Mã vạch chỉ gồm chữ số, chữ cái không dấu hoặc dấu gạch ngang.")
+    private String maVach;
+
+    @Column(name = "don_vi_tinh", nullable = false, length = 20)
+    @jakarta.validation.constraints.Size(max = 20, message = "Đơn vị tính tối đa 20 ký tự.")
+    private String donViTinh = "cái";
+
     @Column(name = "hang_san_xuat")
     private String hangSanXuat;
 
@@ -172,5 +182,21 @@ public class MatHang {
 
     public boolean isDeleted() {
         return deletedAt != null;
+    }
+
+    public String getMaVach() {
+        return maVach;
+    }
+
+    public void setMaVach(String maVach) {
+        this.maVach = maVach == null || maVach.isBlank() ? null : maVach.trim();
+    }
+
+    public String getDonViTinh() {
+        return donViTinh == null || donViTinh.isBlank() ? "cái" : donViTinh;
+    }
+
+    public void setDonViTinh(String donViTinh) {
+        this.donViTinh = donViTinh == null || donViTinh.isBlank() ? "cái" : donViTinh.trim();
     }
 }

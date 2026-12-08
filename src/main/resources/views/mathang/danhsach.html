@@ -41,7 +41,7 @@
                 <div>
                     <label for="product-search">Tìm kiếm mặt hàng</label>
                     <input id="product-search" type="search" name="q" th:value="${q}"
-                           placeholder="Tìm theo mã, tên mặt hàng hoặc hãng sản xuất...">
+                           placeholder="Tìm theo mã, tên, hãng sản xuất hoặc quét mã vạch...">
                 </div>
                 <button type="submit" class="btn btn-primary">Tìm kiếm</button>
                 <a th:if="${not #strings.isEmpty(q) or loc != 'tat-ca' or dm != null}" th:href="@{/mat-hang}"
@@ -76,14 +76,17 @@
                     <tbody>
                         <tr th:each="mh : ${dsMatHang}">
                             <td class="text-center" th:text="${mh.maMatHang}"></td>
-                            <td th:text="${mh.tenMatHang}"></td>
+                            <td>
+                                <span th:text="${mh.tenMatHang}"></span>
+                                <small class="product-barcode" th:if="${mh.maVach != null}" th:text="${'Mã vạch: ' + mh.maVach}"></small>
+                            </td>
                             <td th:text="${mh.danhMuc != null ? mh.danhMuc.tenDanhMuc : 'Chưa phân loại'}"></td>
                             <td th:text="${#strings.isEmpty(mh.hangSanXuat) ? '-' : mh.hangSanXuat}"></td>
                             <td class="text-center"
                                 th:text="${#numbers.formatDecimal(mh.giaBanGoc, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
                             <td class="text-center"
                                 th:text="${mh.giaKhuyenMai != null ? #numbers.formatDecimal(mh.giaKhuyenMai, 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}"></td>
-                            <td class="text-center" th:text="${mh.quantityInStock}"></td>
+                            <td class="text-center" th:text="${mh.quantityInStock + ' ' + mh.donViTinh}"></td>
                             <td class="text-center product-expiry" th:with="expiry=${nearestExpiry[mh.maMatHang]}">
                                 <th:block th:if="${expiry != null}">
                                     <span th:text="${#temporals.format(expiry.date, 'dd/MM/yyyy')}"></span>

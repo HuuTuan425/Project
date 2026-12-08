@@ -117,6 +117,17 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
             return role == AccountRole.MANAGER && "GET".equals(method)
                     && (path.equals("/kho") || path.matches("^/kho/\\d+$"));
         }
+        // Quầy thu ngân: trả hàng (khách mua ở quầy nào cũng trả được) và chốt ca
+        if (path.equals("/tra-hang") || path.startsWith("/tra-hang/") || path.matches("^/hoa-don/\\d+/tra-hang$")) {
+            return role == AccountRole.CASHIER || role == AccountRole.MANAGER;
+        }
+        if (path.equals("/chot-ca") || path.startsWith("/chot-ca/")) {
+            return role == AccountRole.CASHIER || role == AccountRole.MANAGER;
+        }
+        // Công nợ nhà cung cấp: nhân viên mua hàng và quản lý theo dõi, ghi nhận trả tiền
+        if (path.equals("/nhap-hang/cong-no") || path.startsWith("/nhap-hang/cong-no/")) {
+            return role == AccountRole.PURCHASING || role == AccountRole.MANAGER;
+        }
         if (path.equals("/hoa-don/bao-cao") || path.startsWith("/hoa-don/bao-cao")) {
             return role == AccountRole.MANAGER;
         }

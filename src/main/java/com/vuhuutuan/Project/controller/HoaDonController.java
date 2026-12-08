@@ -51,6 +51,8 @@ public class HoaDonController {
     private final MomoPaymentService momoPaymentService;
     private final ZaloPayPaymentService zaloPayPaymentService;
     private final ChiTietHoaDonRepository chiTietHoaDonRepository;
+    private final com.vuhuutuan.Project.service.TraHangService traHangService;
+    private final com.vuhuutuan.Project.service.CaThuNganService caThuNganService;
 
     // Tài khoản ngân hàng nhận tiền của siêu thị, dùng để tạo mã VietQR cho chuyển khoản.
     @Value("${bank.bin:}")
@@ -66,8 +68,12 @@ public class HoaDonController {
             MatHangService matHangService,
             MomoPaymentService momoPaymentService,
             ZaloPayPaymentService zaloPayPaymentService,
-            ChiTietHoaDonRepository chiTietHoaDonRepository
+            ChiTietHoaDonRepository chiTietHoaDonRepository,
+            com.vuhuutuan.Project.service.TraHangService traHangService,
+            com.vuhuutuan.Project.service.CaThuNganService caThuNganService
     ) {
+        this.traHangService = traHangService;
+        this.caThuNganService = caThuNganService;
         this.hoaDonService = hoaDonService;
         this.khachHangService = khachHangService;
         this.matHangService = matHangService;
@@ -389,6 +395,10 @@ public class HoaDonController {
                 return "redirect:/khong-co-quyen";
             }
             model.addAttribute("hoaDon", invoice);
+            var returnView = traHangService.view(id);
+            model.addAttribute("returnView", returnView);
+            model.addAttribute("canReturn", !invoice.isCancelled() && !returnView.fullyReturned()
+                    && (isAdmin(session) || isManager(session) || isCashier(session)));
             return "hoadon/chitiet";
         } catch (NoSuchElementException exception) {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
@@ -449,11 +459,22 @@ public class HoaDonController {
             }
         }
         model.addAttribute("redeemablePoints", redeemablePoints);
+        // Nhắc thu ngân mở ca trước khi bán để cuối ca đối chiếu được tiền trong két.
+        SessionUser user = (SessionUser) org.springframework.web.context.request.RequestContextHolder
+                .currentRequestAttributes().getAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE,
+                        org.springframework.web.context.request.RequestAttributes.SCOPE_SESSION);
+        model.addAttribute("shiftOpen", user == null || !user.isCashier()
+                || caThuNganService.openShift(user.id()).isPresent());
     }
 
     private boolean isAdmin(HttpSession session) {
         SessionUser user = (SessionUser) session.getAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE);
         return user != null && user.isAdmin();
+    }
+
+    private boolean isCashier(HttpSession session) {
+        SessionUser user = (SessionUser) session.getAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE);
+        return user != null && user.isCashier();
     }
 
     private boolean isManager(HttpSession session) {

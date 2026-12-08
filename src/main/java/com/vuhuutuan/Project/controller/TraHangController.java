@@ -1,0 +1,135 @@
+package com.vuhuutuan.Project.controller;
+
+import com.vuhuutuan.Project.config.SessionAuthInterceptor;
+import com.vuhuutuan.Project.model.SessionUser;
+import com.vuhuutuan.Project.model.TraHang;
+import com.vuhuutuan.Project.repository.TraHangRepository;
+import com.vuhuutuan.Project.service.TraHangService;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.NoSuchElementException;
+
+/** Trả hàng: thu ngân hoặc quản lý nhận lại hàng khách trả, nhập lại kho và hoàn tiền. */
+@Controller
+public class TraHangController {
+    private static final int PAGE_SIZE = 20;
+
+    private final TraHangService traHangService;
+    private final TraHangRepository traHangRepository;
+
+    public TraHangController(TraHangService traHangService, TraHangRepository traHangRepository) {
+        this.traHangService = traHangService;
+        this.traHangRepository = traHangRepository;
+    }
+
+    @GetMapping("/tra-hang")
+    public String danhSach(
+            @RequestParam(required = false) String hoaDon,
+            @RequestParam(defaultValue = "0") int trang,
+            HttpSession session,
+            Model model
+    ) {
+        if (hoaDon != null && !hoaDon.isBlank()) {
+            String digits = hoaDon.replaceAll("\\D", "");
+            if (digits.isEmpty() || digits.length() > 18) {
+                model.addAttribute("errorMessage", "Mã hóa đơn chỉ gồm chữ số, ví dụ 125.");
+            } else {
+                return "redirect:/hoa-don/" + Long.parseLong(digits) + "/tra-hang";
+            }
+        }
+        SessionUser user = currentUser(session);
+        boolean seeAll = user != null && (user.isAdmin() || user.isManager());
+        Page<TraHang> page = traHangService.history(seeAll ? null : (user == null ? -1L : user.id()),
+                PageRequest.of(Math.max(0, trang), PAGE_SIZE));
+        model.addAttribute("returns", page);
+        model.addAttribute("seeAll", seeAll);
+        model.addAttribute("hoaDon", hoaDon);
+        return "trahang/danhsach";
+    }
+
+    @GetMapping("/tra-hang/{id:\\d+}")
+    @Transactional(readOnly = true)
+    public String chiTiet(@PathVariable Long id, HttpSession session, Model model,
+                          RedirectAttributes redirectAttributes) {
+        TraHang traHang = traHangRepository.findById(id).orElse(null);
+        SessionUser user = currentUser(session);
+        if (traHang == null) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Không tìm thấy phiếu trả hàng.");
+            return "redirect:/tra-hang";
+        }
+        boolean seeAll = user != null && (user.isAdmin() || user.isManager());
+        if (!seeAll && (user == null || !traHang.getCreatedBy().getId().equals(user.id()))) {
+            return "redirect:/khong-co-quyen";
+        }
+        traHang.getLines().forEach(line -> line.getProduct().getTenMatHang());
+        traHang.getInvoice().getMaHoaDon();
+        traHang.getCreatedBy().getFullName();
+        model.addAttribute("traHang", traHang);
+        return "trahang/chitiet";
+    }
+
+    @GetMapping("/hoa-don/{id:\\d+}/tra-hang")
+    public String form(@PathVariable Long id, Model model, RedirectAttributes redirectAttributes) {
+        try {
+            model.addAttribute("view", traHangService.view(id));
+            return "trahang/form";
+        } catch (NoSuchElementException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+            return "redirect:/tra-hang";
+        }
+    }
+
+    @PostMapping("/hoa-don/{id:\\d+}/tra-hang")
+    public String luu(
+            @PathVariable Long id,
+            @RequestParam Map<String, String> params,
+            HttpSession session,
+            Model model,
+            RedirectAttributes redirectAttributes
+    ) {
+        Map<Long, Integer> quantities = new LinkedHashMap<>();
+        try {
+            params.forEach((name, value) -> {
+                if (name.startsWith("tra_") && value != null && !value.isBlank()) {
+                    try {
+                        quantities.put(Long.parseLong(name.substring(4)), Integer.parseInt(value.trim()));
+                    } catch (NumberFormatException exception) {
+                        throw new IllegalArgumentException("Số lượng trả phải là số nguyên.");
+                    }
+                }
+            });
+            SessionUser user = currentUser(session);
+            TraHang saved = traHangService.createReturn(id, quantities, params.get("lyDo"),
+                    user == null ? "" : user.username());
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã nhận lại hàng và nhập lại kho. Hoàn cho khách "
+                            + String.format("%,.0f", saved.getRefundTotal()).replace(',', '.') + " đ ("
+                            + saved.getRefundMethod().getDisplayName() + ").");
+            return "redirect:/tra-hang/" + saved.getId();
+        } catch (IllegalArgumentException | IllegalStateException exception) {
+            model.addAttribute("errorMessage", exception.getMessage());
+        } catch (NoSuchElementException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+            return "redirect:/tra-hang";
+        }
+        model.addAttribute("view", traHangService.view(id));
+        model.addAttribute("entered", params);
+        return "trahang/form";
+    }
+
+    private static SessionUser currentUser(HttpSession session) {
+        return (SessionUser) session.getAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE);
+    }
+}

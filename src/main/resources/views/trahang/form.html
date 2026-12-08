@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Trả hàng')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section class="invoice-detail" th:with="hd=${view.invoice}">
+            <header class="invoice-detail-header">
+                <div>
+                    <p class="invoice-eyebrow">Trả hàng</p>
+                    <h1 th:text="${'Hóa đơn ' + hd.maHoaDon}"></h1>
+                </div>
+                <a class="btn btn-secondary" th:href="@{/tra-hang}">Tìm hóa đơn khác</a>
+            </header>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <dl class="invoice-meta">
+                <div class="invoice-meta-item">
+                    <dt>Ngày mua</dt>
+                    <dd th:text="${hd.thoiGianThanhToan != null ? #temporals.format(hd.thoiGianThanhToan, 'dd/MM/yyyy HH:mm') : '-'}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt>Khách hàng</dt>
+                    <dd th:text="${hd.khachHang != null ? hd.khachHang.hoTen : 'Khách lẻ'}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt>Khách đã trả</dt>
+                    <dd th:text="${#numbers.formatDecimal(hd.tongTien, 0, 'POINT', 0, 'COMMA') + ' đ · ' + (hd.phuongThucThanhToan != null ? hd.phuongThucThanhToan.displayName : 'Tiền mặt')}"></dd>
+                </div>
+                <div class="invoice-meta-item" th:if="${view.refundedTotal > 0}">
+                    <dt>Đã hoàn trước đó</dt>
+                    <dd th:text="${#numbers.formatDecimal(view.refundedTotal, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd>
+                </div>
+            </dl>
+
+            <div th:if="${hd.cancelled}" class="message error">Hóa đơn này đã bị hủy nên không thể trả hàng.</div>
+            <div th:if="${!hd.cancelled and view.fullyReturned}" class="message info">Khách đã trả lại toàn bộ hàng của hóa đơn này.</div>
+
+            <form th:if="${!hd.cancelled and !view.fullyReturned}" id="return-form" method="post"
+                  th:action="@{/hoa-don/{id}/tra-hang(id=${hd.maHoaDon})}" novalidate>
+                <section class="invoice-items">
+                    <div class="invoice-section-heading">
+                        <h2>Chọn hàng khách trả</h2>
+                        <span>Nhập số lượng ở dòng hàng khách mang trả</span>
+                    </div>
+                    <div class="invoice-table-scroll">
+                        <table class="invoice-table return-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Mặt hàng</th>
+                                    <th scope="col">Hoàn / 1 đơn vị</th>
+                                    <th scope="col">Đã mua</th>
+                                    <th scope="col">Đã trả</th>
+                                    <th scope="col">Số lượng trả</th>
+                                    <th scope="col">Tiền hoàn</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="l : ${view.lines}" class="return-row"
+                                    th:attr="data-unit-refund=${l.unitRefund},data-remaining=${l.remaining},data-name=${l.line.matHang.tenMatHang},data-unit=${l.line.matHang.donViTinh}">
+                                    <td class="invoice-product-name">
+                                        <span th:text="${l.line.matHang.tenMatHang}"></span>
+                                        <small class="product-barcode" th:if="${l.line.loHang != null and l.line.loHang.expiryDate != null}"
+                                               th:text="${'Lô ' + l.line.loHang.id + ' · HSD ' + #temporals.format(l.line.loHang.expiryDate, 'dd/MM/yyyy')}"></small>
+                                    </td>
+                                    <td th:text="${#numbers.formatDecimal(l.unitRefund, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                                    <td th:text="${l.sold + ' ' + l.line.matHang.donViTinh}"></td>
+                                    <td th:text="${l.returned}"></td>
+                                    <td>
+                                        <input th:if="${l.remaining > 0}" type="number" class="return-input" min="0" step="1"
+                                               th:max="${l.remaining}" th:name="${'tra_' + l.line.id}" placeholder="0"
+                                               th:value="${entered != null ? entered.get('tra_' + l.line.id) : ''}"
+                                               th:attr="aria-label=${'Số lượng trả của ' + l.line.matHang.tenMatHang}">
+                                        <span th:unless="${l.remaining > 0}" class="form-hint">Đã trả hết</span>
+                                    </td>
+                                    <td class="invoice-line-total return-line-total">0 đ</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <div class="stocktake-footer">
+                    <div class="form-group">
+                        <label for="return-reason">Lý do trả hàng <span class="required-mark">*</span></label>
+                        <input id="return-reason" type="text" name="lyDo" maxlength="500" required
+                               th:value="${entered != null ? entered.get('lyDo') : ''}"
+                               placeholder="Ví dụ: Hàng bị móp, khách đổi ý, sai hàng">
+                    </div>
+                    <p class="stocktake-summary">Tiền hoàn cho khách: <strong id="return-total">0 đ</strong></p>
+                    <button type="submit" class="btn btn-primary">Xác nhận trả hàng</button>
+                </div>
+                <p class="form-hint">Tiền hoàn tính theo giá khách thực trả (đã trừ phần giảm bằng điểm). Hàng được nhập lại đúng lô đã bán; điểm thưởng đã cộng sẽ được thu hồi tương ứng.</p>
+            </form>
+
+            <dialog class="app-dialog" id="return-dialog" aria-labelledby="return-dialog-title">
+                <div class="app-dialog-header">
+                    <h2 id="return-dialog-title">Xác nhận trả hàng</h2>
+                    <p id="return-dialog-lead"></p>
+                </div>
+                <div class="app-dialog-body">
+                    <div class="customer-table-scroll" id="return-dialog-table-wrap">
+                        <table class="customer-table app-dialog-table">
+                            <thead>
+                                <tr><th scope="col">Mặt hàng</th><th class="text-center" scope="col">SL</th><th class="text-center" scope="col">Hoàn</th></tr>
+                            </thead>
+                            <tbody id="return-dialog-rows"></tbody>
+                        </table>
+                    </div>
+                    <p class="app-dialog-note" id="return-dialog-note"></p>
+                </div>
+                <div class="app-dialog-actions">
+                    <button type="button" class="btn btn-secondary" id="return-dialog-cancel">Quay lại</button>
+                    <button type="button" class="btn btn-primary" id="return-dialog-ok">Xác nhận, hoàn tiền cho khách</button>
+                </div>
+            </dialog>
+
+            <section class="invoice-items" th:if="${!#lists.isEmpty(view.history)}">
+                <div class="invoice-section-heading">
+                    <h2>Các lần trả trước</h2>
+                </div>
+                <ul class="return-history">
+                    <li th:each="t : ${view.history}">
+                        <a th:href="@{/tra-hang/{id}(id=${t.id})}" th:text="${'TH' + t.id}"></a>
+                        <span th:text="${#temporals.format(t.createdAt, 'dd/MM/yyyy HH:mm') + ' · ' + t.totalQuantity + ' sản phẩm · hoàn ' + #numbers.formatDecimal(t.refundTotal, 0, 'POINT', 0, 'COMMA') + ' đ'}"></span>
+                    </li>
+                </ul>
+            </section>
+
+            <script th:if="${!view.invoice.cancelled and !view.fullyReturned}">
+                (() => {
+                    const form = document.getElementById('return-form');
+                    const rows = Array.from(document.querySelectorAll('.return-row'));
+                    const totalLabel = document.getElementById('return-total');
+                    const money = (value) => Math.round(value).toLocaleString('vi-VN') + ' đ';
+                    const selected = () => rows.map((row) => {
+                        const input = row.querySelector('.return-input');
+                        const quantity = input ? Number(input.value || 0) : 0;
+                        return { row, quantity, amount: quantity * Number(row.dataset.unitRefund) };
+                    }).filter((item) => item.quantity > 0);
+                    const update = () => {
+                        let total = 0;
+                        rows.forEach((row) => {
+                            const input = row.querySelector('.return-input');
+                            const quantity = input ? Number(input.value || 0) : 0;
+                            const amount = quantity * Number(row.dataset.unitRefund);
+                            row.querySelector('.return-line-total').textContent = money(amount);
+                            row.classList.toggle('is-over', quantity > Number(row.dataset.remaining));
+                            total += amount;
+                        });
+                        totalLabel.textContent = money(total);
+                    };
+                    rows.forEach((row) => {
+                        const input = row.querySelector('.return-input');
+                        if (input) input.addEventListener('input', update);
+                    });
+                    update();
+
+                    const dialog = document.getElementById('return-dialog');
+                    const okButton = document.getElementById('return-dialog-ok');
+                    const cancelButton = document.getElementById('return-dialog-cancel');
+                    const lead = document.getElementById('return-dialog-lead');
+                    const tbody = document.getElementById('return-dialog-rows');
+                    const tableWrap = document.getElementById('return-dialog-table-wrap');
+                    const note = document.getElementById('return-dialog-note');
+                    let confirmed = false;
+                    const cell = (text, className) => {
+                        const td = document.createElement('td');
+                        td.textContent = text;
+                        if (className) td.className = className;
+                        return td;
+                    };
+                    form.addEventListener('submit', (event) => {
+                        if (confirmed) return;
+                        event.preventDefault();
+                        const items = selected();
+                        const reason = document.getElementById('return-reason').value.trim();
+                        const over = items.find((item) => item.quantity > Number(item.row.dataset.remaining));
+                        let problem = '';
+                        if (items.length === 0) problem = 'Bạn chưa nhập số lượng cho mặt hàng nào khách trả.';
+                        else if (over) problem = over.row.dataset.name + ' chỉ còn được trả tối đa ' + over.row.dataset.remaining + ' ' + over.row.dataset.unit + '.';
+                        else if (!reason) problem = 'Hãy nhập lý do trả hàng.';
+                        tbody.replaceChildren();
+                        tableWrap.hidden = Boolean(problem);
+                        okButton.hidden = Boolean(problem);
+                        cancelButton.textContent = problem ? 'Đã hiểu' : 'Quay lại';
+                        document.getElementById('return-dialog-title').textContent = problem ? 'Chưa thể trả hàng' : 'Xác nhận trả hàng';
+                        if (problem) {
+                            lead.textContent = problem;
+                            note.textContent = '';
+                        } else {
+                            let total = 0;
+                            items.forEach((item) => {
+                                const tr = document.createElement('tr');
+                                tr.append(cell(item.row.dataset.name, 'customer-name-cell'),
+                                    cell(item.quantity + ' ' + item.row.dataset.unit, 'text-center'),
+                                    cell(money(item.amount), 'text-center'));
+                                tbody.append(tr);
+                                total += item.amount;
+                            });
+                            lead.textContent = 'Nhận lại ' + items.length + ' mặt hàng, hàng sẽ được nhập lại kho. Hoàn cho khách khoảng ' + money(total) + '.';
+                            note.textContent = 'Lý do: ' + reason;
+                        }
+                        dialog.showModal();
+                        (problem ? cancelButton : okButton).focus();
+                    });
+                    cancelButton.addEventListener('click', () => dialog.close());
+                    dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+                    okButton.addEventListener('click', () => {
+                        confirmed = true;
+                        okButton.disabled = true;
+                        okButton.textContent = 'Đang lưu...';
+                        form.requestSubmit();
+                    });
+                })();
+            </script>
+        </section>
+    </div>
+</body>
+</html>

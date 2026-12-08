@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Biên bản chốt ca')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section class="invoice-detail" th:with="c=${summary.shift}">
+            <header class="invoice-detail-header">
+                <div>
+                    <p class="invoice-eyebrow">Biên bản chốt ca</p>
+                    <h1 th:text="${'CA' + c.id + ' · ' + (c.cashier.fullName != null ? c.cashier.fullName : c.cashier.username)}"></h1>
+                </div>
+                <span th:if="${c.open}" class="stock-doc-type is-kiem-kho">Đang mở</span>
+                <span th:unless="${c.open}" class="stock-doc-type is-xuat-noi-bo">Đã chốt</span>
+            </header>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+
+            <dl class="invoice-meta">
+                <div class="invoice-meta-item">
+                    <dt>Mở ca</dt>
+                    <dd th:text="${#temporals.format(c.openedAt, 'dd/MM/yyyy HH:mm')}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt>Chốt ca</dt>
+                    <dd th:text="${c.closedAt != null ? #temporals.format(c.closedAt, 'dd/MM/yyyy HH:mm') : 'Chưa chốt'}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt>Số hóa đơn</dt>
+                    <dd th:text="${summary.invoiceCount}"></dd>
+                </div>
+                <div class="invoice-meta-item">
+                    <dt>Doanh thu</dt>
+                    <dd th:text="${#numbers.formatDecimal(summary.revenue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd>
+                </div>
+            </dl>
+
+            <div class="shift-columns">
+                <section class="shift-card">
+                    <h2>Tiền mặt</h2>
+                    <dl class="shift-lines">
+                        <div><dt>Tiền lẻ đầu ca</dt><dd th:text="${#numbers.formatDecimal(c.openingCash, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
+                        <div><dt>+ Tiền mặt bán hàng</dt><dd th:text="${#numbers.formatDecimal(summary.cashSales, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
+                        <div><dt>− Tiền mặt hoàn trả khách</dt><dd th:text="${#numbers.formatDecimal(summary.cashRefunds, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
+                        <div class="is-total"><dt>= Tiền mặt phải có</dt><dd th:text="${#numbers.formatDecimal(summary.expectedCash, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
+                        <div th:if="${c.countedCash != null}"><dt>Tiền mặt đếm được</dt><dd th:text="${#numbers.formatDecimal(c.countedCash, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
+                        <div th:if="${c.difference != null}" class="is-total">
+                            <dt>Chênh lệch</dt>
+                            <dd th:class="${c.difference < 0 ? 'stock-diff is-minus' : (c.difference > 0 ? 'stock-diff is-plus' : '')}"
+                                th:text="${c.difference == 0 ? 'Khớp' : (c.difference > 0 ? 'Thừa ' : 'Thiếu ') + #numbers.formatDecimal(c.difference < 0 ? -c.difference : c.difference, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd>
+                        </div>
+                    </dl>
+                    <p class="form-hint" th:if="${c.note != null}" th:text="${'Ghi chú: ' + c.note}"></p>
+                </section>
+                <section class="shift-card">
+                    <h2>Theo phương thức thanh toán</h2>
+                    <dl class="shift-lines">
+                        <div th:each="m : ${summary.methods}">
+                            <dt th:text="${m.method.displayName + ' (' + m.invoiceCount + ' hóa đơn)'}"></dt>
+                            <dd th:text="${#numbers.formatDecimal(m.amount, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd>
+                        </div>
+                        <div th:if="${#lists.isEmpty(summary.methods)}"><dt>Không có hóa đơn</dt><dd>-</dd></div>
+                        <div th:if="${summary.returnCount > 0}">
+                            <dt th:text="${'Trả hàng (' + summary.returnCount + ' phiếu)'}"></dt>
+                            <dd th:text="${'−' + #numbers.formatDecimal(summary.cashRefunds + summary.nonCashRefunds, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd>
+                        </div>
+                    </dl>
+                    <div class="shift-signatures">
+                        <div><span>Thu ngân</span><small>(ký, ghi rõ họ tên)</small></div>
+                        <div><span>Quản lý</span><small>(ký, ghi rõ họ tên)</small></div>
+                    </div>
+                </section>
+            </div>
+
+            <footer class="invoice-actions no-print">
+                <a class="btn btn-secondary" th:href="@{/chot-ca/lich-su}">Lịch sử chốt ca</a>
+                <button type="button" class="btn btn-primary" onclick="window.print()">In biên bản</button>
+            </footer>
+        </section>
+    </div>
+</body>
+</html>

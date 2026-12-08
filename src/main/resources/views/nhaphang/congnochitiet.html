@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Công nợ nhà cung cấp')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section class="invoice-detail" th:with="r=${detail.row}">
+            <header class="invoice-detail-header">
+                <div>
+                    <p class="invoice-eyebrow">Công nợ nhà cung cấp</p>
+                    <h1 th:text="${r.supplier.name}"></h1>
+                </div>
+                <a class="btn btn-secondary" th:href="@{/nhap-hang/cong-no}">Tất cả nhà cung cấp</a>
+            </header>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <div class="shift-stat-grid">
+                <article class="shift-stat">
+                    <span>Tiền hàng đã nhận</span>
+                    <strong th:text="${#numbers.formatDecimal(r.purchased, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                </article>
+                <article class="shift-stat">
+                    <span>Đã trả</span>
+                    <strong th:text="${#numbers.formatDecimal(r.paid, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                </article>
+                <article th:class="${r.owing() > 0 ? 'shift-stat is-warning' : 'shift-stat is-highlight'}">
+                    <span>Còn nợ</span>
+                    <strong th:text="${#numbers.formatDecimal(r.owing(), 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                </article>
+            </div>
+
+            <div class="shift-columns">
+                <section class="shift-card">
+                    <h2>Ghi nhận trả tiền</h2>
+                    <p class="form-hint" th:if="${r.owing() <= 0}">Siêu thị đã trả đủ tiền hàng cho nhà cung cấp này.</p>
+                    <form th:if="${r.owing() > 0}" th:action="@{/nhap-hang/cong-no/{id}/tra-tien(id=${r.supplier.id})}"
+                          method="post" class="shift-form">
+                        <div class="form-group">
+                            <label for="pay-amount">Số tiền trả (đ)</label>
+                            <div class="return-lookup-row">
+                                <input id="pay-amount" type="number" name="soTien" min="1" step="1" required
+                                       th:max="${r.owing()}" th:value="${enteredAmount}">
+                                <button type="button" class="btn btn-secondary" id="pay-all"
+                                        th:attr="data-owing=${#numbers.formatDecimal(r.owing(), 0, 0)}">Trả hết</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="pay-method">Hình thức</label>
+                            <select id="pay-method" name="phuongThuc">
+                                <option th:each="m : ${paymentMethods}" th:value="${m}" th:text="${m.displayName}"></option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="pay-note">Ghi chú</label>
+                            <input id="pay-note" type="text" name="ghiChu" maxlength="500" th:value="${enteredNote}"
+                                   placeholder="Ví dụ: Thanh toán phiếu nhập PN12, số UNC 0045">
+                        </div>
+                        <button type="submit" class="btn btn-primary">Ghi nhận trả tiền</button>
+                    </form>
+                </section>
+                <section class="shift-card">
+                    <h2>Lịch sử trả tiền</h2>
+                    <ul class="return-history">
+                        <li th:each="p : ${detail.payments}">
+                            <strong th:text="${#numbers.formatDecimal(p.amount, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                            <span th:text="${#temporals.format(p.paidAt, 'dd/MM/yyyy HH:mm') + ' · ' + p.method.displayName + ' · ' + (p.createdBy.fullName != null ? p.createdBy.fullName : p.createdBy.username)}"></span>
+                            <small th:if="${p.note != null}" th:text="${p.note}"></small>
+                        </li>
+                        <li th:if="${#lists.isEmpty(detail.payments)}"><span>Chưa trả lần nào.</span></li>
+                    </ul>
+                </section>
+            </div>
+
+            <section class="invoice-items">
+                <div class="invoice-section-heading">
+                    <h2>Phiếu nhập đã nhận hàng</h2>
+                    <span th:text="${#lists.size(detail.orders) + ' phiếu'}"></span>
+                </div>
+                <div class="invoice-table-scroll">
+                    <table class="invoice-table">
+                        <thead>
+                            <tr><th scope="col">Phiếu nhập</th><th scope="col">Ngày nhận</th><th scope="col">Giá trị hàng đã nhận</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="o : ${detail.orders}">
+                                <td><a th:href="@{/nhap-hang/{id}(id=${o.orderId})}" th:text="${'PN' + o.orderId}"></a></td>
+                                <td th:text="${o.receivedAt != null ? #temporals.format(o.receivedAt, 'dd/MM/yyyy HH:mm') : 'Đang nhận dở'}"></td>
+                                <td class="invoice-line-total" th:text="${#numbers.formatDecimal(o.value, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(detail.orders)}">
+                                <td colspan="3" class="invoice-history-empty">Chưa nhận hàng từ nhà cung cấp này.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <script>
+                (() => {
+                    const button = document.getElementById('pay-all');
+                    if (button) {
+                        button.addEventListener('click', () => {
+                            document.getElementById('pay-amount').value = button.dataset.owing.replace(/\D/g, '');
+                        });
+                    }
+                })();
+            </script>
+        </section>
+    </div>
+</body>
+</html>

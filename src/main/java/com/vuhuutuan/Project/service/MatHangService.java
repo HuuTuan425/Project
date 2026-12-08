@@ -75,6 +75,16 @@ public class MatHangService {
                 .toList();
     }
 
+    /** Mã vạch đã thuộc về mặt hàng khác (kể cả mặt hàng đã ẩn) hay chưa. */
+    public boolean barcodeTaken(String barcode, Long exceptProductId) {
+        if (barcode == null || barcode.isBlank()) {
+            return false;
+        }
+        return exceptProductId == null
+                ? matHangRepository.existsByMaVach(barcode)
+                : matHangRepository.existsByMaVachAndMaMatHangNot(barcode, exceptProductId);
+    }
+
     public void save(MatHang matHang) {
         matHangRepository.save(matHang);
     }

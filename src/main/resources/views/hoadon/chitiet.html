@@ -69,7 +69,7 @@
                             <tr th:each="ct : ${hoaDon.chiTiet}">
                                 <td class="invoice-product-name" th:text="${ct.matHang.tenMatHang}"></td>
                                 <td th:text="${#numbers.formatDecimal(ct.giaTaiThoiDiem != null ? ct.giaTaiThoiDiem : ct.matHang.giaApDung(hoaDon.thoiGianThanhToan), 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
-                                <td th:text="${ct.soLuong}"></td>
+                                <td th:text="${ct.soLuong + ' ' + ct.matHang.donViTinh}"></td>
                                 <td class="invoice-line-total" th:text="${#numbers.formatDecimal(ct.thanhTien, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
                             </tr>
                         </tbody>
@@ -104,10 +104,27 @@
                 </div>
             </section>
 
+            <section class="invoice-items" th:if="${returnView != null and !#lists.isEmpty(returnView.history)}">
+                <div class="invoice-section-heading">
+                    <h2>Khách đã trả hàng</h2>
+                    <span th:text="${'Đã hoàn ' + #numbers.formatDecimal(returnView.refundedTotal, 0, 'POINT', 0, 'COMMA') + ' đ'}"></span>
+                </div>
+                <ul class="return-history">
+                    <li th:each="t : ${returnView.history}">
+                        <a th:href="@{/tra-hang/{id}(id=${t.id})}" th:text="${'TH' + t.id}"></a>
+                        <span th:text="${#temporals.format(t.createdAt, 'dd/MM/yyyy HH:mm') + ' · ' + t.totalQuantity + ' sản phẩm · hoàn ' + #numbers.formatDecimal(t.refundTotal, 0, 'POINT', 0, 'COMMA') + ' đ · ' + t.reason}"></span>
+                    </li>
+                </ul>
+            </section>
+
             <footer class="invoice-actions">
                 <a class="btn btn-secondary" th:if="${isAdmin or isManager}" th:href="@{/hoa-don}">Lịch sử hóa đơn</a>
                 <a class="btn btn-secondary" th:if="${isCashier}" th:href="@{/hoa-don/lap}">Quay lại bán hàng</a>
-                <a class="btn btn-primary" th:href="@{/hoa-don/{id}/pdf(id=${hoaDon.maHoaDon})}">Tải hóa đơn PDF</a>
+                <a class="btn btn-secondary" th:href="@{/hoa-don/{id}/pdf(id=${hoaDon.maHoaDon})}">Tải PDF</a>
+                <a class="btn btn-secondary" th:if="${canReturn}"
+                   th:href="@{/hoa-don/{id}/tra-hang(id=${hoaDon.maHoaDon})}">Trả hàng</a>
+                <a class="btn btn-primary" target="_blank" rel="noopener"
+                   th:href="@{/hoa-don/{id}/pdf(id=${hoaDon.maHoaDon},in=1)}">In hóa đơn</a>
             </footer>
 
             <form th:if="${(isAdmin or isManager) and !hoaDon.cancelled}"

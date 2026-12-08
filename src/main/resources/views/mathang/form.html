@@ -38,6 +38,26 @@
                         </small>
                     </div>
                     <div class="form-group">
+                        <label for="maVach">Mã vạch</label>
+                        <input id="maVach" type="text" th:field="*{maVach}" maxlength="50" inputmode="numeric"
+                               autocomplete="off" placeholder="Quét hoặc nhập mã trên bao bì">
+                        <small class="field-error" th:errors="*{maVach}"></small>
+                        <small class="field-hint">Đặt con trỏ vào ô rồi quét bằng máy quét mã vạch.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="donViTinh">Đơn vị tính <span class="required-mark">*</span></label>
+                        <input id="donViTinh" type="text" th:field="*{donViTinh}" maxlength="20" list="don-vi-tinh-goi-y"
+                               placeholder="Ví dụ: gói, chai, hộp">
+                        <datalist id="don-vi-tinh-goi-y">
+                            <option value="cái"></option><option value="gói"></option><option value="chai"></option>
+                            <option value="lon"></option><option value="hộp"></option><option value="lốc"></option>
+                            <option value="thùng"></option><option value="túi"></option><option value="bịch"></option>
+                            <option value="vỉ"></option><option value="tuýp"></option><option value="cuộn"></option>
+                            <option value="bó"></option><option value="khay"></option><option value="bao"></option>
+                        </datalist>
+                        <small class="field-error" th:errors="*{donViTinh}"></small>
+                    </div>
+                    <div class="form-group">
                         <label for="hangSanXuat">Hãng sản xuất</label>
                         <input id="hangSanXuat" type="text" th:field="*{hangSanXuat}" placeholder="Nhập hãng sản xuất">
                     </div>
@@ -79,6 +99,14 @@
                     <a th:href="${from == 'nhap-hang' ? '/nhap-hang/tao' : '/mat-hang'}" class="btn btn-secondary">Hủy</a>
                 </div>
             </form>
+            <script>
+                document.getElementById('maVach').addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        document.getElementById('donViTinh').focus();
+                    }
+                });
+            </script>
         </section>
     </div>
 </body>

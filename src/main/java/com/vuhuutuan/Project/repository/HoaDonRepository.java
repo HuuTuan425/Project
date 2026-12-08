@@ -126,4 +126,16 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Long> {
     java.util.List<Object[]> sumRevenueByCashier(
             @Param("fromTime") java.time.LocalDateTime fromTime,
             @Param("untilTime") java.time.LocalDateTime untilTime);
+
+    /** Chốt ca: hóa đơn chưa hủy của một thu ngân theo phương thức thanh toán: {phương thức, số hóa đơn, tổng tiền}. */
+    @Query("""
+            select h.phuongThucThanhToan, count(h), coalesce(sum(h.tongTien), 0) from HoaDon h
+            where h.thuNgan.id = :cashierId and h.cancelled = false
+            and h.thoiGianThanhToan >= :fromTime and h.thoiGianThanhToan < :untilTime
+            group by h.phuongThucThanhToan
+            """)
+    java.util.List<Object[]> sumByCashierAndMethod(
+            @Param("cashierId") Long cashierId,
+            @Param("fromTime") java.time.LocalDateTime fromTime,
+            @Param("untilTime") java.time.LocalDateTime untilTime);
 }

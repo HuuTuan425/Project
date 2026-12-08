@@ -38,8 +38,10 @@
                             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M15 9.5c-.5-1-1.5-1.5-3-1.5-1.7 0-3 1-3 2.3 0 3.4 6 1.4 6 4.4 0 1.3-1.3 2.3-3 2.3-1.5 0-2.5-.5-3-1.5"/></svg>
                         </span>
                         <div>
-                            <p>Tổng doanh thu</p>
-                            <strong th:text="${#numbers.formatDecimal(summary.revenue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                            <p th:text="${summary.returnCount > 0 ? 'Doanh thu thuần' : 'Tổng doanh thu'}">Tổng doanh thu</p>
+                            <strong th:text="${#numbers.formatDecimal(summary.netRevenue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                            <small class="report-stat-sub" th:if="${summary.returnCount > 0}"
+                                   th:text="${'Bán ' + #numbers.formatDecimal(summary.revenue, 0, 'POINT', 0, 'COMMA') + ' đ · Trả lại ' + #numbers.formatDecimal(summary.refundTotal, 0, 'POINT', 0, 'COMMA') + ' đ (' + summary.returnCount + ' phiếu)'}"></small>
                         </div>
                     </article>
                     <article class="report-stat-card is-invoices">
@@ -76,7 +78,7 @@
                     </p>
                     <small th:if="${summary.detailsWithoutCost > 0}"
                            th:text="${'Chưa thể tính lợi nhuận cho ' + summary.detailsWithoutCost + ' dòng hàng từ hóa đơn cũ chưa lưu giá vốn.'}"></small>
-                    <small>Chỉ số lợi nhuận chưa trừ chi phí vận hành. Hóa đơn đã hủy không được tính vào doanh thu và lợi nhuận.</small>
+                    <small>Chỉ số lợi nhuận chưa trừ chi phí vận hành. Hóa đơn đã hủy không được tính vào doanh thu và lợi nhuận; tiền hoàn cho khách trả hàng được trừ vào doanh thu của ngày trả.</small>
                 </div>
                 <section class="best-sellers" aria-labelledby="best-sellers-title">
                     <div class="best-sellers-heading">

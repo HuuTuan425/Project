@@ -24,7 +24,8 @@ public interface MatHangRepository extends JpaRepository<MatHang, Long> {
             and (:productId is null or m.maMatHang = :productId)
             and (:query is null
                 or lower(m.tenMatHang) like :query
-                or lower(coalesce(m.hangSanXuat, '')) like :query)
+                or lower(coalesce(m.hangSanXuat, '')) like :query
+                or lower(coalesce(m.maVach, '')) like :query)
             order by m.maMatHang
             """)
     List<MatHang> searchProducts(
@@ -56,4 +57,9 @@ public interface MatHangRepository extends JpaRepository<MatHang, Long> {
     @Query("update MatHang m set m.danhMuc = null where m.danhMuc = :danhMuc")
     int detachCategory(@org.springframework.data.repository.query.Param("danhMuc")
                        com.vuhuutuan.Project.model.DanhMuc danhMuc);
+
+    // Mã vạch: mỗi mã chỉ thuộc về một mặt hàng
+    boolean existsByMaVach(String maVach);
+
+    boolean existsByMaVachAndMaMatHangNot(String maVach, Long maMatHang);
 }

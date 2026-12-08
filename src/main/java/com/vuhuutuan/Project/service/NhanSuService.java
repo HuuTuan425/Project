@@ -32,13 +32,16 @@ public class NhanSuService {
     private final EmployeeSalaryRepository employeeSalaryRepository;
     private final AttendanceRepository attendanceRepository;
     private final HoaDonRepository hoaDonRepository;
+    private final com.vuhuutuan.Project.repository.TraHangRepository traHangRepository;
 
     public NhanSuService(
             AppUserRepository appUserRepository,
             EmployeeSalaryRepository employeeSalaryRepository,
             AttendanceRepository attendanceRepository,
-            HoaDonRepository hoaDonRepository
+            HoaDonRepository hoaDonRepository,
+            com.vuhuutuan.Project.repository.TraHangRepository traHangRepository
     ) {
+        this.traHangRepository = traHangRepository;
         this.appUserRepository = appUserRepository;
         this.employeeSalaryRepository = employeeSalaryRepository;
         this.attendanceRepository = attendanceRepository;
@@ -209,11 +212,17 @@ public class NhanSuService {
         }).toList();
     }
 
+    /** Doanh thu bán theo nhân viên trong tháng, đã trừ tiền hoàn của hàng khách trả lại. */
     private Map<Long, Object[]> revenueByCashier(YearMonth month) {
+        LocalDateTime from = month.atDay(1).atStartOfDay();
+        LocalDateTime until = month.plusMonths(1).atDay(1).atStartOfDay();
         Map<Long, Object[]> result = new HashMap<>();
-        for (Object[] row : hoaDonRepository.sumRevenueByCashier(
-                month.atDay(1).atStartOfDay(), month.plusMonths(1).atDay(1).atStartOfDay())) {
-            result.put((Long) row[0], row);
+        for (Object[] row : hoaDonRepository.sumRevenueByCashier(from, until)) {
+            result.put((Long) row[0], new Object[]{row[0], row[1], ((Number) row[2]).doubleValue()});
+        }
+        for (Object[] refund : traHangRepository.sumRefundsBySeller(from, until)) {
+            Object[] row = result.computeIfAbsent((Long) refund[0], id -> new Object[]{id, 0L, 0.0});
+            row[2] = Math.max(0, ((Number) row[2]).doubleValue() - ((Number) refund[1]).doubleValue());
         }
         return result;
     }

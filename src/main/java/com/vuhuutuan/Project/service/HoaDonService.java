@@ -135,13 +135,9 @@ public class HoaDonService {
     /** Tính số tiền khách cần trả (chưa lưu, chưa trừ kho) để tạo yêu cầu thanh toán qua cổng. */
     @Transactional(readOnly = true)
     public long quoteAmountDue(Long customerId, List<InvoiceLineForm> requestedLines, Integer requestedPoints) {
-        if (customerId == null) {
-            throw new IllegalArgumentException("Vui lòng chọn khách hàng.");
-        }
-        if (requestedPoints == null || requestedPoints < 0) {
-            throw new IllegalArgumentException("Số điểm dùng không hợp lệ.");
-        }
-        KhachHang customer = khachHangRepository.findById(customerId)
+        requestedPoints = normalizePoints(customerId, requestedPoints);
+        // customerId == null: khách lẻ, không tích và không dùng điểm.
+        KhachHang customer = customerId == null ? null : khachHangRepository.findById(customerId)
                 .orElseThrow(() -> new IllegalArgumentException("Khách hàng không tồn tại."));
         if (requestedLines == null || requestedLines.isEmpty()) {
             throw new IllegalArgumentException("Hóa đơn cần ít nhất một mặt hàng.");
@@ -167,7 +163,7 @@ public class HoaDonService {
             BigDecimal unitPrice = BigDecimal.valueOf(priceValue).setScale(2, RoundingMode.HALF_UP);
             subtotal = subtotal.add(unitPrice.multiply(BigDecimal.valueOf(quantity)));
         }
-        int availablePoints = customer.getDiemThuong() == null ? 0 : customer.getDiemThuong();
+        int availablePoints = availablePoints(customer);
         if (requestedPoints > availablePoints) {
             throw new IllegalArgumentException("Khách hàng không đủ điểm thưởng.");
         }
@@ -193,20 +189,16 @@ public class HoaDonService {
             BigDecimal expectedAmount,
             String paymentTransId
     ) {
-        if (customerId == null) {
-            throw new IllegalArgumentException("Vui lòng chọn khách hàng.");
-        }
         if (paymentMethod == null) {
             throw new IllegalArgumentException("Vui lòng chọn phương thức thanh toán.");
         }
         if (paymentMethod != PaymentMethod.TIEN_MAT && !nonCashPaymentConfirmed) {
             throw new IllegalArgumentException("Hãy xác nhận giao dịch ngoài hệ thống đã nhận thành công.");
         }
-        if (requestedPoints == null || requestedPoints < 0) {
-            throw new IllegalArgumentException("Số điểm dùng không hợp lệ.");
-        }
+        requestedPoints = normalizePoints(customerId, requestedPoints);
 
-        KhachHang customer = khachHangRepository.findByIdForUpdate(customerId)
+        // customerId == null: khách lẻ, không tích và không dùng điểm.
+        KhachHang customer = customerId == null ? null : khachHangRepository.findByIdForUpdate(customerId)
                 .orElseThrow(() -> new IllegalArgumentException("Khách hàng không tồn tại."));
         AppUser cashier = appUserRepository.findByUsernameIgnoreCase(cashierUsername)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thu ngân đăng nhập."));
@@ -283,7 +275,7 @@ public class HoaDonService {
             subtotal = subtotal.add(unitPrice.multiply(BigDecimal.valueOf(requestedQuantity)));
         }
 
-        int availablePoints = customer.getDiemThuong() == null ? 0 : customer.getDiemThuong();
+        int availablePoints = availablePoints(customer);
         if (requestedPoints > availablePoints) {
             throw new IllegalArgumentException("Khách hàng không đủ điểm thưởng.");
         }
@@ -313,8 +305,11 @@ public class HoaDonService {
             throw new IllegalArgumentException("Số tiền hóa đơn đã thay đổi so với số tiền khách đã trả qua cổng thanh toán.");
         }
 
-        int earnedPoints = amountDue.divide(POINT_EARNING_THRESHOLD, 0, RoundingMode.DOWN).intValueExact();
-        customer.setDiemThuong(Math.addExact(availablePoints - requestedPoints, earnedPoints));
+        int earnedPoints = 0;
+        if (customer != null) {
+            earnedPoints = amountDue.divide(POINT_EARNING_THRESHOLD, 0, RoundingMode.DOWN).intValueExact();
+            customer.setDiemThuong(Math.addExact(availablePoints - requestedPoints, earnedPoints));
+        }
         invoice.setDiemThuongCong(earnedPoints);
         invoice.setTongTien(amountDue.doubleValue());
         invoice.setTienKhachTra(tendered.doubleValue());
@@ -322,6 +317,22 @@ public class HoaDonService {
         invoice.setChiTiet(details);
         invoice.setPaymentTransId(paymentTransId);
         return hoaDonRepository.save(invoice);
+    }
+
+    /** Khách lẻ không có điểm: bỏ trống coi như 0, nhập số điểm lớn hơn 0 thì báo lỗi. */
+    private static int normalizePoints(Long customerId, Integer requestedPoints) {
+        int points = requestedPoints == null ? 0 : requestedPoints;
+        if (points < 0) {
+            throw new IllegalArgumentException("Số điểm dùng không hợp lệ.");
+        }
+        if (customerId == null && points > 0) {
+            throw new IllegalArgumentException("Khách lẻ không có điểm thưởng để sử dụng.");
+        }
+        return points;
+    }
+
+    private static int availablePoints(KhachHang customer) {
+        return customer == null || customer.getDiemThuong() == null ? 0 : customer.getDiemThuong();
     }
 
     @Transactional

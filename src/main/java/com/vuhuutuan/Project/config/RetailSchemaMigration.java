@@ -140,6 +140,15 @@ public class RetailSchemaMigration implements ApplicationRunner {
             }
             ensureIndex(statement, metadata, catalog, "hoa_don", "uk_hoa_don_ma_giao_dich",
                     "CREATE UNIQUE INDEX uk_hoa_don_ma_giao_dich ON hoa_don (ma_giao_dich)");
+            // Khách lẻ: hóa đơn không bắt buộc gắn với khách hàng thành viên.
+            if (!columnNullable(metadata, catalog, "hoa_don", "ma_khach_hang")) {
+                try {
+                    statement.executeUpdate("ALTER TABLE hoa_don MODIFY COLUMN ma_khach_hang BIGINT NULL");
+                } catch (SQLException exception) {
+                    logger.warn("Không đổi được cột hoa_don.ma_khach_hang sang cho phép NULL: {}",
+                            exception.getMessage());
+                }
+            }
             // Nhân viên bán hàng của hóa đơn và lô đã xuất của chi tiết hóa đơn: khai báo khóa ngoại thật.
             // Cột vẫn cho phép NULL để giữ hóa đơn cũ; giá trị trỏ tới bản ghi không tồn tại được đưa về NULL trước.
             statement.executeUpdate(
@@ -384,6 +393,23 @@ public class RetailSchemaMigration implements ApplicationRunner {
         throw new IllegalStateException(
                 "Required table '" + table + "' does not exist in the configured database."
         );
+    }
+
+    private boolean columnNullable(
+            DatabaseMetaData metadata,
+            String catalog,
+            String table,
+            String column
+    ) throws SQLException {
+        try (ResultSet columns = metadata.getColumns(catalog, null, "%", "%")) {
+            while (columns.next()) {
+                if (table.equalsIgnoreCase(columns.getString("TABLE_NAME"))
+                        && column.equalsIgnoreCase(columns.getString("COLUMN_NAME"))) {
+                    return "YES".equalsIgnoreCase(columns.getString("IS_NULLABLE"));
+                }
+            }
+        }
+        return true;
     }
 
     private boolean columnExists(

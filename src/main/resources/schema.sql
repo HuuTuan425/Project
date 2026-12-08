@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS `de_xuat_nha_cung_cap` (
 
 CREATE TABLE IF NOT EXISTS `hoa_don` (
   `ma_hoa_don` bigint NOT NULL AUTO_INCREMENT,
-  `ma_khach_hang` bigint NOT NULL,
+  `ma_khach_hang` bigint DEFAULT NULL,
   `thoi_gian_thanh_toan` datetime DEFAULT NULL,
   `tong_tien` double DEFAULT NULL,
   `diem_thuong_cong` int DEFAULT NULL,

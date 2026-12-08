@@ -8,7 +8,6 @@
                 <h1>Lập hóa đơn</h1>
             </div>
             <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
-            <p th:if="${#lists.isEmpty(khachHangs)}" class="message error">Chưa có khách hàng. Hãy thêm khách hàng trước.</p>
             <div th:if="${isCashier}" class="cashier-sale-notice" role="note">
                 <span class="cashier-sale-notice-icon" aria-hidden="true">i</span>
                 <p>Cổng thanh toán điện tử chưa được kết nối. Hãy xác nhận giao dịch bên ngoài trước khi ghi nhận.</p>
@@ -71,17 +70,21 @@
 
                     <aside class="invoice-card invoice-payment-card">
                         <div class="form-group customer-select-row">
-                            <label for="customerId">Khách hàng</label>
+                            <label for="customer-search">Khách hàng</label>
+                            <input id="customer-search" type="search" class="customer-search-input"
+                                   placeholder="Khách thành viên: gõ SĐT hoặc tên để tìm" autocomplete="off">
                             <div class="customer-select-actions">
-                                <select id="customerId" th:field="*{customerId}" required>
-                                    <option value="">-- Chọn khách hàng --</option>
+                                <select id="customerId" th:field="*{customerId}" aria-label="Chọn khách hàng">
+                                    <option value="">Khách lẻ (không tích điểm)</option>
                                     <option th:each="kh : ${khachHangs}" th:value="${kh.maKhachHang}"
-                                            th:text="${kh.hoTen + ' (mã ' + kh.maKhachHang + ')'}"
-                                            th:attr="data-points=${kh.diemThuong != null ? kh.diemThuong : 0}"></option>
+                                            th:text="${kh.hoTen + (kh.soDienThoai != null and !#strings.isEmpty(kh.soDienThoai) ? ' · ' + kh.soDienThoai : '')}"
+                                            th:attr="data-points=${kh.diemThuong != null ? kh.diemThuong : 0},data-search=${#strings.toLowerCase(kh.hoTen + ' ' + (kh.soDienThoai != null ? kh.soDienThoai : '') + ' ' + kh.maKhachHang)}"></option>
                                 </select>
-                                <a th:if="${isCashier}" th:href="@{/khach-hang/them(from='sale')}" class="customer-add-button" aria-label="Thêm khách hàng mới">+</a>
+                                <a th:if="${isCashier}" th:href="@{/khach-hang/them(from='sale')}" class="customer-add-button" aria-label="Thêm khách hàng thành viên mới" title="Đăng ký khách thành viên mới">+</a>
                             </div>
+                            <small id="customer-search-hint" class="customer-search-hint" hidden></small>
                         </div>
+                        <div id="member-points" class="member-points">
                         <p class="points-caption">Điểm hiện có: <strong id="points-balance" th:text="${redeemablePoints}">0</strong> (1 điểm = 1.000đ)</p>
                         <div class="form-group points-input-group">
                             <label for="pointsToRedeem">Điểm muốn dùng</label>
@@ -91,6 +94,8 @@
                             </div>
                             <small id="points-warning" class="field-error" role="alert" hidden></small>
                         </div>
+                        </div>
+                        <p id="walk-in-note" class="walk-in-note">Khách lẻ: không tích điểm. Khách muốn tích điểm thì tìm theo SĐT hoặc bấm + để đăng ký.</p>
                         <div class="form-group">
                             <label for="paymentMethod">Phương thức thanh toán</label>
                             <select id="paymentMethod" th:field="*{paymentMethod}" required>
@@ -165,12 +170,59 @@
                 const cashTenderedGroup = document.getElementById('cash-tendered-group');
                 const externalPaymentConfirmation = document.getElementById('external-payment-confirmation');
                 const nonCashPaymentConfirmed = document.getElementById('nonCashPaymentConfirmed');
-                customerSelect.addEventListener('change', () => {
+                const memberPoints = document.getElementById('member-points');
+                const walkInNote = document.getElementById('walk-in-note');
+                const customerSearch = document.getElementById('customer-search');
+                const customerSearchHint = document.getElementById('customer-search-hint');
+                function updateCustomerMode() {
                     const selected = customerSelect.selectedOptions[0];
-                    const availablePoints = selected.dataset.points || '0';
+                    const isMember = Boolean(customerSelect.value);
+                    const availablePoints = isMember ? (selected.dataset.points || '0') : '0';
                     pointsBalance.textContent = availablePoints;
                     pointsToRedeem.max = availablePoints;
+                    if (!isMember) {
+                        pointsToRedeem.value = 0;
+                    }
+                    memberPoints.hidden = !isMember;
+                    walkInNote.hidden = isMember;
+                }
+                customerSelect.addEventListener('change', () => {
+                    updateCustomerMode();
+                    if (typeof updateInvoiceTotals === 'function') {
+                        updateInvoiceTotals();
+                    }
                 });
+                customerSearch.addEventListener('input', () => {
+                    const keyword = customerSearch.value.trim().toLowerCase();
+                    let firstMatch = null;
+                    let matches = 0;
+                    Array.from(customerSelect.options).forEach((option) => {
+                        if (!option.value) {
+                            option.hidden = false;
+                            return;
+                        }
+                        const match = !keyword || (option.dataset.search || '').includes(keyword);
+                        option.hidden = !match;
+                        if (match) {
+                            matches++;
+                            firstMatch = firstMatch || option;
+                        }
+                    });
+                    if (!keyword) {
+                        customerSearchHint.hidden = true;
+                        return;
+                    }
+                    customerSearchHint.hidden = false;
+                    if (matches === 0) {
+                        customerSearchHint.textContent = 'Không tìm thấy khách thành viên. Bán như khách lẻ hoặc bấm + để đăng ký.';
+                        customerSelect.value = '';
+                    } else {
+                        customerSearchHint.textContent = 'Tìm thấy ' + matches + ' khách thành viên.';
+                        customerSelect.value = firstMatch.value;
+                    }
+                    customerSelect.dispatchEvent(new Event('change'));
+                });
+                updateCustomerMode();
                 const saveButton = document.querySelector('.invoice-save-button');
                 const gatewayNote = document.getElementById('gateway-payment-note');
                 const bankQrPanel = document.getElementById('bank-qr-panel');

@@ -4,18 +4,42 @@
 thân thiết, đặt hàng – nhập kho theo lô (xuất theo hạn sử dụng gần nhất trước), báo cáo doanh thu,
 giá vốn, lợi nhuận và phân quyền theo 5 vai trò.
 
-Công nghệ: Java 25, Spring Boot 4.1, Spring Data JPA, Thymeleaf, MySQL 8, PDFBox.
+Công nghệ: Java 25, Spring Boot 4.1, Spring Data JPA, Thymeleaf, MySQL 8 (chạy được trên TiDB),
+PDFBox. File Excel được tạo bằng bộ ghi XLSX tự viết, không cần thư viện ngoài.
 
 ## Chức năng chính
 
-- **Bán hàng:** lập hóa đơn, áp dụng giá khuyến mãi, tích và dùng điểm thưởng, in biên nhận PDF.
+- **Bán hàng tại quầy:** quét mã vạch, lập hóa đơn, tích và dùng điểm thưởng, in biên nhận PDF,
+  hủy hóa đơn có ghi lý do.
+- **Hàng cân ký và quy đổi đơn vị:** bán theo kg (giá theo kg, lưu theo gram), mặt hàng có đơn vị
+  lớn (thùng, lốc...) quy đổi ra đơn vị lẻ khi bán và khi nhập.
+- **Khuyến mãi:** giảm theo phần trăm, giảm tiền, mua X tặng Y, combo, mã giảm giá (voucher) có giới
+  hạn lượt dùng; xem trước số tiền được giảm ngay trên màn hình bán hàng.
 - **Thanh toán:** tiền mặt (tính tiền thừa), chuyển khoản / VietQR (hiện mã QR theo số tiền),
   MoMo và ZaloPay (chuyển sang cổng thanh toán, môi trường thử nghiệm).
-- **Kho:** quản lý lô hàng, tự động loại hàng hết hạn khỏi tồn kho mỗi phút.
-- **Nhập hàng:** đơn đặt hàng, nhận hàng nhiều đợt, đề xuất nhà cung cấp.
-- **Báo cáo:** doanh thu, giá vốn, lợi nhuận gộp, doanh số theo nhân viên bán hàng.
-- **Tài khoản:** 5 vai trò (quản trị viên, quản lý, nhân viên bán hàng, thủ kho, nhân viên mua hàng),
-  mật khẩu băm BCrypt, quên mật khẩu qua email, chống CSRF.
+- **Trả hàng:** trả một phần hoặc toàn bộ hóa đơn, hoàn tiền theo giá đã giảm, nhập lại kho, thu hồi
+  điểm thưởng.
+- **Chốt ca:** thu ngân đối chiếu tiền mặt cuối ca, ghi chênh lệch.
+- **Kho:** quản lý lô hàng (xuất theo hạn sử dụng gần nhất trước), kiểm kho, xuất hủy, tự động loại
+  hàng hết hạn khỏi tồn kho.
+- **Nhập hàng:** đơn đặt hàng, nhận hàng nhiều đợt, công nợ nhà cung cấp, **gợi ý đặt hàng** dựa
+  trên tốc độ bán và tồn kho.
+- **Nhân viên:** chấm công, thiết lập lương, bảng lương.
+- **Báo cáo:** doanh thu, giá vốn, lợi nhuận gộp, mặt hàng bán chạy, doanh số theo nhân viên;
+  **xuất Excel** báo cáo, danh sách mặt hàng, bảng lương, công nợ.
+- **Nhật ký thao tác:** ghi lại ai làm gì, lúc nào (hủy hóa đơn, sửa giá, kiểm kho, khóa tài khoản...).
+- **Tài khoản:** 5 vai trò (quản trị viên, quản lý, thu ngân, thủ kho, nhân viên mua hàng), mỗi vai
+  trò chỉ thấy các trang của mình; mật khẩu băm BCrypt, quên mật khẩu qua email, chống CSRF.
+
+### Phân quyền tóm tắt
+
+| Vai trò | Được dùng |
+|---|---|
+| Quản trị viên | Toàn bộ, kể cả quản lý tài khoản |
+| Quản lý | Báo cáo, khuyến mãi, nhật ký, nhân viên, giá bán, duyệt chốt ca |
+| Thu ngân | Bán hàng, trả hàng, khách hàng, chốt ca |
+| Thủ kho | Kho, nhận hàng, kiểm kho, xuất hủy |
+| Nhân viên mua hàng | Đơn đặt hàng, nhà cung cấp, công nợ, gợi ý đặt hàng |
 
 ## Cách chạy
 
@@ -70,7 +94,7 @@ tài khoản cho các vai trò khác tại trang **Tài khoản**.
 Hướng dẫn chi tiết (vai trò, email đặt lại mật khẩu, quy tắc điểm thưởng, hủy hóa đơn...) xem
 [Huong Dan.txt](Huong%20Dan.txt).
 
-Muốn đưa lên mạng để người khác mở bằng đường link (miễn phí, Render + Aiven): xem
+Muốn đưa lên mạng để người khác mở bằng đường link (miễn phí, Render + MySQL/TiDB): xem
 [DEPLOY.md](DEPLOY.md).
 
 ## Tác giả

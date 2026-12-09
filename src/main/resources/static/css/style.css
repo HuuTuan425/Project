@@ -5195,3 +5195,37 @@ a.dashboard-list-main:hover strong {
     stroke-linecap: round;
     stroke-linejoin: round;
 }
+
+/* Menu: các mục nằm thụt vào dưới tên nhóm (Hàng hóa, Kho hàng...) để thấy rõ thuộc nhóm nào */
+.menu-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 16px 8px 2px;
+    color: #64748b;
+    font-size: 11.5px;
+}
+.menu-group::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
+    border-radius: 2px;
+    background: #94a3b8;
+}
+.menu-group ~ a {
+    position: relative;
+    margin-left: 19px;
+}
+.menu-group ~ a::before {
+    content: "";
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    left: -8px;
+    border-left: 1px solid #dbe3ec;
+}
+@media (max-width: 760px) {
+    .menu-group ~ a { margin-left: 0; }
+    .menu-group ~ a::before { display: none; }
+}

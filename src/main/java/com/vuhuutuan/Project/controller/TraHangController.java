@@ -131,8 +131,8 @@ public class TraHangController {
                     user == null ? "" : user.username());
             auditService.log("Trả hàng", "HĐ " + id + " · phiếu TH" + saved.getId(),
                     "Hoàn " + com.vuhuutuan.Project.service.AuditService.vnd(saved.getRefundTotal())
-                            + " (" + saved.getRefundMethod().getDisplayName() + "), " + saved.getTotalQuantity()
-                            + " đơn vị. Lý do: " + saved.getReason());
+                            + " (" + saved.getRefundMethod().getDisplayName() + "), " + saved.getLines().size()
+                            + " mặt hàng. Lý do: " + saved.getReason());
             redirectAttributes.addFlashAttribute("successMessage",
                     "Đã nhận lại hàng và nhập lại kho. Hoàn cho khách "
                             + String.format("%,.0f", saved.getRefundTotal()).replace(',', '.') + " đ ("

@@ -123,7 +123,7 @@
                 <ul class="return-history">
                     <li th:each="t : ${returnView.history}">
                         <a th:href="@{/tra-hang/{id}(id=${t.id})}" th:text="${'TH' + t.id}"></a>
-                        <span th:text="${#temporals.format(t.createdAt, 'dd/MM/yyyy HH:mm') + ' · ' + t.totalQuantity + ' sản phẩm · hoàn ' + #numbers.formatDecimal(t.refundTotal, 0, 'POINT', 0, 'COMMA') + ' đ · ' + t.reason}"></span>
+                        <span th:text="${#temporals.format(t.createdAt, 'dd/MM/yyyy HH:mm') + ' · ' + #lists.size(t.lines) + ' mặt hàng · hoàn ' + #numbers.formatDecimal(t.refundTotal, 0, 'POINT', 0, 'COMMA') + ' đ · ' + t.reason}"></span>
                     </li>
                 </ul>
             </section>

@@ -73,7 +73,7 @@ public class KhoService {
             int stock = product.getQuantityInStock() == null ? 0 : product.getQuantityInStock();
             if (quantity > stock) {
                 throw new IllegalArgumentException("Mặt hàng \"" + product.getTenMatHang() + "\" chỉ còn "
-                        + stock + " trong kho, không đủ để xuất " + quantity + ".");
+                        + product.formatSoLuong(stock) + " trong kho, không đủ để xuất " + product.formatSoLuong(quantity) + ".");
             }
             BigDecimal value = deductFromBatches(product, quantity);
             product.setQuantityInStock(stock - quantity);

@@ -84,8 +84,9 @@ public class TraHangService {
             if (remaining > 0) {
                 fullyReturned = false;
             }
+            // Giữ 4 chữ số lẻ: hàng cân ký tính theo gam nên làm tròn tới đồng ở đây sẽ lệch khi nhân lên.
             double unitRefund = BigDecimal.valueOf(price(line)).multiply(ratio)
-                    .setScale(0, RoundingMode.HALF_UP).doubleValue();
+                    .setScale(4, RoundingMode.HALF_UP).doubleValue();
             lines.add(new ReturnableLine(line, sold, done, remaining, unitRefund));
         }
         List<TraHang> history = traHangRepository.findByInvoiceOrderByCreatedAtDesc(invoice);
@@ -154,8 +155,7 @@ public class TraHangService {
             int remaining = line.getSoLuong() - returned.getOrDefault(line.getId(), 0);
             if (entry.getValue() > remaining) {
                 throw new IllegalArgumentException("\"" + line.getMatHang().getTenMatHang()
-                        + "\" chỉ còn được trả tối đa " + Math.max(0, remaining) + " "
-                        + line.getMatHang().getDonViTinh() + ".");
+                        + "\" chỉ còn được trả tối đa " + line.getMatHang().formatSoLuong(Math.max(0, remaining)) + ".");
             }
             byProduct.merge(line.getMatHang().getMaMatHang(), entry.getValue(), Math::addExact);
             byBatch.merge(line.getLoHang().getId(), entry.getValue(), Math::addExact);

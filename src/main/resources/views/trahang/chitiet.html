@@ -43,7 +43,7 @@
             <section class="invoice-items">
                 <div class="invoice-section-heading">
                     <h2>Hàng khách trả</h2>
-                    <span th:text="${traHang.totalQuantity + ' sản phẩm'}"></span>
+                    <span th:text="${#lists.size(traHang.lines) + ' mặt hàng'}"></span>
                 </div>
                 <div class="invoice-table-scroll">
                     <table class="invoice-table">

@@ -3,10 +3,12 @@ package com.vuhuutuan.Project.controller;
 import com.vuhuutuan.Project.model.AppUser;
 import com.vuhuutuan.Project.model.SessionUser;
 import com.vuhuutuan.Project.repository.AppUserRepository;
+import com.vuhuutuan.Project.config.RememberMeService;
 import com.vuhuutuan.Project.config.SessionAuthInterceptor;
 import com.vuhuutuan.Project.service.AccountService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,15 +20,18 @@ public class AuthController {
     private final AppUserRepository appUserRepository;
     private final PasswordEncoder passwordEncoder;
     private final AccountService accountService;
+    private final RememberMeService rememberMeService;
 
     public AuthController(
             AppUserRepository appUserRepository,
             PasswordEncoder passwordEncoder,
-            AccountService accountService
+            AccountService accountService,
+            RememberMeService rememberMeService
     ) {
         this.appUserRepository = appUserRepository;
         this.passwordEncoder = passwordEncoder;
         this.accountService = accountService;
+        this.rememberMeService = rememberMeService;
     }
 
     @GetMapping("/")
@@ -39,7 +44,12 @@ public class AuthController {
     }
 
     @GetMapping("/dang-nhap")
-    public String login() {
+    public String login(HttpSession session) {
+        // Đã đăng nhập (kể cả nhờ "ghi nhớ đăng nhập") thì vào thẳng trang làm việc.
+        SessionUser user = (SessionUser) session.getAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE);
+        if (user != null) {
+            return "redirect:" + defaultPage(user);
+        }
         return "taikhoandangnhap";
     }
 
@@ -47,7 +57,9 @@ public class AuthController {
     public String authenticate(
             @RequestParam String username,
             @RequestParam String password,
+            @RequestParam(name = "remember", required = false) String remember,
             HttpServletRequest request,
+            HttpServletResponse response,
             HttpSession session
     ) {
         AppUser account = appUserRepository.findByUsernameIgnoreCase(username.trim()).orElse(null);
@@ -67,12 +79,18 @@ public class AuthController {
         SessionUser sessionUser = new SessionUser(
                 account.getId(), account.getUsername(), account.getRole(), account.getPasswordHash());
         session.setAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE, sessionUser);
+        if (remember != null) {
+            rememberMeService.remember(account, request, response);
+        } else {
+            rememberMeService.forget(request, response);
+        }
         return "redirect:" + defaultPage(sessionUser);
     }
 
     @PostMapping("/dang-xuat")
-    public String logout(HttpSession session) {
+    public String logout(HttpSession session, HttpServletRequest request, HttpServletResponse response) {
         session.invalidate();
+        rememberMeService.forget(request, response);
         return "redirect:/dang-nhap?logout";
     }
 

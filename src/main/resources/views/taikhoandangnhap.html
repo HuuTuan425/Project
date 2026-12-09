@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Đăng nhập</title>
-    <link rel="stylesheet" th:href="@{/css/style.css(v=26)}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=27)}">
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="alternate icon" th:href="@{/favicon.ico}">
 </head>
@@ -63,6 +63,10 @@
                     </div>
                 </div>
                 <div class="login-options">
+                    <label class="login-remember" title="Không chọn trên máy dùng chung">
+                        <input type="checkbox" name="remember" value="1">
+                        <span>Ghi nhớ đăng nhập</span>
+                    </label>
                     <a th:href="@{/quen-mat-khau}">Quên mật khẩu?</a>
                 </div>
                 <div class="login-error-slot" aria-live="polite">

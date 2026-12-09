@@ -15,9 +15,11 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
     public static final String SESSION_USER_ATTRIBUTE = "SESSION_USER";
 
     private final AppUserRepository appUserRepository;
+    private final RememberMeService rememberMeService;
 
-    public SessionAuthInterceptor(AppUserRepository appUserRepository) {
+    public SessionAuthInterceptor(AppUserRepository appUserRepository, RememberMeService rememberMeService) {
         this.appUserRepository = appUserRepository;
+        this.rememberMeService = rememberMeService;
     }
 
     @Override
@@ -35,6 +37,9 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
         }
         if (path.isEmpty()) {
             path = "/";
+        }
+        if (!path.startsWith("/css/") && !path.startsWith("/favicon")) {
+            restoreRememberedLogin(request, response);
         }
         if (isPublicPath(path)) {
             return true;
@@ -73,6 +78,28 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
             return false;
         }
         return true;
+    }
+
+    /** Phiên đã hết (đóng trình duyệt, máy chủ khởi động lại) nhưng còn cookie ghi nhớ hợp lệ. */
+    private void restoreRememberedLogin(HttpServletRequest request, HttpServletResponse response) {
+        HttpSession existing = request.getSession(false);
+        if (existing != null && existing.getAttribute(SESSION_USER_ATTRIBUTE) != null) {
+            return;
+        }
+        if (!rememberMeService.hasCookie(request)) {
+            return;
+        }
+        AppUser account = rememberMeService.resolve(request);
+        if (account == null) {
+            rememberMeService.forget(request, response);
+            return;
+        }
+        HttpSession session = request.getSession(true);
+        if (existing != null) {
+            request.changeSessionId();
+        }
+        session.setAttribute(SESSION_USER_ATTRIBUTE, new SessionUser(
+                account.getId(), account.getUsername(), account.getRole(), account.getPasswordHash()));
     }
 
     private boolean isPublicPath(String path) {

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Quản lý siêu thị</title>
     <!-- Nhớ là phải có file style.css ở thư mục static/css nhé -->
-    <link rel="stylesheet" th:href="@{/css/style.css(v=23)}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=24)}">
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="alternate icon" th:href="@{/favicon.ico}">
 </head>
@@ -47,7 +47,7 @@
                 </a>
                 <div class="menu-section" th:if="${isAdmin or isWarehouse or isPurchasing}" data-group="hang-hoa">
                     <button type="button" class="menu-group-toggle" aria-expanded="false" aria-controls="menu-sub-hang-hoa">
-                        <span>Hàng hóa</span><svg class="menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        <span class="menu-group-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 11-1 9"/><path d="m19 11-4-7"/><path d="M2 11h20"/><path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4"/><path d="M4.5 15.5h15"/><path d="m5 11 4-7"/><path d="m9 11 1 9"/></svg>Hàng hóa</span><svg class="menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                     </button>
                     <div class="menu-sub" id="menu-sub-hang-hoa">
                     <a th:if="${isAdmin or isWarehouse or isPurchasing}" th:href="@{/mat-hang}"
@@ -69,7 +69,7 @@
                 </div>
                 <div class="menu-section" th:if="${isAdmin or isWarehouse or isManager}" data-group="kho-hang">
                     <button type="button" class="menu-group-toggle" aria-expanded="false" aria-controls="menu-sub-kho-hang">
-                        <span>Kho hàng</span><svg class="menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        <span class="menu-group-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 18h12"/><path d="M6 14h12"/><rect width="12" height="12" x="6" y="10"/></svg>Kho hàng</span><svg class="menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                     </button>
                     <div class="menu-sub" id="menu-sub-kho-hang">
                     <a th:if="${isAdmin or isWarehouse}" th:href="@{/kho/kiem-kho}"
@@ -91,7 +91,7 @@
                 </div>
                 <div class="menu-section" th:if="${isAdmin or isWarehouse or isPurchasing or isManager}" data-group="mua-hang">
                     <button type="button" class="menu-group-toggle" aria-expanded="false" aria-controls="menu-sub-mua-hang">
-                        <span>Mua hàng</span><svg class="menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        <span class="menu-group-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Mua hàng</span><svg class="menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                     </button>
                     <div class="menu-sub" id="menu-sub-mua-hang">
                     <a th:if="${isAdmin or isWarehouse or isPurchasing or isManager}" th:href="@{/nhap-hang}"
@@ -118,7 +118,7 @@
                 </div>
                 <div class="menu-section" th:if="${isAdmin or isManager}" data-group="bao-cao">
                     <button type="button" class="menu-group-toggle" aria-expanded="false" aria-controls="menu-sub-bao-cao">
-                        <span>Đơn hàng &amp; báo cáo</span><svg class="menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        <span class="menu-group-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>Đơn hàng &amp; báo cáo</span><svg class="menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                     </button>
                     <div class="menu-sub" id="menu-sub-bao-cao">
                     <a th:if="${isAdmin or isManager}" th:href="@{/hoa-don}"
@@ -155,7 +155,7 @@
                 </div>
                 <div class="menu-section" th:if="${isAdmin or isCashier}" data-group="khach-hang">
                     <button type="button" class="menu-group-toggle" aria-expanded="false" aria-controls="menu-sub-khach-hang">
-                        <span>Khách hàng</span><svg class="menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        <span class="menu-group-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 18a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2"/><rect width="18" height="18" x="3" y="4" rx="2"/><circle cx="12" cy="10" r="2"/><path d="M8 2v2"/><path d="M16 2v2"/></svg>Khách hàng</span><svg class="menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                     </button>
                     <div class="menu-sub" id="menu-sub-khach-hang">
                     <a th:if="${isAdmin}" th:href="@{/khach-hang}"
@@ -177,7 +177,7 @@
                 </div>
                 <div class="menu-section" th:if="${isAdmin or isManager}" data-group="nhan-vien">
                     <button type="button" class="menu-group-toggle" aria-expanded="false" aria-controls="menu-sub-nhan-vien">
-                        <span>Nhân viên</span><svg class="menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        <span class="menu-group-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>Nhân viên</span><svg class="menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                     </button>
                     <div class="menu-sub" id="menu-sub-nhan-vien">
                     <a th:if="${isAdmin or isManager}" th:href="@{/nhan-vien}"
@@ -219,7 +219,7 @@
                 </div>
                 <div class="menu-section" th:if="${isAdmin}" data-group="he-thong">
                     <button type="button" class="menu-group-toggle" aria-expanded="false" aria-controls="menu-sub-he-thong">
-                        <span>Hệ thống</span><svg class="menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        <span class="menu-group-label"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>Hệ thống</span><svg class="menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                     </button>
                     <div class="menu-sub" id="menu-sub-he-thong">
                     <a th:if="${isAdmin}" th:href="@{/tai-khoan}"

@@ -5227,6 +5227,7 @@ a.dashboard-list-main:hover strong {
     transition: transform 150ms ease;
 }
 .menu-section.is-open .menu-chevron { transform: rotate(180deg); }
+.menu-group-label { display: flex; align-items: center; gap: 10px; }
 .menu-sub { display: none; flex-direction: column; gap: 4px; padding-left: 12px; }
 .menu-section.is-open .menu-sub { display: flex; }
 @media (max-width: 650px) {

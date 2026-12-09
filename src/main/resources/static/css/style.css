@@ -5208,9 +5208,9 @@ a.dashboard-list-main:hover strong {
     border: 0;
     border-radius: 8px;
     background: transparent;
-    color: #334155;
+    color: #475569;
     font: inherit;
-    font-weight: 700;
+    font-weight: 600;
     text-align: left;
     cursor: pointer;
 }

@@ -64,10 +64,11 @@
                          aria-label="Biểu đồ cột doanh thu 7 ngày gần nhất">
                         <div th:each="day : ${revenueChart}" class="revenue-chart-column"
                              th:title="${day.label + ': ' + #numbers.formatDecimal(day.amount, 0, 'POINT', 0, 'COMMA') + ' đ'}">
-                            <span class="revenue-chart-value"
-                                  th:text="${day.amount <= 0 ? '' : (day.amount >= 1000000 ? #numbers.formatDecimal(day.amount / 1000000, 1, 'POINT', 1, 'COMMA') + 'tr' : #numbers.formatDecimal(day.amount / 1000, 0, 'POINT', 0, 'COMMA') + 'k')}"></span>
                             <div class="revenue-chart-track">
-                                <div class="revenue-chart-bar" th:style="${'height:' + day.percent + '%'}"></div>
+                                <div class="revenue-chart-bar" th:style="${'height:' + (day.percent * 0.85) + '%'}">
+                                    <span class="revenue-chart-value"
+                                          th:text="${day.amount <= 0 ? '' : (day.amount >= 1000000 ? #numbers.formatDecimal(day.amount / 1000000, 1, 'POINT', 1, 'COMMA') + 'tr' : #numbers.formatDecimal(day.amount / 1000, 0, 'POINT', 0, 'COMMA') + 'k')}"></span>
+                                </div>
                             </div>
                             <span class="revenue-chart-label" th:text="${day.label}"></span>
                         </div>

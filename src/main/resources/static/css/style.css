@@ -5270,3 +5270,55 @@ body.auth-page {
     outline: 3px solid rgb(234 88 12 / 35%);
     outline-offset: 2px;
 }
+
+/* Thanh cuộn menu trái: mảnh, xám nhạt, chỉ hiện rõ khi rê chuột vào menu */
+.menu {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+}
+.menu:hover {
+    scrollbar-color: #d4d8de transparent;
+}
+.menu::-webkit-scrollbar { width: 6px; }
+.menu::-webkit-scrollbar-track { background: transparent; }
+.menu::-webkit-scrollbar-thumb { border-radius: 999px; background: transparent; }
+.menu:hover::-webkit-scrollbar-thumb { background: #d4d8de; }
+.menu::-webkit-scrollbar-thumb:hover { background: #b8bec7; }
+
+/* Thẻ chỉ số (KPI): viền xám chung, chỉ ô icon mang màu nhấn */
+.report-stat-card,
+.report-stat-card.is-revenue,
+.report-stat-card.is-profit,
+.report-stat-card.is-pending,
+.report-stat-card.is-profit.is-negative {
+    border-color: #e5e7eb;
+    background: #ffffff;
+}
+.report-stat-card.is-revenue .report-stat-icon { background: #ffedd5; color: #c2410c; }
+.report-stat-card.is-invoices .report-stat-icon { background: #e0f2fe; color: #0369a1; }
+.report-stat-card.is-cost .report-stat-icon { background: #f1f5f9; color: #475569; }
+.report-stat-card.is-profit .report-stat-icon { background: #dcfce7; color: #15803d; }
+.report-stat-card.is-pending .report-stat-icon { background: #fef3c7; color: #b45309; }
+.report-stat-card.is-profit.is-negative .report-stat-icon { background: #fee2e2; color: #dc2626; }
+
+/* Biểu đồ doanh thu: cột cao nhất chiếm 85% khung, nhãn số nằm ngay trên đỉnh cột */
+.revenue-chart-track { position: relative; }
+.revenue-chart-bar { position: relative; min-height: 0; }
+.revenue-chart-bar .revenue-chart-value {
+    position: absolute;
+    bottom: calc(100% + 5px);
+    left: 50%;
+    min-height: 0;
+    transform: translateX(-50%);
+    line-height: 1;
+}
+
+/* Bớt khoảng trắng giữa thanh trên cùng và nội dung (màn hình máy tính) */
+@media (min-width: 901px) {
+    .app-main {
+        padding-top: 14px;
+    }
+    .container {
+        padding: 18px 22px;
+    }
+}

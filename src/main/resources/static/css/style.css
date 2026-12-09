@@ -5196,36 +5196,40 @@ a.dashboard-list-main:hover strong {
     stroke-linejoin: round;
 }
 
-/* Menu: các mục nằm thụt vào dưới tên nhóm (Hàng hóa, Kho hàng...) để thấy rõ thuộc nhóm nào */
-.menu-group {
+/* Menu: nhóm thu gọn (Hàng hóa, Kho hàng...) — bấm tên nhóm để mở các mục con */
+.menu-section { display: flex; flex-direction: column; gap: 6px; }
+.menu-group-toggle {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin: 16px 8px 2px;
-    color: #64748b;
-    font-size: 11.5px;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 6px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #334155;
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
 }
-.menu-group::before {
-    content: "";
-    width: 7px;
-    height: 7px;
-    flex: 0 0 7px;
-    border-radius: 2px;
-    background: #94a3b8;
+.menu-group-toggle:hover, .menu-group-toggle:focus-visible { background: #f1f6f3; color: #14532d; }
+.menu-chevron {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 150ms ease;
 }
-.menu-group ~ a {
-    position: relative;
-    margin-left: 19px;
-}
-.menu-group ~ a::before {
-    content: "";
-    position: absolute;
-    top: -3px;
-    bottom: -3px;
-    left: -8px;
-    border-left: 1px solid #dbe3ec;
-}
-@media (max-width: 760px) {
-    .menu-group ~ a { margin-left: 0; }
-    .menu-group ~ a::before { display: none; }
+.menu-section.is-open .menu-chevron { transform: rotate(180deg); }
+.menu-sub { display: none; flex-direction: column; gap: 4px; padding-left: 12px; }
+.menu-section.is-open .menu-sub { display: flex; }
+@media (max-width: 650px) {
+    .menu-section, .menu-sub, .menu-section.is-open .menu-sub { display: contents; }
+    .menu-group-toggle { display: none; }
 }

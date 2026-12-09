@@ -5234,3 +5234,39 @@ a.dashboard-list-main:hover strong {
     .menu-section, .menu-sub, .menu-section.is-open .menu-sub { display: contents; }
     .menu-group-toggle { display: none; }
 }
+
+/* Trang đăng nhập: nền xám lạnh để khung nổi bật, phản hồi rõ khi rê chuột / bấm vào ô nhập */
+body.auth-page {
+    background: #f1f5f9;
+}
+.auth-page .auth-container {
+    border-color: #e2e8f0;
+    box-shadow: 0 1px 3px rgb(15 23 42 / 6%), 0 24px 56px rgb(15 23 42 / 14%);
+}
+.auth-input-wrap {
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.auth-input-wrap:hover {
+    border-color: #fdba74;
+}
+.auth-input-wrap:focus-within {
+    border-color: #ea580c;
+    box-shadow: 0 0 0 4px rgb(234 88 12 / 16%);
+}
+.auth-submit {
+    transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+.auth-submit:hover {
+    background: #c2410c;
+    box-shadow: 0 8px 18px rgb(194 65 12 / 28%);
+    transform: translateY(-1px);
+}
+.auth-submit:active {
+    background: #9a3412;
+    box-shadow: none;
+    transform: translateY(0);
+}
+.auth-submit:focus-visible {
+    outline: 3px solid rgb(234 88 12 / 35%);
+    outline-offset: 2px;
+}

@@ -37,3 +37,6 @@ application-local.properties
 
 ### Eclipse workspace (dữ liệu máy cá nhân, không đưa lên Git) ###
 .metadata/
+
+### Cấu hình CSDL thật cho bản .exe (chứa mật khẩu, không đưa lên Git) ###
+packaging/sieuthi.properties

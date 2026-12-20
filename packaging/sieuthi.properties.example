@@ -1,0 +1,11 @@
+# Cấu hình cơ sở dữ liệu cho bản cài đặt .exe (phần mềm Quản lý siêu thị).
+# Điền thông tin Aiven (giống các biến DB_URL, DB_USERNAME, DB_PASSWORD trên Render)
+# rồi lưu file. Thay HOST và PORT bằng Host, Port trong tab Overview của Aiven.
+
+spring.datasource.url=jdbc:mysql://HOST:PORT/defaultdb?sslMode=REQUIRED&serverTimezone=Asia/Ho_Chi_Minh
+spring.datasource.username=
+spring.datasource.password=
+
+# Không cần sửa các dòng dưới
+spring.jpa.show-sql=false
+server.port=8081

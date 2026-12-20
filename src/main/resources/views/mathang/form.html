@@ -109,12 +109,17 @@
                         <label for="hanSuDung">Hạn sử dụng</label>
                         <input id="hanSuDung" type="date" th:field="*{hanSuDung}">
                     </div>
+                    <div class="form-group">
+                        <label for="tonKhoToiThieu">Tồn kho tối thiểu (<span id="min-stock-unit" th:text="${matHang.donViGia}">cái</span>) <span class="required-mark">*</span></label>
+                        <input id="tonKhoToiThieu" type="number" step="1" min="0" th:field="*{tonKhoToiThieu}" placeholder="Ví dụ: 10" required>
+                        <small class="field-error" th:errors="*{tonKhoToiThieu}"></small>
+                    </div>
                     <div class="form-group product-stock-field">
                         <label>Số lượng tồn</label>
                         <div class="product-stock-value" th:text="${matHang.tonKhoHienThi}">0</div>
                     </div>
                 </div>
-                <p class="product-stock-note">Tồn kho chỉ tăng khi xác nhận nhận phiếu nhập.</p>
+                <p class="product-stock-note">Tồn kho chỉ tăng khi xác nhận nhận phiếu nhập. Khi tồn kho xuống tới mức tối thiểu, mặt hàng được cảnh báo “Sắp hết hàng”.</p>
                 <div class="customer-form-actions">
                     <button type="submit" class="btn btn-success">Lưu mặt hàng</button>
                     <a th:href="${from == 'nhap-hang' ? '/nhap-hang/tao' : '/mat-hang'}" class="btn btn-secondary">Hủy</a>
@@ -127,6 +132,7 @@
                     const bulkGroup = document.getElementById('bulk-unit-group');
                     const baseUnit = document.getElementById('bulk-base-unit');
                     const priceLabel = document.querySelector('label[for="giaBanGoc"]');
+                    const minStockUnit = document.getElementById('min-stock-unit');
                     const sync = () => {
                         if (weighted.checked) {
                             unit.value = 'kg';
@@ -135,6 +141,7 @@
                         bulkGroup.hidden = weighted.checked;
                         baseUnit.textContent = unit.value || 'cái';
                         priceLabel.firstChild.textContent = weighted.checked ? 'Giá bán (đ/kg) ' : 'Giá bán ';
+                        minStockUnit.textContent = weighted.checked ? 'kg' : (unit.value || 'cái');
                     };
                     weighted.addEventListener('change', sync);
                     unit.addEventListener('input', sync);

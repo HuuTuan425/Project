@@ -57,6 +57,9 @@ public class RetailSchemaMigration implements ApplicationRunner {
                     "ALTER TABLE mat_hang ADD COLUMN don_vi_lon VARCHAR(20) NULL");
             ensureColumn(statement, metadata, catalog, "mat_hang", "he_so_quy_doi",
                     "ALTER TABLE mat_hang ADD COLUMN he_so_quy_doi INT NULL");
+            // Mức tồn kho tối thiểu riêng của từng mặt hàng (theo đơn vị tính giá: kg với hàng cân ký)
+            ensureColumn(statement, metadata, catalog, "mat_hang", "ton_kho_toi_thieu",
+                    "ALTER TABLE mat_hang ADD COLUMN ton_kho_toi_thieu INT NOT NULL DEFAULT 10");
             // Khuyến mãi áp dụng trên hóa đơn
             ensureColumn(statement, metadata, catalog, "hoa_don", "giam_gia_khuyen_mai",
                     "ALTER TABLE hoa_don ADD COLUMN giam_gia_khuyen_mai DOUBLE NULL");

@@ -532,12 +532,7 @@ public class HoaDonService {
     public SalesSummary summarize(LocalDate from, LocalDate to) {
         LocalDateTime start = from.atStartOfDay();
         LocalDateTime endExclusive = to.plusDays(1).atStartOfDay();
-        List<HoaDon> invoices = findAll().stream()
-                .filter(invoice -> !invoice.isCancelled())
-                .filter(invoice -> invoice.getThoiGianThanhToan() != null
-                        && !invoice.getThoiGianThanhToan().isBefore(start)
-                        && invoice.getThoiGianThanhToan().isBefore(endExclusive))
-                .toList();
+        List<HoaDon> invoices = paidInvoices(from, to);
 
         BigDecimal revenue = invoices.stream()
                 .map(HoaDon::getTongTien)
@@ -617,6 +612,70 @@ public class HoaDonService {
                 grossProfit, detailsWithoutCost, cashierSales,
                 returnCount, refunds, revenue.subtract(refunds)
         );
+    }
+
+    /** Hóa đơn chưa hủy, thanh toán trong khoảng [from, to] (tính cả ngày to). */
+    private List<HoaDon> paidInvoices(LocalDate from, LocalDate to) {
+        LocalDateTime start = from.atStartOfDay();
+        LocalDateTime endExclusive = to.plusDays(1).atStartOfDay();
+        return findAll().stream()
+                .filter(invoice -> !invoice.isCancelled())
+                .filter(invoice -> invoice.getThoiGianThanhToan() != null
+                        && !invoice.getThoiGianThanhToan().isBefore(start)
+                        && invoice.getThoiGianThanhToan().isBefore(endExclusive))
+                .toList();
+    }
+
+    /** Khoảng dài hơn số ngày này thì biểu đồ gộp theo tháng để cột không quá dày. */
+    private static final int DAILY_CHART_MAX_DAYS = 62;
+
+    /**
+     * Doanh thu theo từng ngày (hoặc từng tháng khi khoảng thời gian dài) cho biểu đồ cột
+     * trong trang báo cáo. Có cả ngày/tháng không bán được để trục thời gian liền mạch.
+     */
+    @Transactional(readOnly = true)
+    public RevenueChart revenueChart(LocalDate from, LocalDate to) {
+        boolean monthly = java.time.temporal.ChronoUnit.DAYS.between(from, to) >= DAILY_CHART_MAX_DAYS;
+        Map<LocalDate, Double> totals = new TreeMap<>();
+        Map<LocalDate, Integer> counts = new TreeMap<>();
+        LocalDate cursor = monthly ? from.withDayOfMonth(1) : from;
+        while (!cursor.isAfter(to)) {
+            totals.put(cursor, 0.0);
+            counts.put(cursor, 0);
+            cursor = monthly ? cursor.plusMonths(1) : cursor.plusDays(1);
+        }
+        for (HoaDon invoice : paidInvoices(from, to)) {
+            LocalDate day = invoice.getThoiGianThanhToan().toLocalDate();
+            LocalDate key = monthly ? day.withDayOfMonth(1) : day;
+            totals.merge(key, invoice.getTongTien() == null ? 0.0 : invoice.getTongTien(), Double::sum);
+            counts.merge(key, 1, Integer::sum);
+        }
+        double max = totals.values().stream().mapToDouble(Double::doubleValue).max().orElse(0);
+        java.time.format.DateTimeFormatter labelFormat =
+                java.time.format.DateTimeFormatter.ofPattern(monthly ? "MM/yyyy" : "dd/MM");
+        List<RevenueChartPoint> points = new ArrayList<>();
+        totals.forEach((period, amount) -> points.add(new RevenueChartPoint(
+                period.format(labelFormat),
+                amount,
+                counts.get(period),
+                max <= 0 || amount <= 0 ? 0 : (int) Math.max(2, Math.round(amount * 100 / max)))));
+        return new RevenueChart(monthly, points, max > 0);
+    }
+
+    /** Một cột của biểu đồ; percent là chiều cao so với cột cao nhất. */
+    public record RevenueChartPoint(String label, double amount, int invoiceCount, int percent) {
+    }
+
+    public record RevenueChart(boolean monthly, List<RevenueChartPoint> points, boolean hasData) {
+        /** Khi có nhiều cột, chỉ ghi nhãn cách quãng để chữ không chồng lên nhau (tối đa ~12 nhãn). */
+        public int getLabelStep() {
+            return Math.max(1, (points.size() + 11) / 12);
+        }
+
+        /** Biểu đồ dày (nhiều cột) thì ẩn số tiền trên đầu cột, chỉ hiện khi rê chuột. */
+        public boolean isDense() {
+            return points.size() > 14;
+        }
     }
 
     public record CashierSales(String cashier, long invoiceCount, BigDecimal revenue) {

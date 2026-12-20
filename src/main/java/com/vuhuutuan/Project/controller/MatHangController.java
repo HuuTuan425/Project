@@ -170,8 +170,8 @@ public class MatHangController {
     ) {
         int stock = product.getQuantityInStock() == null ? 0 : product.getQuantityInStock();
         return switch (filter) {
-            case "sap-het" -> stock > 0 && stock <= DashboardController.LOW_STOCK_THRESHOLD;
-            case "con-du" -> stock > DashboardController.LOW_STOCK_THRESHOLD;
+            case "sap-het" -> product.isSapHetHang();
+            case "con-du" -> stock > product.getTonKhoToiThieuCoSo();
             case "het-hang" -> stock == 0;
             case "can-han" -> {
                 MatHangService.ExpiryInfo expiry = nearestExpiry.get(product.getMaMatHang());
@@ -235,7 +235,6 @@ public class MatHangController {
         model.addAttribute("danhMucs", danhMucRepository.findAllByOrderByTenDanhMucAsc());
         model.addAttribute("stockFilters", STOCK_FILTERS);
         model.addAttribute("stockFilterCounts", filterCounts);
-        model.addAttribute("lowStockThreshold", DashboardController.LOW_STOCK_THRESHOLD);
         model.addAttribute("expiryWarningDays", DashboardController.EXPIRY_WARNING_DAYS);
         model.addAttribute("totalMatHang", products.size());
         return "mathang/danhsach";

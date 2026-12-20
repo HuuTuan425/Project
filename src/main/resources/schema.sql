@@ -136,6 +136,7 @@ CREATE TABLE IF NOT EXISTS `mat_hang` (
   `thoi_gian_bat_dau_km` datetime DEFAULT NULL,
   `thoi_gian_ket_thuc_km` datetime DEFAULT NULL,
   `quantity_in_stock` int NOT NULL DEFAULT '0',
+  `ton_kho_toi_thieu` int NOT NULL DEFAULT '10',
   `da_xoa_luc` datetime DEFAULT NULL,
   PRIMARY KEY (`ma_mat_hang`),
   UNIQUE KEY `uk_mat_hang_ma_vach` (`ma_vach`)

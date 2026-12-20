@@ -27,7 +27,7 @@
                     <span class="stock-filter-count" th:text="${stockFilterCounts[f.key]}"></span>
                 </a>
             </nav>
-            <p class="stock-filter-hint" th:if="${loc == 'sap-het'}" th:text="${'Còn từ 1 đến ' + lowStockThreshold + ' sản phẩm trong kho: nên lập đơn đặt hàng.'}"></p>
+            <p class="stock-filter-hint" th:if="${loc == 'sap-het'}" th:text="${'Còn hàng nhưng tồn kho đã xuống tới mức tối thiểu đặt riêng cho từng mặt hàng: nên lập đơn đặt hàng.'}"></p>
             <p class="stock-filter-hint" th:if="${loc == 'can-han'}" th:text="${'Có lô còn hàng hết hạn trong ' + expiryWarningDays + ' ngày tới: ưu tiên bán trước, cân nhắc giảm giá để hạn chế thất thoát.'}"></p>
             <form th:action="@{/mat-hang}" method="get" class="customer-filter product-filter">
                 <input type="hidden" name="loc" th:value="${loc}">
@@ -87,7 +87,10 @@
                                 th:text="${#numbers.formatDecimal(mh.giaBanGoc, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
                             <td class="text-center"
                                 th:text="${mh.giaKhuyenMai != null ? #numbers.formatDecimal(mh.giaKhuyenMai, 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}"></td>
-                            <td class="text-center" th:text="${mh.tonKhoHienThi}"></td>
+                            <td class="text-center">
+                                <span th:text="${mh.tonKhoHienThi}"></span>
+                                <small class="product-min-stock" th:text="${'Tối thiểu: ' + mh.tonKhoToiThieu + ' ' + mh.donViGia}"></small>
+                            </td>
                             <td class="text-center product-expiry" th:with="expiry=${nearestExpiry[mh.maMatHang]}">
                                 <th:block th:if="${expiry != null}">
                                     <span th:text="${#temporals.format(expiry.date, 'dd/MM/yyyy')}"></span>
@@ -101,9 +104,9 @@
                                           ? 'Không có lô còn hàng' : 'Không có hạn được ghi nhận'}"></span>
                             </td>
                             <td class="text-center">
-                                <span th:if="${mh.conHang and mh.quantityInStock != null and mh.quantityInStock &lt;= lowStockThreshold}"
+                                <span th:if="${mh.sapHetHang}"
                                       class="invoice-badge is-pending">Sắp hết hàng</span>
-                                <span th:unless="${mh.conHang and mh.quantityInStock != null and mh.quantityInStock &lt;= lowStockThreshold}"
+                                <span th:unless="${mh.sapHetHang}"
                                       th:class="${mh.conHang ? 'invoice-badge is-paid' : 'invoice-badge is-cancelled'}"
                                       th:text="${mh.trangThaiHienThi}"></span>
                             </td>

@@ -5343,3 +5343,37 @@ body.auth-page {
         padding: 18px 22px;
     }
 }
+
+/* Mức tồn kho tối thiểu hiển thị dưới số lượng tồn (trang Mặt hàng) */
+.product-min-stock {
+    display: block;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+}
+
+/* Biểu đồ doanh thu trong trang Báo cáo: số cột thay đổi theo khoảng ngày đã chọn */
+.report-chart {
+    margin: 18px 0;
+    padding: 18px 20px;
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    background: #fff;
+    overflow-x: auto;
+}
+
+.report-revenue-chart {
+    padding-top: 18px;
+}
+
+.report-revenue-chart.is-dense {
+    gap: 3px;
+}
+
+/* Nhiều cột thì số tiền trên đỉnh cột sẽ chồng lên nhau: ẩn đi, rê chuột để xem */
+.report-revenue-chart.is-dense .revenue-chart-value {
+    display: none;
+}
+
+.report-revenue-chart .revenue-chart-column:hover .revenue-chart-bar {
+    filter: brightness(0.9);
+}

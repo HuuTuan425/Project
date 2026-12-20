@@ -125,7 +125,7 @@
                         </h2>
                         <a th:if="${isAdmin}" th:href="@{/mat-hang}">Quản lý mặt hàng</a>
                         <span th:unless="${isAdmin}" class="dashboard-hint"
-                              th:text="${'Tồn kho từ ' + lowStockThreshold + ' trở xuống'}"></span>
+                              th:text="${'Tồn kho chạm mức tối thiểu'}"></span>
                     </header>
                     <ul th:if="${!#lists.isEmpty(lowStockProducts)}" class="dashboard-list">
                         <li th:each="product : ${lowStockProducts}">

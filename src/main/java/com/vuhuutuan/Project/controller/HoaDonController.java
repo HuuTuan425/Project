@@ -410,6 +410,7 @@ public class HoaDonController {
             return "hoadon/baocao";
         }
         model.addAttribute("summary", hoaDonService.summarize(from, to));
+        model.addAttribute("revenueChart", hoaDonService.revenueChart(from, to));
 
         // Mặt hàng bán chạy: xếp theo doanh thu hoặc số lượng, lấy 10 mặt hàng đầu.
         boolean byQuantity = "so-luong".equals(bestSellerSort);

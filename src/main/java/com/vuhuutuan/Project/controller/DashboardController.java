@@ -24,7 +24,6 @@ import java.util.Map;
 /** Trang tổng quan cho quản trị viên và quản lý siêu thị. */
 @Controller
 public class DashboardController {
-    static final int LOW_STOCK_THRESHOLD = 10;
     static final int EXPIRY_WARNING_DAYS = 7;
     private static final int CHART_DAYS = 7;
 
@@ -195,14 +194,11 @@ public class DashboardController {
         model.addAttribute("expiringBatches", productBatchRepository
                 .findTop6ByRemainingQuantityGreaterThanAndExpiryDateBetweenOrderByExpiryDateAscIdAsc(
                         0, today, expiryLimit));
-        model.addAttribute("lowStockCount", matHangRepository
-                .countByDeletedAtIsNullAndQuantityInStockLessThanEqual(LOW_STOCK_THRESHOLD));
-        model.addAttribute("lowStockProducts", matHangRepository
-                .findTop6ByDeletedAtIsNullAndQuantityInStockLessThanEqualOrderByQuantityInStockAscTenMatHangAsc(
-                        LOW_STOCK_THRESHOLD));
+        model.addAttribute("lowStockCount", matHangRepository.countLowStock());
+        model.addAttribute("lowStockProducts", matHangRepository.findLowStock(
+                org.springframework.data.domain.PageRequest.of(0, 6)));
         model.addAttribute("recentInvoices", hoaDonRepository.findTop6ByOrderByThoiGianThanhToanDesc());
         model.addAttribute("today", today);
-        model.addAttribute("lowStockThreshold", LOW_STOCK_THRESHOLD);
         model.addAttribute("expiryWarningDays", EXPIRY_WARNING_DAYS);
         return "tongquan";
     }

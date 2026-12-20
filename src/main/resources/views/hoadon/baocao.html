@@ -83,6 +83,33 @@
                            th:text="${'Chưa thể tính lợi nhuận cho ' + summary.detailsWithoutCost + ' dòng hàng từ hóa đơn cũ chưa lưu giá vốn.'}"></small>
                     <small>Chỉ số lợi nhuận chưa trừ chi phí vận hành. Hóa đơn đã hủy không được tính vào doanh thu và lợi nhuận; tiền hoàn cho khách trả hàng được trừ vào doanh thu của ngày trả.</small>
                 </div>
+                <section class="report-chart" aria-labelledby="report-chart-title">
+                    <div class="best-sellers-heading">
+                        <h2 id="report-chart-title"
+                            th:text="${revenueChart.monthly ? 'Doanh thu theo tháng' : 'Doanh thu theo ngày'}"></h2>
+                    </div>
+                    <div th:if="${revenueChart.hasData}" class="revenue-chart report-revenue-chart" role="img"
+                         th:classappend="${revenueChart.dense} ? 'is-dense' : ''"
+                         th:style="${'grid-template-columns: repeat(' + #lists.size(revenueChart.points) + ', minmax(14px, 1fr))'}"
+                         th:attr="aria-label=${revenueChart.monthly ? 'Biểu đồ cột doanh thu theo tháng' : 'Biểu đồ cột doanh thu theo ngày'}">
+                        <div th:each="point, stat : ${revenueChart.points}" class="revenue-chart-column"
+                             th:title="${point.label + ': ' + #numbers.formatDecimal(point.amount, 0, 'POINT', 0, 'COMMA') + ' đ · ' + point.invoiceCount + ' hóa đơn'}">
+                            <div class="revenue-chart-track">
+                                <div class="revenue-chart-bar" th:style="${'height:' + (point.percent * 0.85) + '%'}">
+                                    <span class="revenue-chart-value"
+                                          th:text="${point.amount <= 0 ? '' : (point.amount >= 1000000 ? #numbers.formatDecimal(point.amount / 1000000, 1, 'POINT', 1, 'COMMA') + 'tr' : #numbers.formatDecimal(point.amount / 1000, 0, 'POINT', 0, 'COMMA') + 'k')}"></span>
+                                </div>
+                            </div>
+                            <span class="revenue-chart-label"
+                                  th:text="${stat.index % revenueChart.labelStep == 0 ? point.label : ''}"></span>
+                        </div>
+                    </div>
+                    <p th:unless="${revenueChart.hasData}" class="report-empty">Không có hóa đơn trong khoảng thời gian này.</p>
+                    <small class="best-seller-note">
+                        Doanh thu của hóa đơn đã thanh toán (không tính hóa đơn đã hủy, chưa trừ tiền hoàn trả hàng).
+                        Rê chuột lên từng cột để xem số tiền và số hóa đơn<span th:if="${revenueChart.monthly}">; khoảng thời gian dài hơn 2 tháng được gộp theo tháng</span>.
+                    </small>
+                </section>
                 <section class="best-sellers" aria-labelledby="best-sellers-title">
                     <div class="best-sellers-heading">
                         <h2 id="best-sellers-title">Mặt hàng bán chạy</h2>

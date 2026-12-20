@@ -37,11 +37,22 @@ public interface MatHangRepository extends JpaRepository<MatHang, Long> {
     @Query("select m from MatHang m where m.maMatHang = :id")
     java.util.Optional<MatHang> findByIdForUpdate(@Param("id") Long id);
 
-    // Trang tổng quan: mặt hàng sắp hết tồn
-    List<MatHang> findTop6ByDeletedAtIsNullAndQuantityInStockLessThanEqualOrderByQuantityInStockAscTenMatHangAsc(
-            Integer threshold);
+    // Trang tổng quan: mặt hàng có tồn kho đã chạm mức tối thiểu riêng của nó (kể cả hết hàng).
+    // Mức tối thiểu của hàng cân ký tính theo kg còn tồn kho lưu theo gam, nên nhân 1000.
+    @Query("""
+            select m from MatHang m
+            where m.deletedAt is null
+              and m.quantityInStock <= m.tonKhoToiThieu * (case when m.banTheoCan = true then 1000 else 1 end)
+            order by m.quantityInStock asc, m.tenMatHang asc
+            """)
+    List<MatHang> findLowStock(org.springframework.data.domain.Pageable pageable);
 
-    long countByDeletedAtIsNullAndQuantityInStockLessThanEqual(Integer threshold);
+    @Query("""
+            select count(m) from MatHang m
+            where m.deletedAt is null
+              and m.quantityInStock <= m.tonKhoToiThieu * (case when m.banTheoCan = true then 1000 else 1 end)
+            """)
+    long countLowStock();
 
     // Danh mục hàng
     long countByDanhMucAndDeletedAtIsNull(com.vuhuutuan.Project.model.DanhMuc danhMuc);

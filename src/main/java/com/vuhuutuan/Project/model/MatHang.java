@@ -72,8 +72,34 @@ public class MatHang {
     @Column(name = "quantity_in_stock", nullable = false)
     private Integer quantityInStock = 0;
 
+    /** Mức tồn kho tối thiểu, tính theo đơn vị tính giá (kg với hàng cân ký, còn lại là đơn vị tính). */
+    @Column(name = "ton_kho_toi_thieu", nullable = false)
+    @NotNull(message = "Vui lòng nhập mức tồn kho tối thiểu.")
+    @jakarta.validation.constraints.Min(value = 0, message = "Mức tồn kho tối thiểu không được âm.")
+    @jakarta.validation.constraints.Max(value = 1_000_000, message = "Mức tồn kho tối thiểu quá lớn.")
+    private Integer tonKhoToiThieu = 10;
+
     @Column(name = "da_xoa_luc")
     private LocalDateTime deletedAt;
+
+    public Integer getTonKhoToiThieu() {
+        return tonKhoToiThieu;
+    }
+
+    public void setTonKhoToiThieu(Integer tonKhoToiThieu) {
+        this.tonKhoToiThieu = tonKhoToiThieu;
+    }
+
+    /** Mức tối thiểu đổi sang đơn vị lưu kho (gam với hàng cân ký) để so với số lượng tồn. */
+    public int getTonKhoToiThieuCoSo() {
+        return (tonKhoToiThieu == null ? 0 : tonKhoToiThieu) * getHeSoGia();
+    }
+
+    /** Còn hàng nhưng đã chạm mức tồn kho tối thiểu: nên lập đơn đặt hàng. */
+    public boolean isSapHetHang() {
+        int stock = quantityInStock == null ? 0 : quantityInStock;
+        return stock > 0 && stock <= getTonKhoToiThieuCoSo();
+    }
 
     public Double getGiaApDung(LocalDateTime thoiDiem) {
         if (giaKhuyenMai == null || giaKhuyenMai <= 0) {

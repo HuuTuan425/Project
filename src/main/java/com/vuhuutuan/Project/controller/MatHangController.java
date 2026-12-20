@@ -1,6 +1,9 @@
 package com.vuhuutuan.Project.controller;
 
+import com.vuhuutuan.Project.config.SessionAuthInterceptor;
 import com.vuhuutuan.Project.model.LoaiMatHang;
+import com.vuhuutuan.Project.model.SessionUser;
+import jakarta.servlet.http.HttpSession;
 import com.vuhuutuan.Project.model.MatHang;
 import com.vuhuutuan.Project.service.MatHangService;
 import jakarta.validation.Valid;
@@ -20,11 +23,17 @@ import java.util.Arrays;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.NoSuchElementException;
 
 @Controller
 @RequestMapping("/mat-hang")
 public class MatHangController {
+    /** Lô còn hàng có hạn sử dụng trong vòng số ngày này được cảnh báo "sắp hết hạn". */
+    static final int EXPIRY_WARNING_DAYS = 7;
+    private static final String FILTER_LOW_STOCK = "sap-het-hang";
+    private static final String FILTER_EXPIRING = "sap-het-han";
+
     private final MatHangService matHangService;
 
     public MatHangController(MatHangService matHangService) {
@@ -32,7 +41,15 @@ public class MatHangController {
     }
 
     @GetMapping
-    public String danhSach(@RequestParam(required = false) String q, Model model) {
+    public String danhSach(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String canhBao,
+            Model model,
+            HttpSession session
+    ) {
+        // Thủ kho (và quản trị viên) được thêm, sửa, xóa; nhân viên mua hàng chỉ xem
+        SessionUser user = (SessionUser) session.getAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE);
+        model.addAttribute("canManageProducts", user != null && (user.isAdmin() || user.isWarehouse()));
         String search = q == null ? "" : q.trim();
         Long productId = null;
         if (!search.isEmpty()) {
@@ -44,8 +61,31 @@ public class MatHangController {
         }
         String query = search.isEmpty() ? null : "%" + search.toLowerCase(Locale.ROOT) + "%";
         List<MatHang> products = matHangService.searchProducts(productId, query);
+        Map<Long, MatHangService.ExpiryInfo> nearestExpiry =
+                matHangService.nearestExpiryDates(products, LocalDate.now());
+
+        // Đếm cảnh báo trên toàn bộ kết quả tìm kiếm, trước khi lọc theo loại cảnh báo
+        long lowStockCount = products.stream().filter(MatHang::isSapHetHang).count();
+        long expiringCount = products.stream()
+                .filter(product -> isExpiringSoon(nearestExpiry.get(product.getMaMatHang())))
+                .count();
+        String warningFilter = canhBao == null ? "" : canhBao.trim();
+        if (warningFilter.equals(FILTER_LOW_STOCK)) {
+            products = products.stream().filter(MatHang::isSapHetHang).toList();
+        } else if (warningFilter.equals(FILTER_EXPIRING)) {
+            products = products.stream()
+                    .filter(product -> isExpiringSoon(nearestExpiry.get(product.getMaMatHang())))
+                    .toList();
+        } else {
+            warningFilter = "";
+        }
+
         model.addAttribute("dsMatHang", products);
-        model.addAttribute("nearestExpiry", matHangService.nearestExpiryDates(products, LocalDate.now()));
+        model.addAttribute("nearestExpiry", nearestExpiry);
+        model.addAttribute("lowStockCount", lowStockCount);
+        model.addAttribute("expiringCount", expiringCount);
+        model.addAttribute("expiryWarningDays", EXPIRY_WARNING_DAYS);
+        model.addAttribute("canhBao", warningFilter);
         model.addAttribute("q", search);
         model.addAttribute("totalMatHang", products.size());
         return "mathang/danhsach";
@@ -143,6 +183,10 @@ public class MatHangController {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
         }
         return "redirect:/mat-hang";
+    }
+
+    private static boolean isExpiringSoon(MatHangService.ExpiryInfo expiry) {
+        return expiry != null && expiry.daysRemaining() <= EXPIRY_WARNING_DAYS;
     }
 
     private void addFormOptions(Model model) {

@@ -9,6 +9,11 @@ import com.vuhuutuan.Project.config.SessionAuthInterceptor;
 import com.vuhuutuan.Project.service.HoaDonService;
 import com.vuhuutuan.Project.service.KhachHangService;
 import com.vuhuutuan.Project.service.MatHangService;
+import com.vuhuutuan.Project.service.ReportExcelService;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import jakarta.servlet.http.HttpSession;
@@ -41,15 +46,18 @@ public class HoaDonController {
     private final HoaDonService hoaDonService;
     private final KhachHangService khachHangService;
     private final MatHangService matHangService;
+    private final ReportExcelService reportExcelService;
 
     public HoaDonController(
             HoaDonService hoaDonService,
             KhachHangService khachHangService,
-            MatHangService matHangService
+            MatHangService matHangService,
+            ReportExcelService reportExcelService
     ) {
         this.hoaDonService = hoaDonService;
         this.khachHangService = khachHangService;
         this.matHangService = matHangService;
+        this.reportExcelService = reportExcelService;
     }
 
     @GetMapping
@@ -184,6 +192,24 @@ public class HoaDonController {
         }
         model.addAttribute("summary", hoaDonService.summarize(from, to));
         return "hoadon/baocao";
+    }
+
+    @GetMapping("/bao-cao/excel")
+    public ResponseEntity<byte[]> xuatExcel(
+            @RequestParam LocalDate tuNgay,
+            @RequestParam LocalDate denNgay
+    ) {
+        if (tuNgay.isAfter(denNgay)) {
+            return ResponseEntity.badRequest().build();
+        }
+        byte[] file = reportExcelService.export(hoaDonService.summarize(tuNgay, denNgay));
+        String fileName = "bao-cao-doanh-thu_" + tuNgay + "_" + denNgay + ".xlsx";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(fileName).build().toString())
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(file);
     }
 
     @GetMapping("/{id}")

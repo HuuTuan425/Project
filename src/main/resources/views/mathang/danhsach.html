@@ -9,10 +9,30 @@
                     <h1>Quản lý mặt hàng</h1>
                     <p class="list-count" th:text="${'Hiển thị ' + totalMatHang + ' mặt hàng'}"></p>
                 </div>
-                <a th:if="${isAdmin}" th:href="@{/mat-hang/them}" class="btn btn-success">＋ Thêm mặt hàng</a>
+                <a th:if="${canManageProducts}" th:href="@{/mat-hang/them}" class="btn btn-success">＋ Thêm mặt hàng</a>
             </div>
             <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
             <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+            <div class="stock-alerts" th:if="${lowStockCount > 0 or expiringCount > 0}" role="status">
+                <a th:if="${lowStockCount > 0}" class="stock-alert is-low-stock"
+                   th:href="@{/mat-hang(q=${q}, canhBao='sap-het-hang')}"
+                   th:classappend="${canhBao == 'sap-het-hang'} ? 'is-active' : ''">
+                    <span class="stock-alert-icon" aria-hidden="true">!</span>
+                    <span>
+                        <strong th:text="${lowStockCount + ' mặt hàng sắp hết hàng'}"></strong>
+                        <small>Tồn kho đã chạm mức tối thiểu, cần lên phiếu nhập.</small>
+                    </span>
+                </a>
+                <a th:if="${expiringCount > 0}" class="stock-alert is-expiring"
+                   th:href="@{/mat-hang(q=${q}, canhBao='sap-het-han')}"
+                   th:classappend="${canhBao == 'sap-het-han'} ? 'is-active' : ''">
+                    <span class="stock-alert-icon" aria-hidden="true">⏱</span>
+                    <span>
+                        <strong th:text="${expiringCount + ' mặt hàng có lô sắp hết hạn'}"></strong>
+                        <small th:text="${'Hạn sử dụng còn từ ' + expiryWarningDays + ' ngày trở xuống, nên ưu tiên bán trước.'}"></small>
+                    </span>
+                </a>
+            </div>
             <p class="product-expiry-note">Hạn sử dụng hiển thị là hạn gần nhất trong các lô còn hàng.</p>
             <form th:action="@{/mat-hang}" method="get" class="customer-filter product-filter">
                 <div>
@@ -20,13 +40,22 @@
                     <input id="product-search" type="search" name="q" th:value="${q}"
                            placeholder="Tìm theo mã, tên mặt hàng hoặc hãng sản xuất...">
                 </div>
+                <div>
+                    <label for="product-warning">Cảnh báo</label>
+                    <select id="product-warning" name="canhBao">
+                        <option value="" th:selected="${#strings.isEmpty(canhBao)}">Tất cả mặt hàng</option>
+                        <option value="sap-het-hang" th:selected="${canhBao == 'sap-het-hang'}">Sắp hết hàng</option>
+                        <option value="sap-het-han" th:selected="${canhBao == 'sap-het-han'}">Sắp hết hạn</option>
+                    </select>
+                </div>
                 <button type="submit" class="btn btn-primary">Tìm kiếm</button>
-                <a th:if="${not #strings.isEmpty(q)}" th:href="@{/mat-hang}"
+                <a th:if="${not #strings.isEmpty(q) or not #strings.isEmpty(canhBao)}" th:href="@{/mat-hang}"
                    class="btn btn-secondary">Xóa bộ lọc</a>
             </form>
 
             <div th:if="${#lists.isEmpty(dsMatHang)}" class="invoice-no-results" role="status" aria-live="polite">
-                <strong th:if="${#strings.isEmpty(q)}">Chưa có mặt hàng nào.</strong>
+                <strong th:if="${#strings.isEmpty(q) and #strings.isEmpty(canhBao)}">Chưa có mặt hàng nào.</strong>
+                <strong th:if="${#strings.isEmpty(q) and not #strings.isEmpty(canhBao)}">Không có mặt hàng nào cần cảnh báo.</strong>
                 <strong th:if="${not #strings.isEmpty(q)}">
                     Không tìm thấy mặt hàng phù hợp với từ khóa “<span th:text="${q}"></span>”.
                 </strong>
@@ -56,14 +85,18 @@
                             <td th:text="${mh.loaiMatHang.displayName}"></td>
                             <td th:text="${#strings.isEmpty(mh.hangSanXuat) ? '-' : mh.hangSanXuat}"></td>
                             <td class="text-center"
-                                th:text="${#numbers.formatDecimal(mh.giaBanGoc, 0, 'COMMA', 0, 'POINT') + ' đ'}"></td>
+                                th:text="${#numbers.formatDecimal(mh.giaBanGoc, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
                             <td class="text-center"
-                                th:text="${mh.giaKhuyenMai != null ? #numbers.formatDecimal(mh.giaKhuyenMai, 0, 'COMMA', 0, 'POINT') + ' đ' : '-'}"></td>
-                            <td class="text-center" th:text="${mh.quantityInStock}"></td>
+                                th:text="${mh.giaKhuyenMai != null ? #numbers.formatDecimal(mh.giaKhuyenMai, 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}"></td>
+                            <td class="text-center">
+                                <span th:text="${mh.quantityInStock}"></span>
+                                <small class="product-min-stock" th:text="${'Tối thiểu: ' + mh.tonKhoToiThieu}"></small>
+                            </td>
                             <td class="text-center product-expiry" th:with="expiry=${nearestExpiry[mh.maMatHang]}">
                                 <th:block th:if="${expiry != null}">
                                     <span th:text="${#temporals.format(expiry.date, 'dd/MM/yyyy')}"></span>
-                                    <span th:class="${expiry.daysRemaining &lt; 0 ? 'product-expiry-days is-expired' : 'product-expiry-days'}"
+                                    <span th:class="${expiry.daysRemaining &lt; 0 ? 'product-expiry-days is-expired'
+                                              : (expiry.daysRemaining &lt;= expiryWarningDays ? 'product-expiry-days is-expiring' : 'product-expiry-days')}"
                                           th:text="${expiry.daysRemaining &lt; 0 ? 'Đã quá hạn ' + -expiry.daysRemaining + ' ngày'
                                               : (expiry.daysRemaining == 0 ? 'Hết hạn hôm nay'
                                               : 'Còn ' + expiry.daysRemaining + ' ngày')}"></span>
@@ -75,14 +108,15 @@
                             <td class="text-center">
                                 <span th:class="${mh.conHang ? 'invoice-badge is-paid' : 'invoice-badge is-cancelled'}"
                                       th:text="${mh.trangThaiHienThi}"></span>
+                                <span th:if="${mh.conHang and mh.sapHetHang}" class="invoice-badge is-low-stock">Sắp hết hàng</span>
                             </td>
                             <td class="text-center">
                                 <div class="customer-actions">
-                                    <a th:if="${isAdmin}" th:href="@{/mat-hang/sua/{id}(id=${mh.maMatHang})}"
+                                    <a th:if="${canManageProducts}" th:href="@{/mat-hang/sua/{id}(id=${mh.maMatHang})}"
                                        class="btn btn-sm btn-outline-primary">
                                         <span aria-hidden="true">✏️</span> Sửa
                                     </a>
-                                    <button th:if="${isAdmin}" type="button"
+                                    <button th:if="${canManageProducts}" type="button"
                                             class="btn btn-sm btn-outline-danger product-delete-trigger"
                                             th:attr="data-delete-url=@{/mat-hang/xoa/{id}(id=${mh.maMatHang})},
                                                      data-product-name=${mh.tenMatHang}">

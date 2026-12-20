@@ -19,6 +19,10 @@
                     <input id="denNgay" type="date" name="denNgay" th:value="${denNgay}" required>
                 </div>
                 <button type="submit" class="btn btn-primary">Xem báo cáo</button>
+                <a th:if="${summary}" class="btn btn-success"
+                   th:href="@{/hoa-don/bao-cao/excel(tuNgay=${tuNgay}, denNgay=${denNgay})}">
+                    <span aria-hidden="true">⬇</span> Xuất Excel
+                </a>
             </form>
             <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
             <div th:if="${summary}" class="report-summary">
@@ -39,7 +43,7 @@
                         </span>
                         <div>
                             <p>Tổng doanh thu</p>
-                            <strong th:text="${#numbers.formatDecimal(summary.revenue, 0, 'COMMA', 0, 'POINT') + ' đ'}"></strong>
+                            <strong th:text="${#numbers.formatDecimal(summary.revenue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
                         </div>
                     </article>
                     <article class="report-stat-card is-invoices">
@@ -57,7 +61,7 @@
                         </span>
                         <div>
                             <p>Tổng giá vốn</p>
-                            <strong th:text="${#numbers.formatDecimal(summary.cost, 0, 'COMMA', 0, 'POINT') + ' đ'}"></strong>
+                            <strong th:text="${#numbers.formatDecimal(summary.cost, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
                         </div>
                     </article>
                     <article th:class="${summary.grossProfit.compareTo(T(java.math.BigDecimal).ZERO) >= 0 ? 'report-stat-card is-profit' : 'report-stat-card is-profit is-negative'}">
@@ -66,17 +70,51 @@
                         </span>
                         <div>
                             <p>Lợi nhuận gộp</p>
-                            <strong th:text="${#numbers.formatDecimal(summary.grossProfit, 0, 'COMMA', 0, 'POINT') + ' đ'}"></strong>
+                            <strong th:text="${#numbers.formatDecimal(summary.grossProfit, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
                         </div>
                     </article>
                 </div>
                 <div class="report-notes">
                     <p>Doanh thu của dòng hàng đã có giá vốn:
-                        <strong th:text="${#numbers.formatDecimal(summary.costedRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}"></strong>
+                        <strong th:text="${#numbers.formatDecimal(summary.costedRevenue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
                     </p>
                     <small th:if="${summary.detailsWithoutCost > 0}"
                            th:text="${'Chưa thể tính lợi nhuận cho ' + summary.detailsWithoutCost + ' dòng hàng từ hóa đơn cũ chưa lưu giá vốn.'}"></small>
                     <small>Chỉ số lợi nhuận chưa trừ chi phí vận hành. Hóa đơn đã hủy không được tính vào doanh thu và lợi nhuận.</small>
+                </div>
+                <div class="report-charts">
+                    <article class="report-chart-card">
+                        <h2 th:text="${summary.monthly() ? 'Doanh thu theo tháng' : 'Doanh thu theo ngày'}"></h2>
+                        <div class="revenue-chart" role="img"
+                             th:attr="aria-label=${summary.monthly() ? 'Biểu đồ cột doanh thu theo tháng' : 'Biểu đồ cột doanh thu theo ngày'}"
+                             th:with="labelStep=${(#lists.size(summary.revenueByPeriod) + 11) / 12}">
+                            <div class="revenue-chart-bar" th:each="period, stat : ${summary.revenueByPeriod}"
+                                 th:title="${period.label + ': ' + #numbers.formatDecimal(period.revenue, 0, 'POINT', 0, 'COMMA') + ' đ (' + period.invoiceCount + ' hóa đơn)'}">
+                                <span class="revenue-chart-fill" th:style="${'height:' + period.percent + '%'}"></span>
+                                <small class="revenue-chart-label"
+                                       th:text="${stat.index % labelStep == 0 ? period.label : ''}"></small>
+                            </div>
+                        </div>
+                        <p class="report-chart-hint">Rê chuột lên từng cột để xem doanh thu chi tiết.</p>
+                    </article>
+                    <article class="report-chart-card">
+                        <h2>Top 5 mặt hàng bán chạy</h2>
+                        <ol class="top-products" th:if="${not #lists.isEmpty(summary.topProducts)}">
+                            <li th:each="product : ${summary.topProducts}">
+                                <div class="top-product-row">
+                                    <span class="top-product-name" th:text="${product.productName}"></span>
+                                    <strong th:text="${#numbers.formatDecimal(product.sales, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                                </div>
+                                <div class="top-product-track">
+                                    <span th:style="${'width:' + product.percent + '%'}"></span>
+                                </div>
+                                <small th:text="${'Đã bán ' + product.quantity + ' sản phẩm'}"></small>
+                            </li>
+                        </ol>
+                        <p th:if="${#lists.isEmpty(summary.topProducts)}" class="report-empty">
+                            Chưa có mặt hàng nào được bán trong khoảng thời gian này.
+                        </p>
+                    </article>
                 </div>
                 <div class="report-table-heading">
                     <h2>Doanh thu theo thu ngân</h2>
@@ -91,7 +129,7 @@
                             <tr th:each="cashier : ${summary.cashierSales}">
                                 <td th:text="${cashier.cashier}"></td>
                                 <td class="report-count-cell" th:text="${cashier.invoiceCount}"></td>
-                                <td th:text="${#numbers.formatDecimal(cashier.revenue, 0, 'COMMA', 0, 'POINT') + ' đ'}"></td>
+                                <td th:text="${#numbers.formatDecimal(cashier.revenue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(summary.cashierSales)}">
                                 <td colspan="3" class="report-empty">Không có hóa đơn trong khoảng thời gian này.</td>

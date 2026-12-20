@@ -123,7 +123,7 @@ public class PurchasingController {
         proposal.setAddress(form.getAddress());
         purchasingService.createSupplierProposal(proposal, currentUsername(session));
         redirectAttributes.addFlashAttribute(
-                "successMessage", "Đã gửi đề xuất nhà cung cấp để quản trị viên xem xét.");
+                "successMessage", "Đã gửi đề xuất nhà cung cấp để nhân viên mua hàng xem xét.");
         return "redirect:/nhap-hang/nha-cung-cap";
     }
 

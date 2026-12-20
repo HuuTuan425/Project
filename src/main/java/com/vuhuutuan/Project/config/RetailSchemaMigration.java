@@ -88,6 +88,22 @@ public class RetailSchemaMigration implements ApplicationRunner {
                 );
                 logger.info("Added inventory quantity; existing products start at zero and require stocktaking.");
             }
+            // Mức tồn kho tối thiểu: xuống dưới mức này thì mặt hàng được cảnh báo "sắp hết hàng".
+            ensureColumn(statement, metadata, catalog, "mat_hang", "ton_kho_toi_thieu",
+                    "ALTER TABLE mat_hang ADD COLUMN ton_kho_toi_thieu INT NOT NULL DEFAULT 10");
+            // Nhật ký thao tác: ai làm gì, lúc nào.
+            statement.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS nhat_ky_thao_tac (
+                        id BIGINT NOT NULL AUTO_INCREMENT,
+                        thoi_gian DATETIME NOT NULL,
+                        ten_dang_nhap VARCHAR(50) NOT NULL,
+                        chuc_nang VARCHAR(60) NOT NULL,
+                        noi_dung VARCHAR(500) NOT NULL,
+                        duong_dan VARCHAR(255) NULL,
+                        PRIMARY KEY (id),
+                        KEY idx_nhat_ky_thoi_gian (thoi_gian)
+                    )
+                    """);
             if (columnExists(metadata, catalog, "mat_hang", "trang_thai")) {
                 statement.executeUpdate("ALTER TABLE mat_hang DROP COLUMN trang_thai");
             }

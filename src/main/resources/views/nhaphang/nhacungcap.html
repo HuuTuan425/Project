@@ -12,7 +12,7 @@
             <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
             <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
             <form th:if="${isAdmin or isPurchasing}" th:action="@{/nhap-hang/nha-cung-cap}"
-                  th:object="${supplierForm}" method="post">
+                  th:object="${supplierForm}" method="post" novalidate>
                 <input type="hidden" th:field="*{id}">
                 <div class="supplier-form-grid">
                     <div class="form-group">
@@ -30,6 +30,7 @@
                         <label for="email">Email</label>
                         <input id="email" type="email" th:field="*{email}" maxlength="150"
                                placeholder="Ví dụ: lienhe@nhacungcap.vn" autocomplete="email">
+                        <small class="field-error" th:errors="*{email}"></small>
                     </div>
                     <div class="form-group">
                         <label for="address">Địa chỉ</label>
@@ -50,7 +51,7 @@
             <form th:if="${isWarehouse}" th:action="@{/nhap-hang/nha-cung-cap/de-xuat}"
                   th:object="${supplierProposalForm}" method="post" class="supplier-proposal-form" novalidate>
                 <h2>Đề xuất nhà cung cấp mới</h2>
-                <p>Đề xuất sẽ được quản trị viên xem xét trước khi thêm vào danh sách chính thức.</p>
+                <p>Đề xuất sẽ được nhân viên mua hàng xem xét trước khi thêm vào danh sách chính thức.</p>
                 <div class="supplier-form-grid">
                     <div class="form-group">
                         <label for="proposal-name">Tên nhà cung cấp</label>
@@ -101,7 +102,7 @@
                                 </td>
                                 <td th:text="${#strings.isEmpty(proposal.address) ? '-' : proposal.address}"></td>
                                 <td th:text="${proposal.requestedBy}"></td>
-                                <td th:text="${proposal.status}"></td>
+                                <td th:text="${proposal.status.displayName}"></td>
                                 <td th:if="${isAdmin or isPurchasing}" class="table-actions">
                                     <div th:if="${proposal.status.name() == 'PENDING'}" class="supplier-actions">
                                         <form th:action="@{/nhap-hang/nha-cung-cap/de-xuat/{id}/duyet(id=${proposal.id})}"

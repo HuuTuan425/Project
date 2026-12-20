@@ -28,16 +28,16 @@
                         <td th:text="${line.quantity}"></td>
                         <td th:text="${line.receivedQuantity}"></td>
                         <td th:text="${line.quantity - line.receivedQuantity}"></td>
-                        <td th:text="${#numbers.formatDecimal(line.unitCost, 0, 'COMMA', 0, 'POINT') + ' đ'}"></td>
-                        <td th:text="${#numbers.formatDecimal(line.unitCost * line.quantity, 0, 'COMMA', 0, 'POINT') + ' đ'}"></td>
+                        <td th:text="${#numbers.formatDecimal(line.unitCost, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                        <td th:text="${#numbers.formatDecimal(line.unitCost * line.quantity, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
                         <td th:text="${line.expiryDate != null ? #temporals.format(line.expiryDate, 'dd/MM/yyyy') : 'Không có'}"></td>
                     </tr>
                 </tbody>
             </table>
-            <p>Tổng giá trị đặt hàng: <strong th:text="${#numbers.formatDecimal(purchaseOrder.totalCost, 0, 'COMMA', 0, 'POINT') + ' đ'}"></strong></p>
+            <p>Tổng giá trị đặt hàng: <strong th:text="${#numbers.formatDecimal(purchaseOrder.totalCost, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong></p>
             <div class="purchase-receive-actions">
                 <form th:if="${canReceiveOrders and purchaseOrder.status.name() != 'RECEIVED'}"
-                      th:action="@{/nhap-hang/{id}/nhan(id=${purchaseOrder.id})}" method="post">
+                      th:action="@{/nhap-hang/{id}/nhan(id=${purchaseOrder.id})}" method="post" novalidate>
                     <div class="purchase-line form-group" th:each="line, row : ${purchaseOrder.lines}">
                         <label th:for="${'received-' + row.index}"
                                th:text="${line.product.tenMatHang + ' — số lượng thực nhận'}"></label>

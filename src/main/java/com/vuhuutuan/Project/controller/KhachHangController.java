@@ -85,6 +85,7 @@ public class KhachHangController {
             Model model,
             RedirectAttributes redirectAttributes
     ) {
+        validatePhone(khachHang, bindingResult);
         if (bindingResult.hasErrors()) {
             model.addAttribute("loaiKhachHangs", Arrays.asList(LoaiKhachHang.values()));
             model.addAttribute("fromSale", isCashier(session));
@@ -121,6 +122,7 @@ public class KhachHangController {
             redirectAttributes.addFlashAttribute("errorMessage", "Không tìm thấy khách hàng.");
             return "redirect:/khach-hang";
         }
+        validatePhone(khachHang, bindingResult);
         if (bindingResult.hasErrors()) {
             model.addAttribute("loaiKhachHangs", Arrays.asList(LoaiKhachHang.values()));
             model.addAttribute("fromSale", false);
@@ -146,6 +148,14 @@ public class KhachHangController {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
         }
         return "redirect:/khach-hang";
+    }
+
+    // Kiểm tra ở controller thay vì trên entity, để khách hàng cũ chưa có số điện thoại
+    // vẫn lập hóa đơn và cộng điểm được bình thường.
+    private void validatePhone(KhachHang khachHang, BindingResult bindingResult) {
+        if (khachHang.getSoDienThoai() == null || khachHang.getSoDienThoai().isBlank()) {
+            bindingResult.rejectValue("soDienThoai", "required", "Số điện thoại không được để trống.");
+        }
     }
 
     private boolean isCashier(HttpSession session) {

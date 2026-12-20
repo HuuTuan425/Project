@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Nhật ký thao tác')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Nhật ký thao tác</h1>
+                    <p class="list-count"
+                       th:text="${'Ghi lại các thao tác thay đổi dữ liệu và đăng nhập · ' + logs.totalElements + ' dòng'}"></p>
+                </div>
+            </div>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+            <form th:action="@{/nhat-ky}" method="get" class="invoice-filter">
+                <div class="invoice-search-field">
+                    <label for="audit-search">Tìm kiếm</label>
+                    <input id="audit-search" type="search" name="q" th:value="${q}"
+                           placeholder="Tên đăng nhập hoặc nội dung">
+                </div>
+                <div>
+                    <label for="audit-module">Chức năng</label>
+                    <select id="audit-module" name="chucNang">
+                        <option value="" th:selected="${chucNang == ''}">Tất cả chức năng</option>
+                        <option th:each="module : ${modules}" th:value="${module}" th:text="${module}"
+                                th:selected="${chucNang == module}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label for="audit-from">Từ ngày</label>
+                    <input id="audit-from" type="date" name="tuNgay" th:value="${tuNgay}">
+                </div>
+                <div>
+                    <label for="audit-to">Đến ngày</label>
+                    <input id="audit-to" type="date" name="denNgay" th:value="${denNgay}">
+                </div>
+                <button type="submit" class="btn btn-primary">Lọc</button>
+                <a th:href="@{/nhat-ky}" class="invoice-reset-button" title="Xóa bộ lọc" aria-label="Xóa bộ lọc">↻</a>
+            </form>
+
+            <div th:if="${logs.totalElements == 0}" class="invoice-no-results" role="status" aria-live="polite">
+                <strong>Không có dòng nhật ký nào phù hợp.</strong>
+            </div>
+
+            <div th:if="${logs.totalElements > 0}" class="invoice-history-scroll">
+                <table class="invoice-history-table audit-table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Thời gian</th>
+                            <th scope="col">Người thực hiện</th>
+                            <th scope="col">Chức năng</th>
+                            <th scope="col">Nội dung</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="log : ${logs.content}">
+                            <td class="audit-time" th:text="${#temporals.format(log.time, 'dd/MM/yyyy HH:mm:ss')}"></td>
+                            <td><strong th:text="${log.username}"></strong></td>
+                            <td><span class="audit-module" th:text="${log.module}"></span></td>
+                            <td>
+                                <span th:text="${log.description}"></span>
+                                <small class="audit-path" th:if="${log.path}" th:text="${' ' + log.path}"></small>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <nav th:if="${logs.totalElements > 0}" class="pagination-bar" aria-label="Phân trang nhật ký">
+                <span class="pagination-summary"
+                      th:text="${'Trang ' + (currentPage + 1) + '/' + totalPages}"></span>
+                <div class="pagination-controls">
+                    <a th:if="${currentPage > 0}" class="pagination-link"
+                       th:href="@{/nhat-ky(q=${q},chucNang=${chucNang},tuNgay=${tuNgay},denNgay=${denNgay},page=${currentPage - 1})}">Trước</a>
+                    <span th:unless="${currentPage > 0}" class="pagination-link is-disabled">Trước</span>
+                    <a th:each="pageNumber : ${#numbers.sequence(0, totalPages - 1)}"
+                       th:if="${pageNumber >= currentPage - 2 and pageNumber <= currentPage + 2}"
+                       th:class="${pageNumber == currentPage ? 'pagination-link is-current' : 'pagination-link'}"
+                       th:attr="aria-current=${pageNumber == currentPage ? 'page' : null}"
+                       th:href="@{/nhat-ky(q=${q},chucNang=${chucNang},tuNgay=${tuNgay},denNgay=${denNgay},page=${pageNumber})}"
+                       th:text="${pageNumber + 1}"></a>
+                    <a th:if="${currentPage + 1 < totalPages}" class="pagination-link"
+                       th:href="@{/nhat-ky(q=${q},chucNang=${chucNang},tuNgay=${tuNgay},denNgay=${denNgay},page=${currentPage + 1})}">Sau</a>
+                    <span th:unless="${currentPage + 1 < totalPages}" class="pagination-link is-disabled">Sau</span>
+                </div>
+            </nav>
+        </section>
+    </div>
+</body>
+</html>

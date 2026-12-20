@@ -401,11 +401,100 @@ public class HoaDonService {
                 .toList();
         return new SalesSummary(
                 from, to, invoices.size(), revenue, cost, costedRevenue,
-                costedRevenue.subtract(cost), detailsWithoutCost, cashierSales
+                costedRevenue.subtract(cost), detailsWithoutCost, cashierSales,
+                revenueByPeriod(invoices, from, to), topProducts(invoices, TOP_PRODUCT_LIMIT)
         );
     }
 
+    /**
+     * Doanh thu theo từng ngày (khoảng ngắn) hoặc từng tháng (khoảng dài hơn 62 ngày),
+     * có cả các ngày/tháng không bán được để biểu đồ không bị "nhảy cóc".
+     */
+    private List<PeriodRevenue> revenueByPeriod(List<HoaDon> invoices, LocalDate from, LocalDate to) {
+        boolean monthly = java.time.temporal.ChronoUnit.DAYS.between(from, to) > 62;
+        java.time.format.DateTimeFormatter labelFormat =
+                java.time.format.DateTimeFormatter.ofPattern(monthly ? "MM/yyyy" : "dd/MM");
+        Map<LocalDate, BigDecimal> totals = new TreeMap<>();
+        Map<LocalDate, Long> counts = new TreeMap<>();
+        LocalDate cursor = monthly ? from.withDayOfMonth(1) : from;
+        while (!cursor.isAfter(to)) {
+            totals.put(cursor, BigDecimal.ZERO);
+            counts.put(cursor, 0L);
+            cursor = monthly ? cursor.plusMonths(1) : cursor.plusDays(1);
+        }
+        for (HoaDon invoice : invoices) {
+            LocalDate day = invoice.getThoiGianThanhToan().toLocalDate();
+            LocalDate key = monthly ? day.withDayOfMonth(1) : day;
+            BigDecimal total = invoice.getTongTien() == null
+                    ? BigDecimal.ZERO : BigDecimal.valueOf(invoice.getTongTien());
+            totals.merge(key, total, BigDecimal::add);
+            counts.merge(key, 1L, Long::sum);
+        }
+        BigDecimal max = totals.values().stream().max(Comparator.naturalOrder()).orElse(BigDecimal.ZERO);
+        return totals.entrySet().stream()
+                .map(entry -> new PeriodRevenue(
+                        entry.getKey().format(labelFormat),
+                        counts.get(entry.getKey()),
+                        entry.getValue().setScale(2, RoundingMode.HALF_UP),
+                        percentOf(entry.getValue(), max)))
+                .toList();
+    }
+
+    /** Các mặt hàng có doanh số (giá bán × số lượng, trước giảm trừ điểm) cao nhất. */
+    private List<ProductSales> topProducts(List<HoaDon> invoices, int limit) {
+        Map<Long, String> names = new LinkedHashMap<>();
+        Map<Long, Long> quantities = new LinkedHashMap<>();
+        Map<Long, BigDecimal> sales = new LinkedHashMap<>();
+        for (HoaDon invoice : invoices) {
+            if (invoice.getChiTiet() == null) {
+                continue;
+            }
+            for (ChiTietHoaDon detail : invoice.getChiTiet()) {
+                if (detail.getMatHang() == null || detail.getSoLuong() == null) {
+                    continue;
+                }
+                Long productId = detail.getMatHang().getMaMatHang();
+                names.putIfAbsent(productId, detail.getMatHang().getTenMatHang());
+                quantities.merge(productId, (long) detail.getSoLuong(), Long::sum);
+                Double lineTotal = detail.getThanhTien();
+                sales.merge(productId, lineTotal == null ? BigDecimal.ZERO : BigDecimal.valueOf(lineTotal),
+                        BigDecimal::add);
+            }
+        }
+        List<Long> ranked = sales.entrySet().stream()
+                .sorted(Map.Entry.<Long, BigDecimal>comparingByValue().reversed())
+                .limit(limit)
+                .map(Map.Entry::getKey)
+                .toList();
+        BigDecimal max = ranked.isEmpty() ? BigDecimal.ZERO : sales.get(ranked.getFirst());
+        return ranked.stream()
+                .map(id -> new ProductSales(
+                        names.get(id),
+                        quantities.get(id),
+                        sales.get(id).setScale(2, RoundingMode.HALF_UP),
+                        percentOf(sales.get(id), max)))
+                .toList();
+    }
+
+    private static int percentOf(BigDecimal value, BigDecimal max) {
+        if (max.signum() <= 0 || value.signum() <= 0) {
+            return 0;
+        }
+        // Tối thiểu 2% để cột có doanh thu nhỏ vẫn nhìn thấy được
+        int percent = value.multiply(BigDecimal.valueOf(100)).divide(max, 0, RoundingMode.HALF_UP).intValue();
+        return Math.max(2, percent);
+    }
+
+    private static final int TOP_PRODUCT_LIMIT = 5;
+
     public record CashierSales(String cashier, long invoiceCount, BigDecimal revenue) {
+    }
+
+    /** Một cột trên biểu đồ doanh thu; percent là chiều cao so với cột cao nhất. */
+    public record PeriodRevenue(String label, long invoiceCount, BigDecimal revenue, int percent) {
+    }
+
+    public record ProductSales(String productName, long quantity, BigDecimal sales, int percent) {
     }
 
     public record SalesSummary(
@@ -417,7 +506,13 @@ public class HoaDonService {
             BigDecimal costedRevenue,
             BigDecimal grossProfit,
             long detailsWithoutCost,
-            List<CashierSales> cashierSales
+            List<CashierSales> cashierSales,
+            List<PeriodRevenue> revenueByPeriod,
+            List<ProductSales> topProducts
     ) {
+        /** true khi biểu đồ gộp theo tháng thay vì theo ngày. */
+        public boolean monthly() {
+            return java.time.temporal.ChronoUnit.DAYS.between(from, to) > 62;
+        }
     }
 }

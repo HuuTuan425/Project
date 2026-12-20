@@ -1936,6 +1936,16 @@ body.auth-page {
     color: #991b1b;
 }
 
+.invoice-badge.is-late {
+    display: flex;
+    width: fit-content;
+    margin: 4px auto 0;
+    padding: 2px 8px;
+    background: #fee2e2;
+    color: #991b1b;
+    font-size: 0.72rem;
+}
+
 .invoice-actions .btn-success {
     background: #2563eb;
     border-color: #2563eb;
@@ -2298,8 +2308,7 @@ body.auth-page {
 }
 
 .confirmation-dialog::backdrop {
-    background: rgb(15 23 42 / 55%);
-    backdrop-filter: blur(2px);
+    background: rgb(15 23 42 / 35%);
 }
 
 .confirmation-dialog-dismiss {
@@ -3034,5 +3043,263 @@ body.auth-page {
     *::after {
         scroll-behavior: auto !important;
         transition-duration: 0.01ms !important;
+    }
+}
+
+/* ===== Cảnh báo tồn kho & hạn sử dụng (trang Mặt hàng) ===== */
+.product-filter {
+    grid-template-columns: minmax(240px, 1fr) minmax(170px, 210px) auto auto;
+}
+
+.stock-alerts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+}
+
+.stock-alert {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid;
+    border-radius: 12px;
+    color: inherit;
+    text-decoration: none;
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.stock-alert:hover,
+.stock-alert.is-active {
+    box-shadow: 0 6px 18px rgb(15 23 42 / 10%);
+    transform: translateY(-1px);
+}
+
+.stock-alert.is-active {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+.stock-alert strong {
+    display: block;
+}
+
+.stock-alert small {
+    color: #475569;
+}
+
+.stock-alert-icon {
+    display: inline-flex;
+    flex: 0 0 34px;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    color: #fff;
+    font-weight: 800;
+}
+
+.stock-alert.is-low-stock {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+.stock-alert.is-low-stock .stock-alert-icon {
+    background: #dc2626;
+}
+
+.stock-alert.is-expiring {
+    border-color: #fde68a;
+    background: #fffbeb;
+    color: #92400e;
+}
+
+.stock-alert.is-expiring .stock-alert-icon {
+    background: #d97706;
+}
+
+.product-min-stock {
+    display: block;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+}
+
+.product-expiry-days.is-expiring {
+    color: #b45309;
+    font-weight: 700;
+}
+
+.invoice-badge.is-low-stock {
+    display: flex;
+    width: fit-content;
+    margin: 4px auto 0;
+    background: #fef3c7;
+    color: #92400e;
+}
+
+/* ===== Biểu đồ trong báo cáo doanh thu ===== */
+.report-filter {
+    grid-template-columns: repeat(2, minmax(180px, 250px)) 160px 160px;
+}
+
+.report-charts {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 12px;
+}
+
+.report-chart-card {
+    min-width: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.report-chart-card h2 {
+    margin: 0 0 12px;
+    font-size: 1rem;
+}
+
+.revenue-chart {
+    display: flex;
+    align-items: stretch;
+    gap: 3px;
+    height: 220px;
+    padding: 0 2px 22px;
+    border-bottom: 1px solid var(--color-border);
+    background: repeating-linear-gradient(
+        to top,
+        transparent 0,
+        transparent calc(25% - 1px),
+        #eef2f7 calc(25% - 1px),
+        #eef2f7 25%
+    );
+}
+
+.revenue-chart-bar {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.revenue-chart-fill {
+    display: block;
+    width: 100%;
+    max-width: 38px;
+    border-radius: 4px 4px 0 0;
+    background: var(--color-primary);
+    transition: background 0.15s ease;
+}
+
+.revenue-chart-bar:hover .revenue-chart-fill {
+    background: var(--color-primary-dark);
+}
+
+.revenue-chart-label {
+    position: absolute;
+    bottom: -20px;
+    color: var(--color-muted);
+    font-size: 0.7rem;
+    white-space: nowrap;
+}
+
+.report-chart-hint {
+    margin: 8px 0 0;
+    color: var(--color-muted);
+    font-size: 0.8rem;
+}
+
+.top-products {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding-left: 20px;
+}
+
+.top-product-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.top-product-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.top-product-track {
+    height: 8px;
+    margin: 5px 0 3px;
+    border-radius: 999px;
+    background: #eef2f7;
+}
+
+.top-product-track span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #16a34a;
+}
+
+.top-products small {
+    color: var(--color-muted);
+}
+
+/* ===== Nhật ký thao tác ===== */
+.audit-table {
+    min-width: 900px;
+}
+
+.audit-time {
+    white-space: nowrap;
+}
+
+.audit-module {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #e0e7ff;
+    color: #3730a3;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.audit-path {
+    color: var(--color-muted);
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.78rem;
+}
+
+@media (max-width: 900px) {
+    .product-filter {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .report-filter {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .report-charts {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 650px) {
+    .product-filter,
+    .report-filter {
+        grid-template-columns: 1fr;
+    }
+
+    .report-filter > .btn {
+        width: 100%;
     }
 }

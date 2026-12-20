@@ -1,6 +1,7 @@
 package com.vuhuutuan.Project.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -50,8 +51,28 @@ public class MatHang {
     @Column(name = "quantity_in_stock", nullable = false)
     private Integer quantityInStock = 0;
 
+    @Column(name = "ton_kho_toi_thieu", nullable = false)
+    @NotNull(message = "Vui lòng nhập mức tồn kho tối thiểu.")
+    @Min(value = 0, message = "Mức tồn kho tối thiểu không được âm.")
+    private Integer tonKhoToiThieu = 10;
+
     @Column(name = "da_xoa_luc")
     private LocalDateTime deletedAt;
+
+    /** Tồn kho đã chạm hoặc xuống dưới mức tối thiểu (kể cả hết hàng). */
+    public boolean isSapHetHang() {
+        int stock = quantityInStock == null ? 0 : quantityInStock;
+        int minimum = tonKhoToiThieu == null ? 0 : tonKhoToiThieu;
+        return stock <= minimum;
+    }
+
+    public Integer getTonKhoToiThieu() {
+        return tonKhoToiThieu;
+    }
+
+    public void setTonKhoToiThieu(Integer tonKhoToiThieu) {
+        this.tonKhoToiThieu = tonKhoToiThieu;
+    }
 
     public Double getGiaApDung(LocalDateTime thoiDiem) {
         if (giaKhuyenMai == null || giaKhuyenMai <= 0) {

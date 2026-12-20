@@ -25,7 +25,7 @@
             </div>
 
             <form th:if="${!#lists.isEmpty(matHangs)}"
-                  th:action="@{/hoa-don/lap}" th:object="${invoiceForm}" method="post">
+                  th:action="@{/hoa-don/lap}" th:object="${invoiceForm}" method="post" novalidate>
                 <div class="invoice-workspace">
                     <section class="invoice-card invoice-products-card">
                         <div class="invoice-card-heading">
@@ -89,6 +89,7 @@
                                 <input id="pointsToRedeem" type="number" min="0" th:field="*{pointsToRedeem}">
                                 <button type="button" id="use-all-points">Dùng hết</button>
                             </div>
+                            <small id="points-warning" class="field-error" role="alert" hidden></small>
                         </div>
                         <div class="form-group">
                             <label for="paymentMethod">Phương thức thanh toán</label>
@@ -182,6 +183,17 @@
                     });
                     const points = Math.max(0, Number(pointsToRedeem.value || 0));
                     const discount = points * 1000;
+                    // Cảnh báo ngay trên màn hình theo đúng quy tắc máy chủ sẽ kiểm tra khi lưu.
+                    const balance = Number(pointsBalance.textContent || 0);
+                    const pointsWarning = document.getElementById('points-warning');
+                    let warning = '';
+                    if (points > balance) {
+                        warning = 'Khách hàng không đủ điểm thưởng.';
+                    } else if (discount > subtotal) {
+                        warning = 'Số điểm dùng vượt quá tổng tiền hàng.';
+                    }
+                    pointsWarning.textContent = warning;
+                    pointsWarning.hidden = !warning;
                     document.getElementById('subtotal-amount').textContent = formatMoney(subtotal);
                     document.getElementById('points-discount').textContent = '−' + formatMoney(discount);
                     document.getElementById('grand-total').textContent = formatMoney(subtotal - discount);
@@ -231,7 +243,16 @@
                     updateInvoiceTotals();
                 });
                 document.getElementById('use-all-points').addEventListener('click', () => {
-                    pointsToRedeem.value = pointsToRedeem.max || 0;
+                    // Dùng tối đa số điểm có thể: không vượt điểm hiện có và không vượt tổng tiền hàng.
+                    let subtotal = 0;
+                    lineContainer.querySelectorAll('.invoice-line').forEach((row) => {
+                        const selected = row.querySelector('select').selectedOptions[0];
+                        const price = selected ? Number(selected.dataset.price || 0) : 0;
+                        const quantity = Math.max(0, Number(row.querySelector('input[type="number"]').value || 0));
+                        subtotal += price * quantity;
+                    });
+                    const balance = Number(pointsBalance.textContent || 0);
+                    pointsToRedeem.value = Math.max(0, Math.min(balance, Math.floor(subtotal / 1000)));
                     updateInvoiceTotals();
                 });
                 pointsToRedeem.addEventListener('input', updateInvoiceTotals);

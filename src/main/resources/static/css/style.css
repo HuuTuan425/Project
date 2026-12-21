@@ -5413,3 +5413,85 @@ body.auth-page {
     color: #9a3412;
     font-size: 0.95rem;
 }
+
+/* Bảng rộng: thanh cuộn ngang mảnh, không có mũi tên, không cắt góc bo của khung */
+:is(.customer-table-scroll, .supplier-table-scroll, .account-table-scroll, .invoice-table-scroll,
+    .invoice-table-wrap, .purchase-table-wrap, .report-table-scroll)::-webkit-scrollbar {
+    height: 10px;
+}
+
+:is(.customer-table-scroll, .supplier-table-scroll, .account-table-scroll, .invoice-table-scroll,
+    .invoice-table-wrap, .purchase-table-wrap, .report-table-scroll)::-webkit-scrollbar-button {
+    display: none;
+}
+
+:is(.customer-table-scroll, .supplier-table-scroll, .account-table-scroll, .invoice-table-scroll,
+    .invoice-table-wrap, .purchase-table-wrap, .report-table-scroll)::-webkit-scrollbar-track {
+    margin: 0 12px;
+    background: transparent;
+}
+
+:is(.customer-table-scroll, .supplier-table-scroll, .account-table-scroll, .invoice-table-scroll,
+    .invoice-table-wrap, .purchase-table-wrap, .report-table-scroll)::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: #d4d8de content-box;
+}
+
+/* Trang Mặt hàng: thu gọn cột để đủ 10 cột trong khung, không phải cuộn ngang */
+@media (min-width: 901px) {
+    .product-table {
+        min-width: 1040px;
+        font-size: 0.9rem;
+    }
+
+    .product-table th,
+    .product-table td {
+        padding: 12px 8px;
+    }
+
+    .product-table th {
+        font-size: 0.72rem;
+        letter-spacing: 0.02em;
+        line-height: 1.35;
+        white-space: normal;
+    }
+
+    .product-table td:nth-child(2) {
+        min-width: 150px;
+    }
+
+    .product-table td:nth-child(3),
+    .product-table td:nth-child(4),
+    .product-table td.product-expiry {
+        white-space: normal;
+    }
+
+    .product-table .btn-sm {
+        padding: 6px 9px;
+    }
+}
+
+/* Bản cài đặt .exe: vòng xoay giữa màn hình khi chuyển trang */
+.page-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: grid;
+    place-items: center;
+    background: rgb(255 255 255 / 45%);
+    pointer-events: none;
+}
+
+.page-loading-spinner {
+    width: 46px;
+    height: 46px;
+    border: 5px solid #fed7aa;
+    border-top-color: #ea580c;
+    border-radius: 50%;
+    animation: page-loading-spin 0.8s linear infinite;
+}
+
+@keyframes page-loading-spin {
+    to { transform: rotate(360deg); }
+}

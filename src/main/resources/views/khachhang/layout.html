@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Quản lý siêu thị</title>
     <!-- Nhớ là phải có file style.css ở thư mục static/css nhé -->
-    <link rel="stylesheet" th:href="@{/css/style.css(v=29)}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=31)}">
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="alternate icon" th:href="@{/favicon.ico}">
     <script th:fragment="desktopHeartbeat" th:if="${desktopMode}">
@@ -14,6 +14,39 @@
             const beat = () => fetch('/desktop/heartbeat', {cache: 'no-store'}).catch(() => {});
             beat();
             setInterval(beat, 20000);
+        })();
+        // Vòng xoay giữa màn hình khi chuyển trang (cửa sổ phần mềm chỉ có vòng xoay nhỏ trên thanh tiêu đề).
+        (() => {
+            const overlay = document.createElement('div');
+            overlay.className = 'page-loading';
+            overlay.setAttribute('role', 'status');
+            overlay.setAttribute('aria-label', 'Đang tải');
+            overlay.innerHTML = '<span class="page-loading-spinner"></span>';
+            let timer = 0;
+            let staysOnPage = false;
+            const hide = () => { clearTimeout(timer); overlay.remove(); };
+            const show = (delay) => {
+                clearTimeout(timer);
+                timer = setTimeout(() => {
+                    document.documentElement.append(overlay);
+                    timer = setTimeout(hide, 60000); // phòng khi trang không chuyển được
+                }, delay);
+            };
+            // Tải file Excel/PDF và gọi điện không chuyển trang nên không hiện vòng xoay.
+            document.addEventListener('click', (event) => {
+                const link = event.target.closest?.('a[href]');
+                staysOnPage = !!link && (/\/(excel|pdf)$/.test(link.pathname) || !link.protocol.startsWith('http'));
+            }, true);
+            document.addEventListener('submit', () => { staysOnPage = false; }, true);
+            window.addEventListener('beforeunload', () => {
+                if (!staysOnPage) show(150);
+                staysOnPage = false;
+            });
+            window.addEventListener('pageshow', hide);
+            if (document.readyState === 'loading') {
+                show(100);
+                document.addEventListener('DOMContentLoaded', hide);
+            }
         })();
     </script>
 </head>

@@ -11,7 +11,7 @@
 # Nếu có file packaging\sieuthi.properties (đã điền CSDL, không đưa lên Git) thì file đó được đóng gói kèm
 # và dùng luôn ở lần chạy đầu, người dùng không phải nhập.
 
-param([string]$Version = "1.1.1")
+param([string]$Version = "1.1.3")
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root

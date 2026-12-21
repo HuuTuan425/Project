@@ -14,7 +14,7 @@
 # Ra bản mới: tăng số phiên bản bên dưới, chạy script, rồi tạo bản phát hành trên GitHub với tag v<phiên bản>
 # (ví dụ v1.2.0) và đính kèm file .exe. Phần mềm đã cài sẽ tự báo có bản mới.
 
-param([string]$Version = "1.2.1")
+param([string]$Version = "1.2.2")
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root

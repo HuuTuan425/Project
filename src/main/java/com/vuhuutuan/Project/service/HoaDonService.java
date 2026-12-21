@@ -45,6 +45,7 @@ public class HoaDonService {
     private final com.vuhuutuan.Project.repository.TraHangRepository traHangRepository;
     private final KhuyenMaiService khuyenMaiService;
     private final KhachNoService khachNoService;
+    private final CaiDatService caiDatService;
 
     /** Phần trả bằng chuyển khoản và phần ghi nợ khi khách trả nhiều cách; phần còn lại là tiền mặt. */
     public record PaymentSplit(Double transfer, Double debt) {
@@ -60,8 +61,10 @@ public class HoaDonService {
             AppUserRepository appUserRepository,
             com.vuhuutuan.Project.repository.TraHangRepository traHangRepository,
             KhuyenMaiService khuyenMaiService,
-            KhachNoService khachNoService
+            KhachNoService khachNoService,
+            CaiDatService caiDatService
     ) {
+        this.caiDatService = caiDatService;
         this.khachNoService = khachNoService;
         this.traHangRepository = traHangRepository;
 
@@ -288,6 +291,9 @@ public class HoaDonService {
         if (transferPart.signum() > 0 && !nonCashPaymentConfirmed) {
             throw new IllegalArgumentException("Hãy xác nhận đã nhận được tiền chuyển khoản.");
         }
+        if (debtPart.signum() > 0 && !caiDatService.store().allowDebt()) {
+            throw new IllegalArgumentException("Cửa hàng không cho khách mua nợ. Quản trị viên bật ở Hệ thống → Cài đặt cửa hàng nếu cần.");
+        }
         if (debtPart.signum() > 0 && customerId == null) {
             throw new IllegalArgumentException("Khách lẻ không mua nợ được. Hãy chọn khách thành viên để ghi nợ.");
         }
@@ -320,7 +326,8 @@ public class HoaDonService {
             throw new IllegalArgumentException("Không thể bán mặt hàng đã bị xóa.");
         }
 
-        LocalDateTime paidAt = LocalDateTime.now();
+        // Cột DATETIME làm tròn lên có thể thành giờ tương lai và lọt khỏi số liệu ca đang xem.
+        LocalDateTime paidAt = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
         HoaDon invoice = new HoaDon();
         invoice.setKhachHang(customer);
         invoice.setThuNgan(cashier);
@@ -563,7 +570,7 @@ public class HoaDonService {
 
         khuyenMaiService.releaseVoucher(invoice.getVoucherCode());
         invoice.setCancelled(true);
-        invoice.setCancelledAt(LocalDateTime.now());
+        invoice.setCancelledAt(LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
         invoice.setCancelledBy(manager);
         invoice.setCancellationReason(normalizedReason);
         return hoaDonRepository.save(invoice);

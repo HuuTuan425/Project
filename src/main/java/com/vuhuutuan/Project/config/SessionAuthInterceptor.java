@@ -146,6 +146,10 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
         if (path.equals("/cham-cong") || path.startsWith("/cham-cong/")) {
             return role != AccountRole.KHAC;
         }
+        // Ảnh nhân viên hiện ở đầu trang của chính người đó, nên vai trò nào cũng xem được
+        if (path.matches("^/nhan-vien/\\d+/anh$") && "GET".equals(method)) {
+            return role != AccountRole.KHAC;
+        }
         // Nhân viên: quản lý xem danh sách, xếp lịch, sửa chấm công, xem lương; chỉ quản trị viên thiết lập lương
         if (path.equals("/nhan-vien") || path.startsWith("/nhan-vien/")) {
             if (path.startsWith("/nhan-vien/thiet-lap") || path.startsWith("/nhan-vien/ca")

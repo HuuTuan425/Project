@@ -263,7 +263,7 @@ public class TraHangService {
         boolean returnsEverything = plan.returnsEverything();
         TraHang traHang = new TraHang();
         traHang.setInvoice(invoice);
-        traHang.setCreatedAt(LocalDateTime.now());
+        traHang.setCreatedAt(LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
         traHang.setCreatedBy(user);
         traHang.setReason(normalizedReason);
         traHang.setRefundMethod(refundMethod != null ? refundMethod : invoice.getPhuongThucThanhToan() == null

@@ -18,7 +18,7 @@ PDFBox. File Excel được tạo bằng bộ ghi XLSX tự viết, không cần
 - **Thanh toán:** tiền mặt (tính tiền thừa), chuyển khoản / VietQR (hiện mã QR theo số tiền),
   MoMo và ZaloPay (chuyển sang cổng thanh toán, môi trường thử nghiệm).
 - **Trả nhiều cách, mua nợ:** một hóa đơn trả một phần tiền mặt, một phần chuyển khoản, một phần ghi nợ;
-  trang Khách nợ cho biết ai nợ bao nhiêu và ghi lại từng lần khách trả.
+  trang Khách nợ cho biết ai nợ bao nhiêu và ghi lại từng lần khách trả. Mua nợ tắt sẵn, bật ở Cài đặt cửa hàng.
 - **Trả hàng:** trả một phần hoặc toàn bộ hóa đơn, hoàn tiền theo giá đã giảm, nhập lại kho, thu hồi
   điểm thưởng.
 - **Đổi hàng:** trả hàng cũ và lấy hàng mới trong một lần, chỉ thu hoặc trả phần chênh lệch.
@@ -37,7 +37,7 @@ PDFBox. File Excel được tạo bằng bộ ghi XLSX tự viết, không cần
   trừ ra; báo cáo có lợi nhuận sau chi phí.
 - **Nhập hàng:** đơn đặt hàng, nhận hàng nhiều đợt, công nợ nhà cung cấp, **gợi ý đặt hàng** dựa
   trên tốc độ bán và tồn kho.
-- **Nhân viên:** chấm công, thiết lập lương, bảng lương.
+- **Nhân viên:** ảnh nhân viên, chấm công, thiết lập lương, bảng lương.
 - **Báo cáo:** doanh thu, giá vốn, lợi nhuận gộp, mặt hàng bán chạy, doanh số theo nhân viên;
   **xuất Excel** báo cáo, danh sách mặt hàng, bảng lương, công nợ.
 - **Hàng bán chạy, bán chậm:** xếp theo số bán, doanh thu, lãi; món nào nằm kho không bán được và đọng bao nhiêu vốn.

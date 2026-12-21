@@ -33,9 +33,13 @@ public class KhachNoService {
     private final ThuNoKhachRepository repository;
     private final KhachHangRepository khachHangRepository;
     private final AppUserRepository appUserRepository;
+    private final CaiDatService caiDatService;
+    private volatile boolean menuVisible;
+    private volatile long menuCheckedAt;
 
     public KhachNoService(ThuNoKhachRepository repository, KhachHangRepository khachHangRepository,
-                          AppUserRepository appUserRepository) {
+                          AppUserRepository appUserRepository, CaiDatService caiDatService) {
+        this.caiDatService = caiDatService;
         this.repository = repository;
         this.khachHangRepository = khachHangRepository;
         this.appUserRepository = appUserRepository;
@@ -72,6 +76,23 @@ public class KhachNoService {
                 .sorted(Comparator.comparingDouble(DebtRow::owing).reversed()
                         .thenComparing(row -> row.customer().getHoTen(), String.CASE_INSENSITIVE_ORDER))
                 .toList();
+    }
+
+    /**
+     * Menu "Khách nợ" hiện khi cửa hàng cho mua nợ, hoặc đã tắt nhưng còn khách chưa trả hết.
+     * Trang nào cũng hỏi nên nhớ kết quả 30 giây.
+     */
+    public boolean showMenu() {
+        long now = System.currentTimeMillis();
+        if (menuCheckedAt == 0 || now - menuCheckedAt > 30_000) {
+            menuVisible = caiDatService.store().allowDebt() || !balances().isEmpty();
+            menuCheckedAt = now;
+        }
+        return menuVisible;
+    }
+
+    public void refreshMenu() {
+        menuCheckedAt = 0;
     }
 
     /** Khách đang còn nợ: mã khách → số tiền. */

@@ -177,6 +177,10 @@ Biên nhận PDF dùng khổ giấy 80 mm và cần cài Arial hoặc Noto Sans 
 * **Trả nhiều cách hoặc mua nợ**: ở màn hình bán hàng chọn “Tiền mặt”, tích “Trả nhiều cách
   hoặc mua nợ”, nhập phần chuyển khoản và phần ghi nợ; phần còn lại là tiền mặt. Mua nợ phải
   chọn khách thành viên.
+* **Cho khách mua nợ** tắt sẵn từ bản 1.4.1: khi tắt, màn hình bán hàng chỉ còn “Trả một phần chuyển
+  khoản” và menu Khách nợ ẩn đi (trừ khi còn khách chưa trả hết). Quản trị viên bật ở Cài đặt cửa hàng.
+* **Ảnh nhân viên** (từ bản 1.4.1): Nhân viên → Danh sách nhân viên, bấm vào hình tròn cạnh tên, chọn ảnh
+  rồi bấm “Lưu ảnh”. Ảnh cũng hiện ở góc trên khi người đó đăng nhập.
 * **Khách nợ**: xem ai nợ bao nhiêu, bấm vào tên để ghi tiền khách trả. Tiền trả được trừ vào
   hóa đơn cũ nhất trước. Khi khách trả hàng, tiền hàng được trừ vào nợ trước, dư mới hoàn lại.
   Ghi nhầm thì quản lý hoặc quản trị viên hủy phiếu thu.

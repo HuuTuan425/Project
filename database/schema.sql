@@ -494,6 +494,15 @@ CREATE TABLE IF NOT EXISTS `thu_chi` (
   CONSTRAINT `fk_thu_chi_nguoi_huy` FOREIGN KEY (`nguoi_huy`) REFERENCES `tai_khoan` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+-- Ảnh nhân viên (để riêng bảng cho nhẹ bảng tài khoản)
+CREATE TABLE IF NOT EXISTS `anh_nhan_vien` (
+  `ma_tai_khoan` bigint NOT NULL,
+  `du_lieu` mediumblob NOT NULL,
+  `cap_nhat` datetime NOT NULL,
+  PRIMARY KEY (`ma_tai_khoan`),
+  CONSTRAINT `fk_anh_nhan_vien` FOREIGN KEY (`ma_tai_khoan`) REFERENCES `tai_khoan` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 -- Cài đặt cửa hàng: tên, địa chỉ in hóa đơn, tài khoản ngân hàng nhận tiền
 CREATE TABLE IF NOT EXISTS `cai_dat` (
   `khoa` varchar(50) NOT NULL,

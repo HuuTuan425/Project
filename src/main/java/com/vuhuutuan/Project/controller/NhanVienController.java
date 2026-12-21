@@ -1,8 +1,11 @@
 package com.vuhuutuan.Project.controller;
 
+import com.vuhuutuan.Project.config.SessionAuthInterceptor;
+import com.vuhuutuan.Project.model.AccountRole;
 import com.vuhuutuan.Project.model.AppUser;
 import com.vuhuutuan.Project.model.Attendance;
 import com.vuhuutuan.Project.model.SalaryType;
+import com.vuhuutuan.Project.model.SessionUser;
 import com.vuhuutuan.Project.model.WorkSchedule;
 import com.vuhuutuan.Project.model.WorkShift;
 import com.vuhuutuan.Project.repository.AppUserRepository;
@@ -10,6 +13,10 @@ import com.vuhuutuan.Project.repository.AttendanceRepository;
 import com.vuhuutuan.Project.repository.WorkScheduleRepository;
 import com.vuhuutuan.Project.repository.WorkShiftRepository;
 import com.vuhuutuan.Project.service.NhanSuService;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
@@ -18,9 +25,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -38,6 +47,9 @@ import java.util.Set;
 public class NhanVienController {
     @org.springframework.beans.factory.annotation.Autowired
     private com.vuhuutuan.Project.service.AuditService auditService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.AnhNhanVienService anhNhanVienService;
 
     private static final String[] WEEKDAY_LABELS = {"Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"};
 
@@ -69,7 +81,51 @@ public class NhanVienController {
         model.addAttribute("settings", nhanSuService.salarySettings());
         model.addAttribute("work", nhanSuService.workSummaries(month));
         model.addAttribute("month", month);
+        model.addAttribute("anhNhanVien", anhNhanVienService.urls());
         return "nhanvien/danhsach";
+    }
+
+    // ===== Ảnh nhân viên =====
+    @GetMapping("/{id:\\d+}/anh")
+    public ResponseEntity<byte[]> anh(@PathVariable Long id) {
+        return anhNhanVienService.find(id)
+                .map(image -> ResponseEntity.ok()
+                        .contentType(MediaType.IMAGE_JPEG)
+                        .cacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePrivate())
+                        .body(image.getData()))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/{id:\\d+}/anh")
+    public String luuAnh(@PathVariable Long id, @RequestParam(name = "anh", required = false) MultipartFile file,
+                         @RequestParam(defaultValue = "false") boolean xoa, HttpSession session,
+                         RedirectAttributes redirectAttributes) {
+        try {
+            AppUser employee = appUserRepository.findById(id).filter(user -> !user.isDeleted())
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy nhân viên."));
+            SessionUser current = (SessionUser) session.getAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE);
+            if (employee.getRole() == AccountRole.ADMIN && !current.isAdmin()) {
+                throw new IllegalArgumentException("Chỉ quản trị viên đổi được ảnh của quản trị viên.");
+            }
+            String name = employee.getFullName() == null || employee.getFullName().isBlank()
+                    ? employee.getUsername() : employee.getFullName();
+            if (xoa) {
+                anhNhanVienService.delete(id);
+            } else {
+                if (file == null || file.isEmpty()) {
+                    throw new IllegalArgumentException("Hãy chọn ảnh trước khi lưu.");
+                }
+                anhNhanVienService.save(id, file.getBytes());
+            }
+            auditService.log(xoa ? "Xóa ảnh nhân viên" : "Đổi ảnh nhân viên", name, null);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    (xoa ? "Đã xóa ảnh của " : "Đã lưu ảnh của ") + name + ".");
+        } catch (IllegalArgumentException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+        } catch (java.io.IOException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Không nhận được ảnh. Hãy chọn lại ảnh.");
+        }
+        return "redirect:/nhan-vien";
     }
 
     // ===== Thiết lập: lương, hoa hồng, ca làm việc =====

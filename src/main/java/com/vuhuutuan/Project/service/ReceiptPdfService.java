@@ -218,7 +218,7 @@ public class ReceiptPdfService {
             PDFont font = font(row);
             List<String> result = new ArrayList<>();
             StringBuilder line = new StringBuilder();
-            for (String word : text.split(" ")) {
+            for (String word : PdfFonts.printable(font, text).split(" ")) {
                 String candidate = line.isEmpty() ? word : line + " " + word;
                 if (font.getStringWidth(candidate) * row.size() / 1000 <= CONTENT_WIDTH) {
                     line.setLength(0);

@@ -51,6 +51,11 @@
                         <p id="qr-problem" class="field-error" role="alert" hidden></p>
                     </section>
                 </div>
+                <section class="shift-card">
+                    <h2>Bán hàng</h2>
+                    <label class="checkbox-label"><input id="allow-debt" type="checkbox" name="choNo" value="true" th:checked="${store.allowDebt}"> Cho khách mua nợ</label>
+                    <p class="list-count">Bật thì thu ngân ghi nợ được cho khách thành viên. Tắt thì không ghi nợ mới; khách còn nợ vẫn thu được ở trang Khách nợ.</p>
+                </section>
                 <button type="submit" class="btn btn-primary">Lưu cài đặt</button>
             </form>
             <script>

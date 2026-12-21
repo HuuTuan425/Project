@@ -133,13 +133,13 @@ ${#strings.toLowerCase(kh.hoTen + ' ' + (kh.soDienThoai != null ? kh.soDienThoai
                             </select>
                         </div>
                         <div id="split-group" class="split-payment" hidden>
-                            <label class="checkbox-label"><input id="splitPayment" type="checkbox" th:field="*{splitPayment}"> Trả nhiều cách hoặc mua nợ</label>
+                            <label class="checkbox-label"><input id="splitPayment" type="checkbox" th:field="*{splitPayment}"> <span th:text="${store.allowDebt} ? 'Trả nhiều cách hoặc mua nợ' : 'Trả một phần chuyển khoản'"></span></label>
                             <div id="split-fields" hidden>
                                 <div class="form-group">
                                     <label for="transferAmount">Phần chuyển khoản</label>
                                     <input id="transferAmount" type="number" min="0" step="1" placeholder="0" th:field="*{transferAmount}">
                                 </div>
-                                <div class="form-group">
+                                <div class="form-group" th:if="${store.allowDebt}">
                                     <label for="debtAmount">Phần ghi nợ</label>
                                     <div class="points-input-wrap">
                                         <input id="debtAmount" type="number" min="0" step="1" placeholder="0" th:field="*{debtAmount}">
@@ -322,9 +322,9 @@ ${#strings.toLowerCase(kh.hoTen + ' ' + (kh.soDienThoai != null ? kh.soDienThoai
                 let amountDue = 0;
                 const isSplit = () => paymentMethod.value === 'TIEN_MAT' && splitPayment.checked;
                 const splitTransfer = () => isSplit() ? Math.max(0, Number(transferAmount.value || 0)) : 0;
-                const splitDebt = () => isSplit() ? Math.max(0, Number(debtAmount.value || 0)) : 0;
+                const splitDebt = () => isSplit() && debtAmount ? Math.max(0, Number(debtAmount.value || 0)) : 0;
                 const splitProblem = () => {
-                    if (splitTransfer() + splitDebt() > amountDue) return 'Chuyển khoản và ghi nợ cộng lại nhiều hơn số khách cần trả.';
+                    if (splitTransfer() + splitDebt() > amountDue) return debtAmount ? 'Chuyển khoản và ghi nợ cộng lại nhiều hơn số khách cần trả.' : 'Phần chuyển khoản nhiều hơn số khách cần trả.';
                     if (splitDebt() > 0 && !customerSelect.value) return 'Khách lẻ không mua nợ được. Hãy chọn khách thành viên.';
                     return '';
                 };
@@ -508,8 +508,8 @@ ${#strings.toLowerCase(kh.hoTen + ' ' + (kh.soDienThoai != null ? kh.soDienThoai
                     problem.textContent = splitProblem();
                     problem.hidden = !problem.textContent;
                 };
-                [splitPayment, transferAmount, debtAmount].forEach((input) => input.addEventListener('input', updateSplit));
-                document.getElementById('debt-rest').addEventListener('click', () => {
+                [splitPayment, transferAmount, debtAmount].forEach((input) => input?.addEventListener('input', updateSplit));
+                document.getElementById('debt-rest')?.addEventListener('click', () => {
                     debtAmount.value = Math.max(0, Math.floor(amountDue - splitTransfer())) || '';
                     updateSplit();
                 });
@@ -693,7 +693,7 @@ ${#strings.toLowerCase(kh.hoTen + ' ' + (kh.soDienThoai != null ? kh.soDienThoai
                         nonCashPaymentConfirmed.checked = false;
                         splitPayment.checked = false;
                         transferAmount.value = '';
-                        debtAmount.value = '';
+                        if (debtAmount) debtAmount.value = '';
                         updateCashInput();
                     };
                     const refresh = async () => {

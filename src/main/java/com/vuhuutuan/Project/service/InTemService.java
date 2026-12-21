@@ -190,7 +190,7 @@ public class InTemService {
     private static List<String> wrap(String text, PDFont font, float size, float max, int maxLines) throws IOException {
         List<String> lines = new ArrayList<>();
         String line = "";
-        String[] words = text.trim().split("\\s+");
+        String[] words = PdfFonts.printable(font, text).split(" ");
         for (int i = 0; i < words.length; i++) {
             String candidate = line.isEmpty() ? words[i] : line + " " + words[i];
             if (line.isEmpty() || width(candidate, font, size) <= max) {

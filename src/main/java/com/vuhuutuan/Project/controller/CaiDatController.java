@@ -2,6 +2,7 @@ package com.vuhuutuan.Project.controller;
 
 import com.vuhuutuan.Project.service.AuditService;
 import com.vuhuutuan.Project.service.CaiDatService;
+import com.vuhuutuan.Project.service.KhachNoService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,8 +17,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class CaiDatController {
     private final CaiDatService caiDatService;
     private final AuditService auditService;
+    private final KhachNoService khachNoService;
 
-    public CaiDatController(CaiDatService caiDatService, AuditService auditService) {
+    public CaiDatController(CaiDatService caiDatService, AuditService auditService,
+                            KhachNoService khachNoService) {
+        this.khachNoService = khachNoService;
         this.caiDatService = caiDatService;
         this.auditService = auditService;
     }
@@ -37,21 +41,27 @@ public class CaiDatController {
                        @RequestParam(defaultValue = "") String nganHang,
                        @RequestParam(defaultValue = "") String soTaiKhoan,
                        @RequestParam(defaultValue = "") String chuTaiKhoan,
+                       @RequestParam(defaultValue = "false") boolean choNo,
                        Model model, RedirectAttributes redirectAttributes) {
         CaiDatService.Store before = caiDatService.store();
         try {
             CaiDatService.Store after = caiDatService.save(ten, diaChi, dienThoai, maSoThue, loiCamOn, nganHang,
-                    soTaiKhoan, chuTaiKhoan);
+                    soTaiKhoan, chuTaiKhoan, choNo);
+            khachNoService.refreshMenu();
             // Đổi tài khoản nhận tiền là việc cần tra lại được, nên ghi rõ tài khoản cũ và mới.
             auditService.log("Cài đặt cửa hàng", after.name(), before.bankAccount().equals(after.bankAccount())
                     && before.bankBin().equals(after.bankBin()) ? "Sửa thông tin cửa hàng"
                     : "Đổi tài khoản nhận tiền: " + account(before) + " → " + account(after));
+            if (before.allowDebt() != after.allowDebt()) {
+                auditService.log("Cài đặt cửa hàng", after.name(),
+                        after.allowDebt() ? "Bật cho khách mua nợ" : "Tắt cho khách mua nợ");
+            }
             redirectAttributes.addFlashAttribute("successMessage", "Đã lưu cài đặt cửa hàng.");
             return "redirect:/cai-dat";
         } catch (IllegalArgumentException exception) {
             model.addAttribute("errorMessage", exception.getMessage());
             model.addAttribute("store", new CaiDatService.Store(ten, diaChi, dienThoai, maSoThue, loiCamOn, nganHang,
-                    soTaiKhoan, chuTaiKhoan));
+                    soTaiKhoan, chuTaiKhoan, choNo));
             model.addAttribute("banks", CaiDatService.BANKS);
             return "caidat";
         }

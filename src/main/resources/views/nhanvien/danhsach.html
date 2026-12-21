@@ -14,6 +14,9 @@
                     <a th:href="@{/tai-khoan}" class="btn btn-success">＋ Thêm nhân viên</a>
                 </div>
             </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+            <p class="stock-filter-hint">Bấm vào hình tròn cạnh tên để đặt hoặc đổi ảnh nhân viên.</p>
             <p class="stock-filter-hint" th:if="${isAdmin}">Mỗi nhân viên dùng một tài khoản đăng nhập. Thêm nhân viên mới ở trang Tài khoản.</p>
             <div class="customer-table-scroll">
                 <table class="customer-table align-middle">
@@ -30,13 +33,19 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr th:each="e : ${employees}" th:with="st=${settings[e.id]}, w=${work[e.id]}">
+                        <tr th:each="e : ${employees}" th:with="st=${settings[e.id]}, w=${work[e.id]}, photo=${anhNhanVien[e.id]}, name=${e.fullName != null and !#strings.isEmpty(e.fullName) ? e.fullName : e.username}, editable=${isAdmin or e.role.name() != 'ADMIN'}">
                             <td>
                                 <div class="employee-cell">
-                                    <span th:class="${'care-avatar tone-' + (e.id % 6)}"
-                                          th:text="${#strings.toUpperCase(#strings.substring(e.fullName != null and !#strings.isEmpty(e.fullName) ? e.fullName : e.username, 0, 1))}"></span>
+                                    <button type="button" class="photo-button" th:disabled="${!editable}"
+                                            th:attr="data-action=@{/nhan-vien/{id}/anh(id=${e.id})},data-name=${name},data-photo=${photo != null},aria-label=${'Đổi ảnh của ' + name}"
+                                            th:title="${editable ? 'Đổi ảnh' : 'Chỉ quản trị viên đổi được ảnh này'}">
+                                        <img th:if="${photo != null}" class="care-avatar" th:src="@{${photo}}" alt="">
+                                        <span th:if="${photo == null}" th:class="${'care-avatar tone-' + (e.id % 6)}"
+                                              th:text="${#strings.toUpperCase(#strings.substring(name, 0, 1))}"></span>
+                                        <svg th:if="${editable}" class="photo-badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>
+                                    </button>
                                     <div>
-                                        <strong th:text="${e.fullName != null and !#strings.isEmpty(e.fullName) ? e.fullName : e.username}"></strong>
+                                        <strong th:text="${name}"></strong>
                                         <small class="category-description" th:text="${'@' + e.username}"></small>
                                     </div>
                                 </div>
@@ -54,6 +63,72 @@
                     </tbody>
                 </table>
             </div>
+            <dialog class="app-dialog" id="photo-dialog" aria-labelledby="photo-title">
+                <form method="post" action="" id="photo-form" enctype="multipart/form-data">
+                    <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                    <div class="app-dialog-header"><h2 id="photo-title">Ảnh nhân viên</h2><p id="photo-name"></p></div>
+                    <div class="app-dialog-body photo-body">
+                        <img id="photo-preview" class="photo-preview" alt="Ảnh sẽ hiện" hidden>
+                        <div class="form-group">
+                            <label for="photo-file">Chọn ảnh từ máy</label>
+                            <input id="photo-file" type="file" name="anh" accept="image/*">
+                            <small id="photo-problem" class="field-error" role="alert"></small>
+                        </div>
+                    </div>
+                    <div class="app-dialog-actions">
+                        <button type="submit" name="xoa" value="true" class="btn btn-danger" id="photo-delete">Xóa ảnh</button>
+                        <button type="button" class="btn btn-secondary" id="photo-cancel">Đóng</button>
+                        <button type="submit" class="btn btn-primary" id="photo-save" disabled>Lưu ảnh</button>
+                    </div>
+                </form>
+            </dialog>
+            <script>
+                (() => {
+                    const $ = (id) => document.getElementById(id);
+                    const dialog = $('photo-dialog'), input = $('photo-file'), preview = $('photo-preview');
+                    document.querySelectorAll('.photo-button').forEach((button) => button.addEventListener('click', () => {
+                        const current = button.querySelector('img');
+                        $('photo-form').reset();
+                        $('photo-form').action = button.dataset.action;
+                        $('photo-name').textContent = button.dataset.name;
+                        $('photo-problem').textContent = '';
+                        $('photo-save').disabled = true;
+                        $('photo-delete').hidden = !current;
+                        preview.hidden = !current;
+                        if (current) preview.src = current.src;
+                        dialog.showModal();
+                    }));
+                    $('photo-cancel').addEventListener('click', () => dialog.close());
+                    // Cắt vuông ở giữa và thu nhỏ ngay trên máy: gửi nhanh, nhận được cả ảnh WebP và ảnh chụp xoay ngang.
+                    input.addEventListener('change', async () => {
+                        const file = input.files[0];
+                        $('photo-problem').textContent = '';
+                        $('photo-save').disabled = true;
+                        if (!file) return;
+                        try {
+                            const bitmap = await createImageBitmap(file, {imageOrientation: 'from-image'});
+                            const side = Math.min(bitmap.width, bitmap.height), size = Math.min(320, side);
+                            const canvas = document.createElement('canvas');
+                            canvas.width = canvas.height = size;
+                            const context = canvas.getContext('2d');
+                            context.fillStyle = '#fff';
+                            context.fillRect(0, 0, size, size);
+                            context.imageSmoothingQuality = 'high';
+                            context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
+                            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+                            const transfer = new DataTransfer();
+                            transfer.items.add(new File([blob], 'anh.jpg', {type: 'image/jpeg'}));
+                            input.files = transfer.files;
+                            preview.src = URL.createObjectURL(blob);
+                            preview.hidden = false;
+                            $('photo-save').disabled = false;
+                        } catch (failure) {
+                            input.value = '';
+                            $('photo-problem').textContent = 'Không đọc được ảnh này. Hãy chọn ảnh JPG hoặc PNG.';
+                        }
+                    });
+                })();
+            </script>
         </section>
     </div>
 </body>

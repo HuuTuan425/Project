@@ -5638,3 +5638,14 @@ a.is-url-hidden { cursor: pointer; }
 .shift-form .form-group { margin: 0; }
 .report-filter .form-group :is(input, select) { height: 43px; min-height: 43px; }
 @media (min-width: 1101px) { .report-filter.has-category { grid-template-columns: repeat(3, minmax(0, 220px)) 160px; } }
+img.account-avatar, img.care-avatar { object-fit: cover; }
+.photo-button { position: relative; flex: none; padding: 0; border: 0; border-radius: 50%; background: none; font: inherit; line-height: 0; cursor: pointer; }
+.photo-button .care-avatar { line-height: 1; }
+.photo-button:disabled { cursor: default; }
+.photo-button:focus-visible { outline: 3px solid #fdba74; outline-offset: 2px; }
+.photo-badge { position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; padding: 3px; border: 1px solid #e2e8f0; border-radius: 50%; background: #fff; fill: none; stroke: #c2410c; stroke-width: 2; stroke-linejoin: round; }
+.photo-body { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.photo-body .form-group { flex: 1 1 220px; min-width: 0; margin: 0; }
+.photo-preview { flex: none; width: 112px; height: 112px; border-radius: 50%; object-fit: cover; }
+#photo-delete { margin-right: auto; }
+#photo-save:disabled { opacity: 0.5; cursor: not-allowed; }

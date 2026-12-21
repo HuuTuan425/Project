@@ -14,6 +14,25 @@ record PdfFonts(PDFont regular, PDFont bold) {
     private record FontPair(Path regular, Path bold) {
     }
 
+    /** Bỏ ký tự phông chữ không có (biểu tượng cảm xúc, xuống dòng...) vì gặp là không tạo được tệp PDF. */
+    static String printable(PDFont font, String text) {
+        StringBuilder result = new StringBuilder();
+        java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFC).codePoints().forEach(code -> {
+            if (Character.isWhitespace(code) || Character.isISOControl(code)) {
+                result.append(' ');
+                return;
+            }
+            String character = Character.toString(code);
+            try {
+                font.encode(character);
+                result.append(character);
+            } catch (IOException | IllegalArgumentException missing) {
+                // bỏ qua ký tự này
+            }
+        });
+        return result.toString().replaceAll(" +", " ").trim();
+    }
+
     static PdfFonts load(PDDocument document) throws IOException {
         List<FontPair> candidates = List.of(
                 new FontPair(Path.of("C:\\Windows\\Fonts\\arial.ttf"),

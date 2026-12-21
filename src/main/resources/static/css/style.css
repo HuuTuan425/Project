@@ -5610,3 +5610,5 @@ td.text-nowrap { white-space: nowrap; }
 .bulk-unit-row { display: flex; align-items: center; gap: 8px; }
 .bulk-unit-row input { flex: 1; min-width: 0; }
 #exchange-form .invoice-items + .invoice-items, #exchange-form .invoice-totals { margin-top: 24px; }
+img.menu-brand-mark, .auth-brand-logo img.menu-brand-mark { border: 0; background: none; }
+.auth-brand-logo img.menu-brand-mark { border-radius: 12px; box-shadow: 0 0 0 2px rgb(255 255 255 / 45%); }

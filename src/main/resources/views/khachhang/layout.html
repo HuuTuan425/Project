@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Quản lý siêu thị</title>
     <!-- Nhớ là phải có file style.css ở thư mục static/css nhé -->
-    <link rel="stylesheet" th:href="@{/css/style.css(v=35)}">
-    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
-    <link rel="alternate icon" th:href="@{/favicon.ico}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=36)}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg(v=2)}">
+    <link rel="alternate icon" th:href="@{/favicon.ico(v=2)}">
     <script th:fragment="desktopHeartbeat" th:if="${desktopMode}">
         // Bản cài đặt .exe: báo cho phần mềm biết cửa sổ vẫn đang mở (đóng hết cửa sổ thì phần mềm tự tắt).
         (() => {
@@ -89,7 +89,7 @@
     <div th:fragment="page(content)" class="app-layout">
         <aside class="menu">
             <div class="menu-brand" aria-label="Thương hiệu siêu thị">
-                <span class="menu-brand-mark" aria-hidden="true">S</span>
+                <img class="menu-brand-mark" th:src="@{/favicon.svg(v=2)}" alt="" width="42" height="42">
                 <span class="menu-brand-copy">
                     <strong>SIÊU THỊ</strong>
                     <small>QUẢN LÝ BÁN HÀNG</small>

@@ -13,18 +13,17 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.UIManager;
 import java.awt.AWTException;
-import java.awt.Color;
-import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.MenuItem;
 import java.awt.PopupMenu;
-import java.awt.RenderingHints;
 import java.awt.SystemTray;
 import java.awt.TrayIcon;
 import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.Reader;
 import java.io.Writer;
 import java.net.InetSocketAddress;
@@ -32,6 +31,7 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Base64;
 import java.util.List;
 import java.util.Properties;
 
@@ -296,20 +296,19 @@ public class DesktopLauncher {
         Path page = dir.resolve("dang-khoi-dong.html");
         String html = """
                 <!DOCTYPE html>
-                <html lang="vi"><head><meta charset="UTF-8"><title>&#8206;</title>
+                <html lang="vi"><head><meta charset="UTF-8"><title>&#8206;</title><link rel="icon" href="__ICON__">
                 <style>
                   body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;
                        font-family:"Segoe UI",Arial,sans-serif;background:#f4f5f7;color:#1f2937}
                   .box{text-align:center}
-                  .logo{width:64px;height:64px;margin:0 auto 18px;border-radius:16px;background:#f97316;
-                        color:#fff;font:700 34px/64px "Segoe UI",Arial,sans-serif}
+                  .logo{display:block;width:72px;height:72px;margin:0 auto 18px}
                   .spin{width:34px;height:34px;margin:22px auto 0;border:4px solid #fed7aa;
                         border-top-color:#f97316;border-radius:50%;animation:s 0.9s linear infinite}
                   @keyframes s{to{transform:rotate(360deg)}}
                   p{color:#6b7280}
                 </style></head>
                 <body><div class="box">
-                  <div class="logo">S</div>
+                  <img class="logo" src="__ICON__" alt="">
                   <h2>Quản lý siêu thị</h2>
                   <p>Đang khởi động phần mềm, vui lòng chờ trong giây lát…</p>
                   <div class="spin"></div>
@@ -321,7 +320,7 @@ public class DesktopLauncher {
                       .catch(() => setTimeout(check, 1000));
                   check();
                 </script></body></html>
-                """.replace("__URL__", URL);
+                """.replace("__URL__", URL).replace("__ICON__", iconDataUri());
         try {
             Files.writeString(page, html, StandardCharsets.UTF_8);
         } catch (IOException exception) {
@@ -365,18 +364,20 @@ public class DesktopLauncher {
     }
 
     private static BufferedImage createIcon() {
-        BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
-        var g = image.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g.setColor(new Color(0xF9, 0x73, 0x16));
-        g.fillRoundRect(0, 0, 64, 64, 18, 18);
-        g.setColor(Color.WHITE);
-        g.setFont(new Font("Segoe UI", Font.BOLD, 44));
-        var metrics = g.getFontMetrics();
-        g.drawString("S", (64 - metrics.stringWidth("S")) / 2, (64 - metrics.getHeight()) / 2 + metrics.getAscent());
-        g.dispose();
-        return image;
+        try (InputStream input = DesktopLauncher.class.getResourceAsStream("/static/favicon.png")) {
+            return ImageIO.read(input);
+        } catch (IOException | IllegalArgumentException exception) {
+            return new BufferedImage(16, 16, BufferedImage.TYPE_INT_RGB);
+        }
+    }
+
+    /** Biểu tượng nhúng thẳng vào trang chờ, vì lúc đó máy chủ chưa chạy. */
+    private static String iconDataUri() {
+        try (InputStream input = DesktopLauncher.class.getResourceAsStream("/static/favicon.svg")) {
+            return input == null ? "" : "data:image/svg+xml;base64," + Base64.getEncoder().encodeToString(input.readAllBytes());
+        } catch (IOException exception) {
+            return "";
+        }
     }
 
     // ---------- Tiện ích ----------

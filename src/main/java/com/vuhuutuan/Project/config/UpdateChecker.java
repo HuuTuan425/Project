@@ -26,7 +26,7 @@ public final class UpdateChecker {
             "https://github.com/" + REPOSITORY + "/releases/download/";
     private static final Duration CHECK_INTERVAL = Duration.ofHours(6);
 
-    public record Update(String version, String downloadUrl) {
+    public record Update(String version, String downloadUrl, String sha256) {
     }
 
     private static volatile Update available;
@@ -92,8 +92,9 @@ public final class UpdateChecker {
         }
         for (JsonNode asset : release.path("assets")) {
             String url = asset.path("browser_download_url").asString("");
-            if (url.startsWith(DOWNLOAD_PREFIX) && url.endsWith(".exe")) {
-                return new Update(version, url);
+            String digest = asset.path("digest").asString("");
+            if (url.startsWith(DOWNLOAD_PREFIX) && url.endsWith(".exe") && digest.startsWith("sha256:")) {
+                return new Update(version, url, digest.substring("sha256:".length()));
             }
         }
         return null; // đã tạo bản phát hành nhưng chưa tải file cài đặt lên

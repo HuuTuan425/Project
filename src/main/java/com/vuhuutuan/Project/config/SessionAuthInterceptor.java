@@ -84,6 +84,11 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
             return false;
         }
 
+        // Bản cài đặt .exe: ai đang dùng phần mềm trên máy cũng cập nhật được.
+        if (path.equals("/desktop/cap-nhat")) {
+            return true;
+        }
+
         if (!isAllowed(path, request.getMethod(), account.getRole())) {
             response.sendRedirect(request.getContextPath() + "/khong-co-quyen");
             return false;

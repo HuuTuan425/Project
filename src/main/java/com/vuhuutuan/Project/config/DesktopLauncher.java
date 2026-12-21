@@ -58,7 +58,7 @@ public class DesktopLauncher {
     }
 
     /** Thư mục dữ liệu riêng của phần mềm, không bị xóa khi cài bản mới: %APPDATA%\SieuThi. */
-    private static Path dataDir() {
+    static Path dataDir() {
         String appData = System.getenv("APPDATA");
         return Path.of(appData != null ? appData : System.getProperty("user.home"), "SieuThi");
     }

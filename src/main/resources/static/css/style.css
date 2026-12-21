@@ -5510,11 +5510,26 @@ body.auth-page {
     border-radius: 12px;
     background: #fff7ed;
     color: #9a3412;
+    font: inherit;
     font-size: 0.92rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.update-banner:hover:not(:disabled) {
+    border-color: #ea580c;
+}
+
+.update-banner:disabled {
+    cursor: default;
 }
 
 .update-banner strong {
     display: block;
+}
+
+.update-banner [hidden] {
+    display: none;
 }
 
 .update-banner .btn {

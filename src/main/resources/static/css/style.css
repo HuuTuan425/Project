@@ -5618,3 +5618,4 @@ img.menu-brand-mark, .auth-brand-logo img.menu-brand-mark { border: 0; backgroun
 .auth-brand-logo img.menu-brand-mark { border-radius: 12px; box-shadow: 0 0 0 2px rgb(255 255 255 / 45%); }
 #zalo-text { box-sizing: border-box; width: 100%; padding: 10px 12px; font: inherit; line-height: 1.5; resize: vertical; }
 #zalo-reset { padding: 0; border: 0; background: none; color: #c2410c; font: inherit; text-decoration: underline; cursor: pointer; }
+a.is-url-hidden { cursor: pointer; }

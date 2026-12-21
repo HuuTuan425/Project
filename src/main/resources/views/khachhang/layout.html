@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Quản lý siêu thị</title>
     <!-- Nhớ là phải có file style.css ở thư mục static/css nhé -->
-    <link rel="stylesheet" th:href="@{/css/style.css(v=38)}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=39)}">
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg(v=2)}">
     <link rel="alternate icon" th:href="@{/favicon.ico(v=2)}">
     <script th:fragment="desktopHeartbeat" th:if="${desktopMode}">
@@ -14,6 +14,36 @@
             const beat = () => fetch('/desktop/heartbeat', {cache: 'no-store'}).catch(() => {});
             beat();
             setInterval(beat, 20000);
+        })();
+        // Trình duyệt hiện địa chỉ trang ở góc dưới khi rê chuột vào liên kết. Cất href trong lúc rê chuột,
+        // trả lại ngay trước khi bấm nên liên kết vẫn hoạt động bình thường.
+        (() => {
+            let link = null;
+            let href = '';
+            const restore = () => {
+                if (link && !link.hasAttribute('href')) link.setAttribute('href', href);
+                link?.classList.remove('is-url-hidden');
+            };
+            const hide = () => {
+                if (!link?.isConnected || !link.hasAttribute('href') || link === document.activeElement) return;
+                href = link.getAttribute('href');
+                link.classList.add('is-url-hidden');
+                link.removeAttribute('href');
+            };
+            document.addEventListener('pointerover', (event) => {
+                const next = event.target.closest?.('a[href], a.is-url-hidden') || null;
+                if (next === link) return;
+                restore();
+                link = next;
+                hide();
+            }, true);
+            document.documentElement.addEventListener('pointerleave', () => { restore(); link = null; });
+            ['click', 'auxclick', 'contextmenu'].forEach((type) => window.addEventListener(type, () => {
+                restore();
+                setTimeout(hide, 0);
+            }, true));
+            window.addEventListener('keydown', restore, true);
+            window.addEventListener('pagehide', restore);
         })();
         // Vòng xoay giữa màn hình khi chuyển trang. Vòng xoay nằm ở khung ngoài (khungphanmem.html)
         // nên không bị mất trong lúc trang cũ đã đóng mà trang mới chưa hiện.

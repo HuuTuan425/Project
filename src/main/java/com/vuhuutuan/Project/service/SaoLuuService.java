@@ -374,6 +374,8 @@ public class SaoLuuService {
                     for (TableInfo table : info.tables()) {
                         insert(connection, zip, table);
                     }
+                    // Dấu "cấu trúc đã đúng" là của cơ sở dữ liệu nơi sao lưu: bỏ đi để lần mở sau kiểm tra lại.
+                    statement.executeUpdate("DELETE FROM cai_dat WHERE khoa LIKE 'cau_truc_%'");
                     connection.commit();
                 } catch (SQLException | IOException | RuntimeException exception) {
                     connection.rollback();

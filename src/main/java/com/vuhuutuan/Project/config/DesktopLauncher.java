@@ -3,9 +3,12 @@ package com.vuhuutuan.Project.config;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.event.EventListener;
+import org.springframework.data.repository.Repository;
 import org.springframework.stereotype.Component;
 
+import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -13,6 +16,7 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.UIManager;
 import java.awt.AWTException;
+import java.awt.CheckboxMenuItem;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
@@ -28,32 +32,54 @@ import java.io.Reader;
 import java.io.Writer;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.SocketException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
 import java.util.Properties;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Chạy ứng dụng như một phần mềm trên máy tính (bản cài đặt .exe):
  * mở trong cửa sổ riêng (chế độ ứng dụng của Microsoft Edge), có biểu tượng ở khay hệ thống,
- * hỏi thông tin cơ sở dữ liệu ở lần chạy đầu và tự tắt khi không còn cửa sổ nào mở.
+ * hỏi thông tin cơ sở dữ liệu ở lần chạy đầu. Đóng cửa sổ thì phần mềm vẫn chạy ngầm ở khay hệ thống,
+ * và mặc định chạy ngầm sẵn khi mở máy, nên bấm vào biểu tượng là mở được ngay.
  * Chỉ bật khi có -Dapp.desktop=true (do trình cài đặt thêm vào); chạy bình thường hoặc trên Render thì không ảnh hưởng.
  */
 @Component
 public class DesktopLauncher {
     private static final Logger logger = LoggerFactory.getLogger(DesktopLauncher.class);
     private static final String TITLE = "Quản lý siêu thị";
-    private static final int PORT = 8081;
+    private static final int PORT = Integer.getInteger("app.desktop.port", 8081);
     private static final String URL = "http://localhost:" + PORT + "/";
     /** Trang khung chứa các trang khác, để thanh tiêu đề cửa sổ không hiện vòng xoay và tên trang. */
     private static final String WINDOW_URL = URL + "desktop/khung";
-    /** Các trang gửi tín hiệu mỗi 20 giây; trình duyệt có thể giãn xuống 1 phút khi cửa sổ thu nhỏ. */
-    private static final long NO_WINDOW_TIMEOUT_MS = 150_000;
+    /** Tham số khi Windows tự chạy phần mềm lúc mở máy: khởi động ngầm, chưa mở cửa sổ. */
+    private static final String BACKGROUND_ARGUMENT = "--chay-nen";
+    private static final String RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+    private static final String RUN_VALUE = "SieuThi";
+    private static final String AUTOSTART_OPTION = "chay-cung-windows";
+    private static final String STARTING = "Đang khởi động phần mềm, vui lòng chờ trong giây lát…";
 
-    private static volatile long lastHeartbeat;
+    private static volatile boolean ready;
+    private static volatile boolean windowSeen;
     private static TrayIcon trayIcon;
+    /** Giữ khóa suốt lúc chạy để bấm mở nhiều lần không khởi động thêm phần mềm thứ hai. */
+    private static FileLock runningLock;
 
     public static boolean isDesktop() {
         return Boolean.getBoolean("app.desktop");
@@ -69,97 +95,234 @@ public class DesktopLauncher {
      * Gọi trước khi Spring khởi động. Trả về false nếu không cần khởi động
      * (người dùng hủy cấu hình, hoặc phần mềm đang chạy sẵn nên chỉ cần mở thêm cửa sổ).
      */
-    public static boolean prepare() {
+    public static boolean prepare(String[] args) {
         if (!isDesktop()) {
             return true;
+        }
+        boolean background = List.of(args).contains(BACKGROUND_ARGUMENT);
+        if (isPortInUse()) {
+            if (!background) {
+                openWindow(WINDOW_URL);
+            }
+            return false;
+        }
+        Path dir = dataDir();
+        try {
+            Files.createDirectories(dir.resolve("logs"));
+            if (!lockSingleInstance(dir)) {
+                // Lần bấm trước đang khởi động dở: chỉ mở màn hình chờ của lần đó.
+                if (!background) {
+                    openWindow(loadingPage(dir).toUri().toString());
+                }
+                return false;
+            }
+            copyBundledConfigIfMissing(dir.resolve("sieuthi.properties"));
+        } catch (IOException exception) {
+            showError("Không tạo được thư mục dữ liệu:\n" + dir + "\n\n" + exception.getMessage());
+            return false;
+        }
+
+        // Mở màn hình chờ trước mọi việc khác để người dùng thấy phần mềm phản hồi ngay.
+        Path config = dir.resolve("sieuthi.properties");
+        showStatus(STARTING);
+        boolean loadingPageReady = writeLoadingPage(dir);
+        if (!background && isConfigured(config)) {
+            openWindow(loadingPageReady ? loadingPage(dir).toUri().toString() : URL);
         }
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         } catch (Exception ignored) {
             // Giao diện mặc định của Java vẫn dùng được.
         }
-        if (isPortInUse()) {
-            openWindow(WINDOW_URL);
-            return false;
-        }
-
-        Path dir = dataDir();
-        Path config = dir.resolve("sieuthi.properties");
-        try {
-            Files.createDirectories(dir.resolve("logs"));
-            copyBundledConfigIfMissing(config);
-        } catch (IOException exception) {
-            showError("Không tạo được thư mục dữ liệu:\n" + dir + "\n\n" + exception.getMessage());
-            return false;
-        }
-        if (!isConfigured(config) && !askDatabaseSettings(config)) {
-            return false;
+        if (!isConfigured(config)) {
+            if (background || !askDatabaseSettings(config)) {
+                return false;
+            }
+            openWindow(loadingPageReady ? loadingPage(dir).toUri().toString() : URL);
         }
 
         System.setProperty("spring.config.additional-location", "optional:file:" + config);
         System.setProperty("logging.file.name", dir.resolve("logs").resolve("sieuthi.log").toString());
         System.setProperty("server.port", String.valueOf(PORT));
         System.setProperty("MAX_UPLOAD_SIZE", "1GB");
+        // Chạy ngầm cả ngày: chỉ giữ một kết nối chờ sẵn, và không đọc lại các trang giao diện mỗi lần mở.
+        System.setProperty("spring.datasource.hikari.minimum-idle", "1");
+        System.setProperty("spring.thymeleaf.cache", "true");
+        // Mở cửa sổ trước, chuẩn bị các câu truy vấn sau (xem warmUp): bước này chiếm gần nửa thời gian khởi động.
+        System.setProperty("spring.data.jpa.repositories.bootstrap-mode", "lazy");
         installTrayIcon();
+        Thread autostart = new Thread(DesktopLauncher::applyAutostartOption, "autostart");
+        autostart.setDaemon(true);
+        autostart.start();
         UpdateChecker.start();
-        openWindow(writeLoadingPage(dir).toUri().toString());
+        waitForDatabase();
         return true;
     }
 
-    /** Spring không khởi động được (thường do sai thông tin hoặc mất kết nối cơ sở dữ liệu). */
-    public static void startupFailed(Throwable error) {
+    /**
+     * Spring không khởi động được. Trả về true nếu do mất mạng giữa chừng và nên thử lại;
+     * lỗi khác (thường do sai thông tin cơ sở dữ liệu) thì báo cho người dùng rồi tắt.
+     */
+    public static boolean startupFailed(Throwable error) {
         Throwable root = error;
         while (root.getCause() != null && root.getCause() != root) {
             root = root.getCause();
         }
+        if (root instanceof UnknownHostException || root instanceof SocketException
+                || root instanceof SocketTimeoutException) {
+            logger.warn("Mất kết nối cơ sở dữ liệu khi đang khởi động ({}), thử lại.", root.toString());
+            sleep(3000);
+            waitForDatabase();
+            return true;
+        }
         logger.error("Phần mềm không khởi động được", error);
-        int choice = JOptionPane.showOptionDialog(null,
-                "Phần mềm không khởi động được, thường do không kết nối được cơ sở dữ liệu\n"
-                        + "(sai thông tin, mất Internet hoặc cơ sở dữ liệu đang tắt).\n\n"
+        showStatus("Phần mềm không khởi động được. Xem thông báo lỗi vừa hiện trên màn hình.");
+        int choice = JOptionPane.showOptionDialog(dialogOwner(),
+                "Phần mềm không khởi động được, thường do sai thông tin cơ sở dữ liệu\n"
+                        + "hoặc cơ sở dữ liệu đang tắt.\n\n"
                         + "Chi tiết: " + shorten(root.getClass().getSimpleName() + ": " + root.getMessage()) + "\n\n"
                         + "Nhật ký: " + dataDir().resolve("logs").resolve("sieuthi.log"),
                 TITLE, JOptionPane.DEFAULT_OPTION, JOptionPane.ERROR_MESSAGE, null,
                 new Object[]{"Sửa thông tin cơ sở dữ liệu", "Đóng"}, "Đóng");
         if (choice == 0 && askDatabaseSettings(dataDir().resolve("sieuthi.properties"))) {
-            JOptionPane.showMessageDialog(null, "Đã lưu. Hãy mở lại phần mềm.", TITLE,
-                    JOptionPane.INFORMATION_MESSAGE);
+            showStatus("Đã lưu thông tin cơ sở dữ liệu. Hãy đóng cửa sổ này rồi mở lại phần mềm.");
+        } else {
+            showStatus("Phần mềm chưa khởi động được. Hãy đóng cửa sổ này rồi mở lại phần mềm.");
         }
         System.exit(1);
+        return false;
     }
 
     /** Một trang trong cửa sổ phần mềm vừa gửi tín hiệu "vẫn đang mở". */
     public static void heartbeat() {
-        if (lastHeartbeat == 0) {
+        if (!windowSeen) {
+            windowSeen = true;
             logger.info("Cửa sổ phần mềm đã kết nối.");
         }
-        lastHeartbeat = System.currentTimeMillis();
     }
 
     @EventListener(ApplicationReadyEvent.class)
-    public void onReady() {
+    public void onReady(ApplicationReadyEvent event) {
         if (!isDesktop()) {
             return;
         }
+        ready = true;
+        writeStatus("", true);
         if (trayIcon != null) {
             trayIcon.setToolTip(TITLE + " – đang chạy");
         }
-        // Tự tắt khi đã lâu không còn cửa sổ nào mở (người dùng đã đóng cửa sổ phần mềm).
-        Thread watcher = new Thread(() -> {
-            while (true) {
-                try {
-                    Thread.sleep(15_000);
-                } catch (InterruptedException exception) {
-                    return;
-                }
-                long last = lastHeartbeat;
-                if (last > 0 && System.currentTimeMillis() - last > NO_WINDOW_TIMEOUT_MS) {
-                    logger.info("Không còn cửa sổ nào mở: tắt phần mềm.");
-                    System.exit(0);
-                }
+        Thread warmUp = new Thread(() -> warmUp(event.getApplicationContext()), "warm-up");
+        warmUp.setDaemon(true);
+        warmUp.start();
+    }
+
+    /** Chuẩn bị sẵn trang đăng nhập và mọi câu truy vấn, để các trang mở lần đầu không bị chậm. */
+    private static void warmUp(ApplicationContext context) {
+        try (HttpClient client = HttpClient.newHttpClient()) {
+            client.send(HttpRequest.newBuilder(URI.create(URL + "dang-nhap")).timeout(Duration.ofSeconds(30)).build(),
+                    HttpResponse.BodyHandlers.discarding());
+            int repositories = context.getBeansOfType(Repository.class).size();
+            logger.info("Đã chuẩn bị xong {} kho truy vấn.", repositories);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+        } catch (IOException | RuntimeException exception) {
+            logger.warn("Chưa chuẩn bị sẵn được hết các trang", exception);
+        }
+    }
+
+    private static boolean lockSingleInstance(Path dir) throws IOException {
+        FileChannel channel = FileChannel.open(dir.resolve("dang-chay.lock"),
+                StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+        runningLock = channel.tryLock();
+        if (runningLock == null) {
+            channel.close();
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Máy vừa bật thường chưa có mạng: chờ tới khi nối được tới máy chủ cơ sở dữ liệu rồi mới khởi động,
+     * thay vì báo lỗi rồi tắt.
+     */
+    private static void waitForDatabase() {
+        boolean waited = false;
+        while (true) {
+            // Đọc lại cấu hình mỗi lần để người dùng sửa địa chỉ ngay trong lúc chờ là có tác dụng luôn.
+            InetSocketAddress address = databaseAddress(
+                    load(dataDir().resolve("sieuthi.properties")).getProperty("spring.datasource.url", ""));
+            if (address == null) {
+                return;
             }
-        }, "desktop-window-watcher");
-        watcher.setDaemon(true);
-        watcher.start();
+            // Tạo lại địa chỉ mỗi lần vì tên máy chủ chỉ tra được khi đã có mạng.
+            try (Socket socket = new Socket()) {
+                socket.connect(new InetSocketAddress(address.getHostString(), address.getPort()), 5000);
+                if (waited) {
+                    showStatus(STARTING);
+                }
+                return;
+            } catch (IOException exception) {
+                if (!waited) {
+                    logger.warn("Chưa nối được cơ sở dữ liệu, đang chờ mạng: {}", exception.toString());
+                    waited = true;
+                }
+                showStatus("Chưa kết nối được cơ sở dữ liệu. Hãy kiểm tra Internet (Wi-Fi hoặc dây mạng); "
+                        + "có mạng lại thì phần mềm tự mở tiếp.");
+                sleep(2000);
+            }
+        }
+    }
+
+    /** Lấy máy chủ và cổng từ jdbc:mysql://may-chu:4000/ten_csdl?...; null nếu không đọc được. */
+    static InetSocketAddress databaseAddress(String jdbcUrl) {
+        Matcher matcher = Pattern.compile("^jdbc:mysql://([^/:?,()\\[\\]]+)(?::(\\d{1,5}))?(?:[/?].*)?$")
+                .matcher(jdbcUrl.trim());
+        if (!matcher.matches()) {
+            return null;
+        }
+        int port = matcher.group(2) == null ? 3306 : Integer.parseInt(matcher.group(2));
+        return port > 65535 ? null : InetSocketAddress.createUnresolved(matcher.group(1), port);
+    }
+
+    // ---------- Chạy cùng Windows ----------
+
+    private static boolean autostartEnabled() {
+        return !"false".equals(load(optionsFile()).getProperty(AUTOSTART_OPTION));
+    }
+
+    private static Path optionsFile() {
+        return dataDir().resolve("tuy-chon.properties");
+    }
+
+    private static void setAutostart(boolean enabled) {
+        Properties options = load(optionsFile());
+        options.setProperty(AUTOSTART_OPTION, String.valueOf(enabled));
+        try (Writer writer = Files.newBufferedWriter(optionsFile(), StandardCharsets.UTF_8)) {
+            options.store(writer, null);
+        } catch (IOException exception) {
+            logger.warn("Không lưu được tùy chọn chạy cùng Windows: {}", exception.getMessage());
+        }
+        applyAutostartOption();
+    }
+
+    /** Ghi (hoặc xóa) mục tự chạy của riêng người dùng Windows này, không cần quyền quản trị. */
+    private static void applyAutostartOption() {
+        String app = System.getProperty("jpackage.app-path");
+        if (app == null) {
+            return;
+        }
+        List<String> command = autostartEnabled()
+                ? List.of("reg", "add", RUN_KEY, "/v", RUN_VALUE, "/t", "REG_SZ",
+                        "/d", "\\\"" + app + "\\\" " + BACKGROUND_ARGUMENT, "/f")
+                : List.of("reg", "delete", RUN_KEY, "/v", RUN_VALUE, "/f");
+        try {
+            new ProcessBuilder(command).redirectErrorStream(true)
+                    .redirectOutput(ProcessBuilder.Redirect.DISCARD).start().waitFor();
+        } catch (IOException exception) {
+            logger.warn("Không đặt được tùy chọn chạy cùng Windows: {}", exception.getMessage());
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     // ---------- Cấu hình cơ sở dữ liệu ----------
@@ -219,7 +382,7 @@ public class DesktopLauncher {
         panel.add(password, c);
 
         while (true) {
-            int result = JOptionPane.showConfirmDialog(null, panel, TITLE + " – Cấu hình cơ sở dữ liệu",
+            int result = JOptionPane.showConfirmDialog(dialogOwner(), panel, TITLE + " – Cấu hình cơ sở dữ liệu",
                     JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
             if (result != JOptionPane.OK_OPTION) {
                 return false;
@@ -292,8 +455,7 @@ public class DesktopLauncher {
     }
 
     /** Màn hình chờ trong lúc phần mềm khởi động; tự chuyển vào trang đăng nhập khi sẵn sàng. */
-    private static Path writeLoadingPage(Path dir) {
-        Path page = dir.resolve("dang-khoi-dong.html");
+    private static boolean writeLoadingPage(Path dir) {
         String html = """
                 <!DOCTYPE html>
                 <html lang="vi"><head><meta charset="UTF-8"><title>&#8206;</title><link rel="icon" href="__ICON__">
@@ -305,29 +467,64 @@ public class DesktopLauncher {
                   .spin{width:34px;height:34px;margin:22px auto 0;border:4px solid #fed7aa;
                         border-top-color:#f97316;border-radius:50%;animation:s 0.9s linear infinite}
                   @keyframes s{to{transform:rotate(360deg)}}
-                  p{color:#6b7280}
+                  p{color:#6b7280;max-width:460px;margin:0 auto;padding:0 16px;line-height:1.5}
                 </style></head>
                 <body><div class="box">
                   <img class="logo" src="__ICON__" alt="">
                   <h2>Quản lý siêu thị</h2>
-                  <p>Đang khởi động phần mềm, vui lòng chờ trong giây lát…</p>
+                  <p id="tt">__STARTING__</p>
                   <div class="spin"></div>
                 </div>
                 <script>
-                  const target = "__URL__";
-                  const check = () => fetch(target + "desktop/heartbeat", {mode: "no-cors", cache: "no-store"})
-                      .then(() => location.replace(target + "desktop/khung"))
-                      .catch(() => setTimeout(check, 1000));
-                  check();
+                  // Phần mềm ghi tình trạng vào trang-thai.js; đọc lại liên tục, sẵn sàng thì vào ngay.
+                  function trangThai(text, ready) {
+                    if (ready) { location.replace("__URL__desktop/khung"); return; }
+                    document.getElementById("tt").textContent = text;
+                  }
+                  (function check() {
+                    const script = document.createElement("script");
+                    script.src = "trang-thai.js?t=" + Date.now();
+                    script.onload = script.onerror = () => { script.remove(); setTimeout(check, 250); };
+                    document.head.append(script);
+                  })();
                 </script></body></html>
-                """.replace("__URL__", URL).replace("__ICON__", iconDataUri());
+                """.replace("__URL__", URL).replace("__STARTING__", STARTING).replace("__ICON__", iconDataUri());
         try {
-            Files.writeString(page, html, StandardCharsets.UTF_8);
+            Files.writeString(loadingPage(dir), html, StandardCharsets.UTF_8);
+            return true;
         } catch (IOException exception) {
             logger.warn("Không ghi được trang chờ: {}", exception.getMessage());
-            return Path.of(URL);
+            return false;
         }
-        return page;
+    }
+
+    private static Path loadingPage(Path dir) {
+        return dir.resolve("dang-khoi-dong.html");
+    }
+
+    private static void showStatus(String text) {
+        writeStatus(text, false);
+    }
+
+    /** Ghi ra tệp tạm rồi đổi tên để màn hình chờ không bao giờ đọc phải tệp ghi dở. */
+    private static void writeStatus(String text, boolean isReady) {
+        Path target = dataDir().resolve("trang-thai.js");
+        Path temporary = dataDir().resolve("trang-thai.tmp");
+        String script = "trangThai(\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\", " + isReady + ");";
+        for (int attempt = 0; attempt < 20; attempt++) {
+            try {
+                Files.writeString(temporary, script, StandardCharsets.UTF_8);
+                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+                return;
+            } catch (IOException exception) {
+                sleep(50); // trình duyệt đang đọc đúng lúc
+            }
+        }
+        logger.warn("Không ghi được tình trạng khởi động vào {}", target);
+    }
+
+    private static void openMainWindow() {
+        openWindow(ready ? WINDOW_URL : loadingPage(dataDir()).toUri().toString());
     }
 
     // ---------- Biểu tượng ở khay hệ thống ----------
@@ -338,7 +535,10 @@ public class DesktopLauncher {
         }
         PopupMenu menu = new PopupMenu();
         MenuItem open = new MenuItem("Mở phần mềm");
-        open.addActionListener(event -> openWindow(WINDOW_URL));
+        open.addActionListener(event -> openMainWindow());
+        CheckboxMenuItem autostart = new CheckboxMenuItem("Chạy sẵn khi mở máy (mở phần mềm nhanh)",
+                autostartEnabled());
+        autostart.addItemListener(event -> setAutostart(autostart.getState()));
         MenuItem settings = new MenuItem("Cấu hình cơ sở dữ liệu...");
         settings.addActionListener(event -> {
             if (askDatabaseSettings(dataDir().resolve("sieuthi.properties"))) {
@@ -349,13 +549,14 @@ public class DesktopLauncher {
         MenuItem exit = new MenuItem("Thoát");
         exit.addActionListener(event -> System.exit(0));
         menu.add(open);
+        menu.add(autostart);
         menu.add(settings);
         menu.addSeparator();
         menu.add(exit);
 
         trayIcon = new TrayIcon(createIcon(), TITLE + " – đang khởi động...", menu);
         trayIcon.setImageAutoSize(true);
-        trayIcon.addActionListener(event -> openWindow(WINDOW_URL));
+        trayIcon.addActionListener(event -> openMainWindow());
         try {
             SystemTray.getSystemTray().add(trayIcon);
         } catch (AWTException exception) {
@@ -391,8 +592,26 @@ public class DesktopLauncher {
         }
     }
 
+    private static void sleep(long milliseconds) {
+        try {
+            Thread.sleep(milliseconds);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Cửa sổ rỗng luôn nằm trên cùng, để hộp thoại không bị màn hình chờ che mất. */
+    private static JFrame dialogOwner() {
+        JFrame owner = new JFrame(TITLE);
+        owner.setUndecorated(true);
+        owner.setAlwaysOnTop(true);
+        owner.setLocationRelativeTo(null);
+        owner.setVisible(true);
+        return owner;
+    }
+
     private static void showError(String message) {
-        JOptionPane.showMessageDialog(null, message, TITLE, JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(dialogOwner(), message, TITLE, JOptionPane.ERROR_MESSAGE);
     }
 
     private static String shorten(String text) {

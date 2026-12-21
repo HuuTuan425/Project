@@ -215,6 +215,13 @@ Các hướng dẫn sau minh họa cụ thể cách sử dụng một số tính
 * [Xác thực dữ liệu đầu vào](https://spring.io/guides/gs/validating-form-input/)
 * [Kết nối MySQL](https://spring.io/guides/gs/accessing-data-mysql/)
 
+## Mở phần mềm nhanh (bản .exe từ 1.4.2)
 
+Phần mềm tự chạy ngầm khi mở máy và vẫn chạy ngầm sau khi đóng cửa sổ, nên bấm vào biểu tượng là mở ngay.
+Khi đang chạy ngầm, phần mềm dùng khoảng 400-500 MB bộ nhớ.
 
-
+- Không muốn chạy sẵn: bấm chuột phải vào biểu tượng xe đẩy ở khay hệ thống (góc dưới bên phải, cạnh đồng hồ),
+  bỏ dấu chọn ở dòng "Chạy sẵn khi mở máy".
+- Tắt hẳn phần mềm: bấm chuột phải vào biểu tượng đó, chọn "Thoát".
+- Chưa có Internet: màn hình chờ báo "Chưa kết nối được cơ sở dữ liệu" và tự vào khi có mạng lại.
+- Lần mở đầu tiên sau khi cập nhật lâu hơn các lần sau vì phần mềm kiểm tra lại cơ sở dữ liệu.

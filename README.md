@@ -30,6 +30,8 @@ PDFBox. File Excel được tạo bằng bộ ghi XLSX tự viết, không cần
 - **Thuế GTGT:** thuế suất từng mặt hàng (giá đã gồm thuế), tách thuế trên hóa đơn, báo cáo thuế đầu ra,
   lưu thông tin công ty của khách và xuất Excel để phát hành hóa đơn điện tử (chưa nối trực tiếp với nhà cung cấp).
 - **Sao lưu và khôi phục:** tải toàn bộ dữ liệu thành một tệp .zip; bản .exe tự lưu mỗi ngày, giữ 14 bản.
+- **Bản .exe mở nhanh:** chạy sẵn ở khay hệ thống khi mở máy (tắt được), đóng cửa sổ vẫn chạy ngầm; chưa có
+  Internet thì màn hình chờ báo rõ và tự vào khi có mạng.
 - **Chốt ca:** thu ngân đối chiếu tiền mặt cuối ca, ghi chênh lệch.
 - **Kho:** quản lý lô hàng (xuất theo hạn sử dụng gần nhất trước), kiểm kho, xuất hủy, tự động loại
   hàng hết hạn khỏi tồn kho.

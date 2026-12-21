@@ -21,13 +21,18 @@ import java.util.List;
 public class RetailSchemaMigration implements ApplicationRunner {
     private static final Logger logger = LoggerFactory.getLogger(RetailSchemaMigration.class);
     private final DataSource dataSource;
+    private final SchemaState schemaState;
 
-    public RetailSchemaMigration(DataSource dataSource) {
+    public RetailSchemaMigration(DataSource dataSource, SchemaState schemaState) {
         this.dataSource = dataSource;
+        this.schemaState = schemaState;
     }
 
     @Override
     public void run(ApplicationArguments args) throws SQLException {
+        if (schemaState.isUpToDate()) {
+            return;
+        }
         try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             DatabaseMetaData metadata = connection.getMetaData();
             String catalog = connection.getCatalog();
@@ -238,6 +243,7 @@ public class RetailSchemaMigration implements ApplicationRunner {
                     "UPDATE khach_hang SET loai_khach_hang = 'KHACH_HANG_THANH_VIEN' "
                             + "WHERE loai_khach_hang = 'MUA_BUON'"
             );
+            schemaState.markUpToDate(connection);
         }
     }
 

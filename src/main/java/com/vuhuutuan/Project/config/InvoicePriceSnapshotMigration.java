@@ -23,13 +23,18 @@ public class InvoicePriceSnapshotMigration implements ApplicationRunner {
     private static final String COLUMN_NAME = "gia_tai_thoi_diem";
 
     private final DataSource dataSource;
+    private final SchemaState schemaState;
 
-    public InvoicePriceSnapshotMigration(DataSource dataSource) {
+    public InvoicePriceSnapshotMigration(DataSource dataSource, SchemaState schemaState) {
         this.dataSource = dataSource;
+        this.schemaState = schemaState;
     }
 
     @Override
     public void run(ApplicationArguments args) throws SQLException {
+        if (schemaState.isUpToDate()) {
+            return;
+        }
         try (Connection connection = dataSource.getConnection()) {
             DatabaseMetaData metadata = connection.getMetaData();
             if (!tableExists(metadata, connection.getCatalog())) {

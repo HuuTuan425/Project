@@ -14,15 +14,21 @@ public class ProjectApplication {
 			return;
 		}
 		// Bản cài đặt .exe: hỏi cấu hình CSDL, mở cửa sổ phần mềm, tránh chạy hai lần.
-		try {
-			if (!com.vuhuutuan.Project.config.DesktopLauncher.prepare()) {
-				System.exit(0);
+		if (!com.vuhuutuan.Project.config.DesktopLauncher.prepare(args)) {
+			System.exit(0);
+		}
+		while (true) {
+			try {
+				SpringApplication application = new SpringApplication(ProjectApplication.class);
+				application.setHeadless(false); // cần cho hộp thoại và biểu tượng ở khay hệ thống
+				application.run(args);
+				return;
+			} catch (Throwable error) {
+				// Mất mạng giữa chừng thì chờ có mạng rồi thử lại; lỗi khác thì báo rồi tắt.
+				if (!com.vuhuutuan.Project.config.DesktopLauncher.startupFailed(error)) {
+					return;
+				}
 			}
-			SpringApplication application = new SpringApplication(ProjectApplication.class);
-			application.setHeadless(false); // cần cho hộp thoại và biểu tượng ở khay hệ thống
-			application.run(args);
-		} catch (Throwable error) {
-			com.vuhuutuan.Project.config.DesktopLauncher.startupFailed(error);
 		}
 	}
 

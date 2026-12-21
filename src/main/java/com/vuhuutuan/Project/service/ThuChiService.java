@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
@@ -126,6 +127,37 @@ public class ThuChiService {
         return repository.save(entry);
     }
 
+    /** Khoản chi lương đã ghi từ bảng lương của tháng này, bỏ qua khoản đã hủy. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<ThuChi> payrollEntry(YearMonth month) {
+        return repository.findPayroll(month.toString()).filter(entry -> !entry.isVoided());
+    }
+
+    /** Ghi tổng lương của một tháng vào sổ. Mỗi tháng một lần; hủy khoản cũ trong sổ thì ghi lại được. */
+    @Transactional
+    public ThuChi recordPayroll(YearMonth month, double total, long employees, LocalDate date, PaymentMethod method,
+                                SessionUser user) {
+        if (month.isAfter(YearMonth.now())) {
+            throw new IllegalArgumentException("Tháng này chưa tới, chưa có lương để ghi.");
+        }
+        if (total < 1) {
+            throw new IllegalArgumentException("Bảng lương tháng này đang bằng 0, không có gì để ghi.");
+        }
+        repository.findPayroll(month.toString()).ifPresent(existing -> {
+            if (!existing.isVoided()) {
+                throw new IllegalArgumentException("Lương tháng này đã ghi vào sổ rồi.");
+            }
+            // Khoản cũ bị hủy bằng phiên bản phần mềm chưa biết tháng lương: nhường chỗ cho khoản mới.
+            existing.setPayrollMonth(null);
+            repository.flush();
+        });
+        ThuChi entry = create(NhomThuChi.LUONG, total, date, method, false, "Lương tháng " + month.getMonthValue()
+                + "/" + month.getYear() + " (" + employees + " nhân viên), ghi từ bảng lương", user);
+        entry.setPayrollMonth(month.toString());
+        repository.flush();
+        return entry;
+    }
+
     /** Quản lý hủy được mọi khoản; thu ngân chỉ hủy khoản mình ghi trong ca đang mở. */
     @Transactional
     public ThuChi voidEntry(Long id, String reason, SessionUser user) {
@@ -147,6 +179,7 @@ public class ThuChiService {
         entry.setVoidedBy(appUserRepository.findById(user.id())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản đăng nhập.")));
         entry.setVoidReason(text);
+        entry.setPayrollMonth(null);
         return entry;
     }
 }

@@ -63,6 +63,13 @@ public class ThuChi {
     @Column(name = "ly_do_huy", length = 500)
     private String voidReason;
 
+    /** Khoản chi lương ghi từ bảng lương: tháng lương dạng 2026-12, mỗi tháng chỉ có một khoản. */
+    @Column(name = "thang_luong", length = 7)
+    private String payrollMonth;
+
+    public String getPayrollMonth() { return payrollMonth; }
+    public void setPayrollMonth(String payrollMonth) { this.payrollMonth = payrollMonth; }
+
     public boolean isVoided() { return voidedAt != null; }
 
     public Long getId() { return id; }

@@ -17,6 +17,8 @@
                     <button type="button" class="btn btn-success" onclick="window.print()">In bảng lương</button>
                 </div>
             </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
             <div class="customer-stat-grid">
                 <div class="customer-stat"><small>Số nhân viên</small><strong th:text="${#lists.size(rows)}"></strong></div>
                 <div class="customer-stat"><small>Tổng lương cơ bản</small><strong th:text="${#numbers.formatDecimal(totalBase, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong></div>
@@ -51,6 +53,26 @@
                     </tbody>
                 </table>
             </div>
+            <section class="shift-card payroll-record no-print" th:if="${payrollEntry != null}">
+                <h2>Đã ghi vào Sổ thu chi</h2>
+                <p class="list-count" th:text="${#numbers.formatDecimal(payrollEntry.amount, 0, 'POINT', 0, 'COMMA') + ' đ · ' + payrollEntry.method.displayName + ' · ngày ' + #temporals.format(payrollEntry.date, 'dd/MM/yyyy') + ' · ' + (payrollEntry.createdBy.fullName != null ? payrollEntry.createdBy.fullName : payrollEntry.createdBy.username)}"></p>
+                <p class="message error" th:if="${#numbers.formatDecimal(payrollEntry.amount, 1, 0) != #numbers.formatDecimal(totalPay, 1, 0)}" th:text="${'Bảng lương hiện là ' + #numbers.formatDecimal(totalPay, 0, 'POINT', 0, 'COMMA') + ' đ, khác với số đã ghi. Muốn ghi lại thì hủy khoản TC' + payrollEntry.id + ' trong Sổ thu chi trước.'}"></p>
+                <a class="btn btn-secondary" th:href="@{/thu-chi}">Mở Sổ thu chi</a>
+            </section>
+            <section class="shift-card payroll-record no-print" th:if="${payrollEntry == null and canRecord and totalPay >= 1}">
+                <h2>Ghi vào Sổ thu chi</h2>
+                <p class="list-count">Trả lương xong thì bấm ghi để báo cáo lợi nhuận trừ tiền lương. Đã tự ghi lương tháng này trong Sổ thu chi thì không ghi nữa.</p>
+                <p class="message info" th:if="${monthOpen}">Tháng này chưa hết, tiền lương còn thay đổi. Nên ghi khi đã trả lương.</p>
+                <form method="post" class="payroll-record-form" th:action="@{/nhan-vien/bang-luong/ghi-so}" onsubmit="this.querySelector('button').disabled = true">
+                    <input type="hidden" name="thang" th:value="${thang}">
+                    <input type="hidden" name="tongTien" th:value="${totalPay}">
+                    <div class="form-group"><label for="payroll-date">Ngày trả lương</label>
+                        <input id="payroll-date" type="date" name="ngay" required th:value="${#temporals.format(today, 'yyyy-MM-dd')}" th:max="${#temporals.format(today, 'yyyy-MM-dd')}"></div>
+                    <div class="form-group"><label for="payroll-method">Trả bằng</label>
+                        <select id="payroll-method" name="phuongThuc"><option value="CHUYEN_KHOAN">Chuyển khoản</option><option value="TIEN_MAT">Tiền mặt</option></select></div>
+                    <button type="submit" class="btn btn-primary" th:text="${'Ghi ' + #numbers.formatDecimal(totalPay, 0, 'POINT', 0, 'COMMA') + ' đ vào sổ'}"></button>
+                </form>
+            </section>
             <p class="stock-filter-hint" th:text="${'Lương theo tháng = mức lương × ngày công ÷ ' + standardDays + '. Lương theo giờ = mức lương × giờ công. Chỉ tính các lần chấm công đã ra ca.'}"></p>
         </section>
     </div>

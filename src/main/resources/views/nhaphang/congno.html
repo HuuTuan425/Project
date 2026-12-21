@@ -21,6 +21,10 @@
                     <span>Tổng tiền hàng đã nhận</span>
                     <strong th:text="${#numbers.formatDecimal(totalPurchased, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
                 </article>
+                <article class="shift-stat" th:if="${totalReturned > 0}">
+                    <span>Hàng trả lại NCC</span>
+                    <strong th:text="${#numbers.formatDecimal(totalReturned, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                </article>
                 <article class="shift-stat">
                     <span>Đã trả</span>
                     <strong th:text="${#numbers.formatDecimal(totalPaid, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
@@ -54,11 +58,12 @@
                                 <span class="customer-name-cell" th:text="${r.supplier.name}"></span>
                                 <small class="product-barcode" th:if="${r.supplier.phone != null}" th:text="${r.supplier.phone}"></small>
                             </td>
-                            <td class="text-center" th:text="${#numbers.formatDecimal(r.purchased, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            <td class="text-center"><span th:text="${#numbers.formatDecimal(r.purchased, 0, 'POINT', 0, 'COMMA') + ' đ'}"></span>
+                                <small class="product-barcode" th:if="${r.returned > 0}" th:text="${'Trả lại ' + #numbers.formatDecimal(r.returned, 0, 'POINT', 0, 'COMMA') + ' đ'}"></small></td>
                             <td class="text-center" th:text="${#numbers.formatDecimal(r.paid, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
                             <td class="text-center">
                                 <strong th:class="${r.owing() > 0 ? 'stock-diff is-minus' : 'stock-diff is-plus'}"
-                                        th:text="${r.owing() > 0 ? #numbers.formatDecimal(r.owing(), 0, 'POINT', 0, 'COMMA') + ' đ' : 'Đã trả đủ'}"></strong>
+                                        th:text="${r.owing() > 0 ? #numbers.formatDecimal(r.owing(), 0, 'POINT', 0, 'COMMA') + ' đ' : (r.credit() > 0 ? 'NCC giữ thừa ' + #numbers.formatDecimal(r.credit(), 0, 'POINT', 0, 'COMMA') + ' đ' : 'Đã trả đủ')}"></strong>
                             </td>
                             <td>
                                 <div class="debt-progress" th:attr="aria-label=${'Đã trả ' + r.paidPercent() + '%'}">

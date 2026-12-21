@@ -87,6 +87,17 @@ public class RetailSchemaMigration implements ApplicationRunner {
                     "ALTER TABLE hoa_don ADD COLUMN tien_no DOUBLE NULL");
             ensureColumn(statement, metadata, catalog, "tra_hang", "tru_no",
                     "ALTER TABLE tra_hang ADD COLUMN tru_no DOUBLE NULL");
+            // Quản lý duyệt phiếu trả do thu ngân lập
+            ensureColumn(statement, metadata, catalog, "tra_hang", "nguoi_duyet",
+                    "ALTER TABLE tra_hang ADD COLUMN nguoi_duyet BIGINT NULL");
+            ensureForeignKey(statement, metadata, catalog, "tra_hang", "fk_tra_hang_nguoi_duyet",
+                    "ALTER TABLE tra_hang ADD CONSTRAINT fk_tra_hang_nguoi_duyet "
+                            + "FOREIGN KEY (nguoi_duyet) REFERENCES tai_khoan(id)");
+            // Tháng lương của khoản chi lương; duy nhất để một tháng không bị ghi vào sổ hai lần
+            ensureColumn(statement, metadata, catalog, "thu_chi", "thang_luong",
+                    "ALTER TABLE thu_chi ADD COLUMN thang_luong CHAR(7) NULL");
+            ensureIndex(statement, metadata, catalog, "thu_chi", "uk_thu_chi_thang_luong",
+                    "CREATE UNIQUE INDEX uk_thu_chi_thang_luong ON thu_chi (thang_luong)");
             // Khuyến mãi áp dụng trên hóa đơn
             ensureColumn(statement, metadata, catalog, "hoa_don", "giam_gia_khuyen_mai",
                     "ALTER TABLE hoa_don ADD COLUMN giam_gia_khuyen_mai DOUBLE NULL");

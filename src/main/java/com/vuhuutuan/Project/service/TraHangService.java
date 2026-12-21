@@ -184,8 +184,9 @@ public class TraHangService {
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public TraHang createReturn(Long invoiceId, Map<Long, Integer> requested, String reason, String username) {
-        return createReturn(invoiceId, requested, reason, username, null, true);
+    public TraHang createReturn(Long invoiceId, Map<Long, Integer> requested, String reason, String username,
+                                AppUser approver) {
+        return createReturn(invoiceId, requested, reason, username, approver, null, true);
     }
 
     /**
@@ -194,7 +195,7 @@ public class TraHangService {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public TraHang createReturn(Long invoiceId, Map<Long, Integer> requested, String reason, String username,
-                                PaymentMethod refundMethod, boolean offsetDebt) {
+                                AppUser approver, PaymentMethod refundMethod, boolean offsetDebt) {
 
         String normalizedReason = reason == null ? "" : reason.trim();
         if (normalizedReason.isEmpty() || normalizedReason.length() > 500) {
@@ -265,6 +266,7 @@ public class TraHangService {
         traHang.setInvoice(invoice);
         traHang.setCreatedAt(LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
         traHang.setCreatedBy(user);
+        traHang.setApprovedBy(approver);
         traHang.setReason(normalizedReason);
         traHang.setRefundMethod(refundMethod != null ? refundMethod : invoice.getPhuongThucThanhToan() == null
                 ? PaymentMethod.TIEN_MAT : invoice.getPhuongThucThanhToan());

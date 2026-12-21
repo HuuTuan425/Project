@@ -61,6 +61,14 @@ public class TraHang {
     @Column(name = "tru_no")
     private Double truNo;
 
+    /** Quản lý đã duyệt tại quầy; để trống nếu quản lý tự lập phiếu hoặc cửa hàng không bật duyệt. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "nguoi_duyet")
+    private AppUser approvedBy;
+
+    public AppUser getApprovedBy() { return approvedBy; }
+    public void setApprovedBy(AppUser approvedBy) { this.approvedBy = approvedBy; }
+
     public double getTruNo() { return truNo == null ? 0 : truNo; }
     public void setTruNo(double amount) { this.truNo = amount > 0 ? amount : null; }
 

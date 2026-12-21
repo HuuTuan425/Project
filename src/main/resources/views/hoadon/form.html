@@ -184,7 +184,16 @@ ${#strings.toLowerCase(kh.hoTen + ' ' + (kh.soDienThoai != null ? kh.soDienThoai
                             <div><span>Giảm giá điểm thưởng</span><strong id="points-discount">−0 đ</strong></div>
                             <div class="invoice-grand-total"><span>Khách cần trả</span><strong id="grand-total">0 đ</strong></div>
                         </div>
+                        <label class="checkbox-label auto-print"><input type="checkbox" id="auto-print"> In hóa đơn ngay khi bán xong</label>
                         <button type="submit" class="btn btn-primary invoice-save-button">Lưu hóa đơn</button>
+                        <script>
+                            // Nhớ riêng từng máy, vì máy có máy in và máy không có dùng chung một phần mềm.
+                            (() => {
+                                const box = document.getElementById('auto-print');
+                                box.checked = localStorage.getItem('inHoaDonNgay') === '1';
+                                box.addEventListener('change', () => localStorage.setItem('inHoaDonNgay', box.checked ? '1' : '0'));
+                            })();
+                        </script>
                     </aside>
                 </div>
             </form>

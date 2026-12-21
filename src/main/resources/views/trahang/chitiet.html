@@ -22,6 +22,10 @@
                     <dt>Người nhận trả</dt>
                     <dd th:text="${traHang.createdBy.fullName != null ? traHang.createdBy.fullName : traHang.createdBy.username}"></dd>
                 </div>
+                <div class="invoice-meta-item" th:if="${traHang.approvedBy != null}">
+                    <dt>Quản lý duyệt</dt>
+                    <dd th:text="${traHang.approvedBy.fullName != null ? traHang.approvedBy.fullName : traHang.approvedBy.username}"></dd>
+                </div>
                 <div class="invoice-meta-item">
                     <dt>Khách hàng</dt>
                     <dd th:text="${traHang.invoice.khachHang != null ? traHang.invoice.khachHang.hoTen : 'Khách lẻ'}"></dd>

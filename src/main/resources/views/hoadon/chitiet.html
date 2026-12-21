@@ -189,9 +189,34 @@
                    th:href="@{/hoa-don/{id}/tra-hang(id=${hoaDon.maHoaDon})}">Trả hàng</a>
                 <a class="btn btn-secondary" th:if="${canReturn}"
                    th:href="@{/hoa-don/{id}/doi-hang(id=${hoaDon.maHoaDon})}">Đổi hàng</a>
-                <a class="btn btn-primary" target="_blank" rel="noopener"
+                <a class="btn btn-primary" target="_blank" rel="noopener" id="print-invoice" th:attr="data-just-sold=${justSold}"
                    th:href="@{/hoa-don/{id}/pdf(id=${hoaDon.maHoaDon},in=1)}">In hóa đơn</a>
             </footer>
+            <script>
+                // Mở thẳng hộp thoại in, không phải mở tệp PDF rồi mới in.
+                (() => {
+                    const link = document.getElementById('print-invoice');
+                    let frame = null;
+                    const print = () => {
+                        if (frame) frame.remove();
+                        frame = document.createElement('iframe');
+                        frame.className = 'print-frame';
+                        frame.title = 'Hóa đơn để in';
+                        frame.addEventListener('load', () => {
+                            try {
+                                frame.contentWindow.focus();
+                                frame.contentWindow.print();
+                            } catch (error) {
+                                window.open(link.href, '_blank', 'noopener');
+                            }
+                        });
+                        frame.src = link.href;
+                        document.body.append(frame);
+                    };
+                    link.addEventListener('click', (event) => { event.preventDefault(); print(); });
+                    if (link.dataset.justSold === 'true' && localStorage.getItem('inHoaDonNgay') === '1') print();
+                })();
+            </script>
 
             <form th:if="${(isAdmin or isManager) and !hoaDon.cancelled}"
                   class="invoice-cancel-form"

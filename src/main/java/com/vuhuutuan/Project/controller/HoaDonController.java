@@ -212,6 +212,7 @@ public class HoaDonController {
                     + (invoice.getTienNo() > 0 ? " Đã ghi nợ "
                     + com.vuhuutuan.Project.service.AuditService.vnd(invoice.getTienNo()) + "." : ""));
 
+            redirectAttributes.addFlashAttribute("justSold", true);
             return "redirect:/hoa-don/" + invoice.getMaHoaDon();
         } catch (IllegalArgumentException exception) {
             model.addAttribute("errorMessage", exception.getMessage());
@@ -334,6 +335,7 @@ public class HoaDonController {
             );
             redirectAttributes.addFlashAttribute("successMessage",
                     "Khách đã thanh toán qua " + gateway + " (mã giao dịch " + transId + "). Đã lập hóa đơn thành công.");
+            redirectAttributes.addFlashAttribute("justSold", true);
             return "redirect:/hoa-don/" + invoice.getMaHoaDon();
         } catch (IllegalArgumentException exception) {
             model.addAttribute("errorMessage", "Khách đã thanh toán " + gateway + " (mã giao dịch " + transId

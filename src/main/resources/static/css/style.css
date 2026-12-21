@@ -5649,3 +5649,16 @@ img.account-avatar, img.care-avatar { object-fit: cover; }
 .photo-preview { flex: none; width: 112px; height: 112px; border-radius: 50%; object-fit: cover; }
 #photo-delete { margin-right: auto; }
 #photo-save:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ===== Quản lý duyệt trả hàng, ghi lương vào sổ, in hóa đơn ngay ===== */
+.return-approval { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 16px 0 0; padding: 12px 16px 16px; border: 1px solid #fdba74; border-radius: 12px; background: #fff7ed; }
+.return-approval legend { float: none; width: auto; margin: 0; padding: 0 6px; font-size: 0.95rem; font-weight: 700; color: #9a3412; }
+.return-approval .form-group { margin: 0; }
+.payroll-record { margin-top: 18px; }
+.payroll-record-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
+.payroll-record-form .form-group { margin: 0; flex: 1 1 180px; max-width: 260px; }
+.auto-print { margin: 16px 0 12px; }
+.print-frame { position: fixed; right: 0; bottom: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
+#batch-filter { flex: 0 1 300px; min-width: 0; min-height: 40px; padding: 8px 12px; border: 1px solid #d9e1ec; border-radius: 10px; font: inherit; }
+/* Bảng rộng cuộn trong khung của nó, không đẩy cả trang rộng ra trên điện thoại */
+.invoice-detail > * { min-width: 0; }

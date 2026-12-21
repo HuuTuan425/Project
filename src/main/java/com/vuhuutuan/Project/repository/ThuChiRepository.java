@@ -23,6 +23,9 @@ public interface ThuChiRepository extends JpaRepository<ThuChi, Long> {
     Page<ThuChi> search(@Param("fromDate") LocalDate from, @Param("toDate") LocalDate to,
                         @Param("userId") Long userId, Pageable pageable);
 
+    @Query("select t from ThuChi t join fetch t.createdBy where t.payrollMonth = :month")
+    java.util.Optional<ThuChi> findPayroll(@Param("month") String month);
+
     /** {nhóm, tổng tiền} theo ngày phát sinh, bỏ khoản đã hủy. */
     @Query("""
             select t.category, sum(t.amount) from ThuChi t

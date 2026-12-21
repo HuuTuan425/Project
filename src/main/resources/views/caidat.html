@@ -55,6 +55,8 @@
                     <h2>Bán hàng</h2>
                     <label class="checkbox-label"><input id="allow-debt" type="checkbox" name="choNo" value="true" th:checked="${store.allowDebt}"> Cho khách mua nợ</label>
                     <p class="list-count">Bật thì thu ngân ghi nợ được cho khách thành viên. Tắt thì không ghi nợ mới; khách còn nợ vẫn thu được ở trang Khách nợ.</p>
+                    <label class="checkbox-label"><input id="approve-returns" type="checkbox" name="duyetTra" value="true" th:checked="${store.approveReturns}"> Quản lý phải duyệt khi thu ngân trả hoặc đổi hàng</label>
+                    <p class="list-count">Bật thì lúc trả, đổi hàng, quản lý nhập tên đăng nhập và mật khẩu của mình ngay tại quầy. Tắt thì thu ngân tự làm được.</p>
                 </section>
                 <button type="submit" class="btn btn-primary">Lưu cài đặt</button>
             </form>

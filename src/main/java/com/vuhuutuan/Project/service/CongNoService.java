@@ -21,7 +21,7 @@ import java.util.NoSuchElementException;
 
 /**
  * Công nợ nhà cung cấp: số phải trả = giá trị hàng đã thực nhận (số lượng đã nhận × giá nhập),
- * số còn nợ = phải trả − đã trả.
+ * số còn nợ = phải trả − hàng trả lại nhà cung cấp − đã trả.
  */
 @Service
 public class CongNoService {
@@ -31,33 +31,44 @@ public class CongNoService {
     private final PurchaseOrderLineRepository purchaseOrderLineRepository;
     private final ThanhToanNhaCungCapRepository paymentRepository;
     private final AppUserRepository appUserRepository;
+    private final com.vuhuutuan.Project.repository.TraHangNccRepository returnRepository;
 
     public CongNoService(
             SupplierRepository supplierRepository,
             PurchaseOrderLineRepository purchaseOrderLineRepository,
             ThanhToanNhaCungCapRepository paymentRepository,
-            AppUserRepository appUserRepository
+            AppUserRepository appUserRepository,
+            com.vuhuutuan.Project.repository.TraHangNccRepository returnRepository
     ) {
+        this.returnRepository = returnRepository;
         this.supplierRepository = supplierRepository;
         this.purchaseOrderLineRepository = purchaseOrderLineRepository;
         this.paymentRepository = paymentRepository;
         this.appUserRepository = appUserRepository;
     }
 
-    public record DebtRow(Supplier supplier, double purchased, double paid, LocalDateTime lastPaidAt) {
+    public record DebtRow(Supplier supplier, double purchased, double returned, double paid,
+                          LocalDateTime lastPaidAt) {
         public double owing() {
-            return Math.max(0, Math.round(purchased - paid));
+            return Math.max(0, Math.round(purchased - returned - paid));
+        }
+
+        /** Trả tiền rồi mới trả hàng: nhà cung cấp đang giữ thừa số này, trừ vào các lần nhập sau. */
+        public double credit() {
+            return Math.max(0, Math.round(paid + returned - purchased));
         }
 
         public int paidPercent() {
-            return purchased <= 0 ? 100 : (int) Math.min(100, Math.round(paid * 100 / purchased));
+            double due = purchased - returned;
+            return due <= 0 ? 100 : (int) Math.min(100, Math.round(paid * 100 / due));
         }
     }
 
     public record OrderValue(Long orderId, LocalDateTime receivedAt, double value) {
     }
 
-    public record DebtDetail(DebtRow row, List<OrderValue> orders, List<ThanhToanNhaCungCap> payments) {
+    public record DebtDetail(DebtRow row, List<OrderValue> orders, List<ThanhToanNhaCungCap> payments,
+                             List<com.vuhuutuan.Project.model.TraHangNcc> returns) {
     }
 
     @Transactional(readOnly = true)
@@ -70,6 +81,10 @@ public class CongNoService {
         for (Object[] r : paymentRepository.sumPaidBySupplier()) {
             paid.put((Long) r[0], r);
         }
+        Map<Long, Double> returned = new HashMap<>();
+        for (Object[] r : returnRepository.sumBySupplier()) {
+            returned.put((Long) r[0], ((Number) r[1]).doubleValue());
+        }
         List<DebtRow> rows = new ArrayList<>();
         for (Supplier supplier : supplierRepository.findAll()) {
             double bought = purchased.getOrDefault(supplier.getId(), 0.0);
@@ -78,7 +93,7 @@ public class CongNoService {
             if (supplier.getDeletedAt() != null && bought == 0 && p == null) {
                 continue;
             }
-            rows.add(new DebtRow(supplier, bought, p == null ? 0 : ((Number) p[1]).doubleValue(),
+            rows.add(new DebtRow(supplier, bought, returned.getOrDefault(supplier.getId(), 0.0), p == null ? 0 : ((Number) p[1]).doubleValue(),
                     p == null ? null : (LocalDateTime) p[2]));
         }
         rows.sort(Comparator.comparingDouble(DebtRow::owing).reversed()
@@ -95,7 +110,7 @@ public class CongNoService {
                 .toList();
         List<ThanhToanNhaCungCap> payments = paymentRepository.findBySupplierIdOrderByPaidAtDesc(supplierId);
         payments.forEach(payment -> payment.getCreatedBy().getFullName());
-        return new DebtDetail(row, orders, payments);
+        return new DebtDetail(row, orders, payments, returnRepository.findBySupplier(supplierId));
     }
 
     @Transactional

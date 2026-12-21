@@ -97,6 +97,7 @@
                         <div id="sum-change-row" hidden><span>Tiền thối lại</span><strong id="sum-change">0 đ</strong></div>
                     </div>
                 </div>
+                <fieldset th:replace="~{trahang/duyet :: approval}"></fieldset>
                 <input type="hidden" name="chenhLech" id="exchange-expected">
                 <p id="exchange-problem" class="message error" role="alert" hidden></p>
                 <div class="invoice-actions">
@@ -240,6 +241,7 @@
                         else if (!document.getElementById('exchange-reason').value.trim()) text = 'Hãy nhập lý do đổi hàng.';
                         else if (quote.difference > 0 && method.value === 'TIEN_MAT' && Number(cash.value || 0) < quote.difference) text = 'Tiền khách đưa chưa đủ ' + money(quote.difference) + '.';
                         else if (method.value !== 'TIEN_MAT' && !form.elements.daXacNhan.checked) text = 'Hãy xác nhận đã chuyển hoặc nhận tiền chênh lệch.';
+                        else if (form.elements.nguoiDuyet && (!form.elements.nguoiDuyet.value.trim() || !form.elements.matKhauDuyet.value)) text = 'Cần quản lý duyệt: nhờ quản lý nhập tên đăng nhập và mật khẩu.';
                         if (text) { event.preventDefault(); showProblem(text); return; }
                         submit.disabled = true;
                     });

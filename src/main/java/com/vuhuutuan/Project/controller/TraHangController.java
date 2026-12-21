@@ -27,6 +27,9 @@ public class TraHangController {
     @org.springframework.beans.factory.annotation.Autowired
     private com.vuhuutuan.Project.service.AuditService auditService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.DuyetTraHangService duyetTraHangService;
+
     private static final int PAGE_SIZE = 20;
 
     private final TraHangService traHangService;
@@ -82,14 +85,19 @@ public class TraHangController {
             traHang.getExchangeInvoice().getTongTien();
         }
         traHang.getCreatedBy().getFullName();
+        if (traHang.getApprovedBy() != null) {
+            traHang.getApprovedBy().getFullName();
+        }
         model.addAttribute("traHang", traHang);
         return "trahang/chitiet";
     }
 
     @GetMapping("/hoa-don/{id:\\d+}/tra-hang")
-    public String form(@PathVariable Long id, Model model, RedirectAttributes redirectAttributes) {
+    public String form(@PathVariable Long id, HttpSession session, Model model,
+                       RedirectAttributes redirectAttributes) {
         try {
             model.addAttribute("view", traHangService.view(id));
+            model.addAttribute("needApproval", duyetTraHangService.isRequired(currentUser(session)));
             return "trahang/form";
         } catch (NoSuchElementException exception) {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
@@ -108,15 +116,17 @@ public class TraHangController {
         try {
             Map<Long, Integer> quantities = readReturnQuantities(traHangService, id, params);
             SessionUser user = currentUser(session);
+            var approver = duyetTraHangService.approve(user, params.get("nguoiDuyet"), params.get("matKhauDuyet"));
             TraHang saved = traHangService.createReturn(id, quantities, params.get("lyDo"),
-                    user == null ? "" : user.username());
+                    user == null ? "" : user.username(), approver);
             auditService.log("Trả hàng", "HĐ " + id + " · phiếu TH" + saved.getId(),
                     "Hoàn " + com.vuhuutuan.Project.service.AuditService.vnd(saved.getRefundTotal())
                             + (saved.getTruNo() > 0 ? ", trong đó trừ nợ "
                             + com.vuhuutuan.Project.service.AuditService.vnd(saved.getTruNo()) : "")
                             + " (" + saved.getRefundMethod().getDisplayName() + "), " + saved.getLines().size()
 
-                            + " mặt hàng. Lý do: " + saved.getReason());
+                            + " mặt hàng. Lý do: " + saved.getReason()
+                            + (approver == null ? "" : ". Duyệt: " + approver.getUsername()));
             String debt = saved.getTruNo() > 0 ? " Trừ vào nợ của khách "
                     + com.vuhuutuan.Project.service.AuditService.vnd(saved.getTruNo()) + "." : "";
             redirectAttributes.addFlashAttribute("successMessage", "Đã nhận lại hàng và nhập lại kho." + debt
@@ -131,8 +141,16 @@ public class TraHangController {
             return "redirect:/tra-hang";
         }
         model.addAttribute("view", traHangService.view(id));
-        model.addAttribute("entered", params);
+        model.addAttribute("needApproval", duyetTraHangService.isRequired(currentUser(session)));
+        model.addAttribute("entered", withoutPassword(params));
         return "trahang/form";
+    }
+
+    /** Khi hiện lại biểu mẫu thì không gửi mật khẩu của quản lý về trang. */
+    static Map<String, String> withoutPassword(Map<String, String> params) {
+        Map<String, String> result = new LinkedHashMap<>(params);
+        result.remove("matKhauDuyet");
+        return result;
     }
 
     /** Đọc số lượng trả từ các ô "tra_{mã dòng}". Hàng cân ký nhập theo kg, quy về gam như khi bán. */

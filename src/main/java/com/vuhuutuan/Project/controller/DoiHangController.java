@@ -33,9 +33,12 @@ public class DoiHangController {
     private final TraHangService traHangService;
     private final MatHangService matHangService;
     private final AuditService auditService;
+    private final com.vuhuutuan.Project.service.DuyetTraHangService duyetTraHangService;
 
     public DoiHangController(DoiHangService doiHangService, TraHangService traHangService,
-                             MatHangService matHangService, AuditService auditService) {
+                             MatHangService matHangService, AuditService auditService,
+                             com.vuhuutuan.Project.service.DuyetTraHangService duyetTraHangService) {
+        this.duyetTraHangService = duyetTraHangService;
         this.doiHangService = doiHangService;
         this.traHangService = traHangService;
         this.matHangService = matHangService;
@@ -43,9 +46,10 @@ public class DoiHangController {
     }
 
     @GetMapping("/hoa-don/{id:\\d+}/doi-hang")
-    public String form(@PathVariable Long id, Model model, RedirectAttributes redirectAttributes) {
+    public String form(@PathVariable Long id, HttpSession session, Model model,
+                       RedirectAttributes redirectAttributes) {
         try {
-            addOptions(id, model);
+            addOptions(id, session, model);
             return "trahang/doihang";
         } catch (NoSuchElementException exception) {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
@@ -77,12 +81,13 @@ public class DoiHangController {
                        Model model, RedirectAttributes redirectAttributes) {
         try {
             SessionUser user = (SessionUser) session.getAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE);
+            var approver = duyetTraHangService.approve(user, params.get("nguoiDuyet"), params.get("matKhauDuyet"));
             PaymentMethod method = readMethod(params.get("phuongThuc"));
             var result = doiHangService.exchange(id,
                     TraHangController.readReturnQuantities(traHangService, id, params), params.get("lyDo"),
                     readNewLines(params), method, readNumber(params.get("tienKhachDua")),
                     params.get("daXacNhan") != null, readNumber(params.get("chenhLech")),
-                    user == null ? "" : user.username());
+                    user == null ? "" : user.username(), approver);
             double difference = result.difference();
             double debtOffset = result.returned().getTruNo();
             double payable = Math.abs(difference) - debtOffset;
@@ -93,7 +98,8 @@ public class DoiHangController {
                     + AuditService.vnd(payable) + " (" + method.getDisplayName() + ").");
             auditService.log("Đổi hàng", "HĐ " + id + " → HĐ " + result.invoice().getMaHoaDon(),
                     "Phiếu TH" + result.returned().getId() + ". " + settlement
-                            + " Lý do: " + result.returned().getReason());
+                            + " Lý do: " + result.returned().getReason()
+                            + (approver == null ? "" : ". Duyệt: " + approver.getUsername()));
             redirectAttributes.addFlashAttribute("successMessage", "Đã đổi hàng. " + settlement);
             return "redirect:/hoa-don/" + result.invoice().getMaHoaDon();
         } catch (IllegalArgumentException | IllegalStateException exception) {
@@ -102,12 +108,14 @@ public class DoiHangController {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
             return "redirect:/tra-hang";
         }
-        addOptions(id, model);
-        model.addAttribute("entered", params);
+        addOptions(id, session, model);
+        model.addAttribute("entered", TraHangController.withoutPassword(params));
         return "trahang/doihang";
     }
 
-    private void addOptions(Long id, Model model) {
+    private void addOptions(Long id, HttpSession session, Model model) {
+        model.addAttribute("needApproval", duyetTraHangService.isRequired(
+                (SessionUser) session.getAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE)));
         model.addAttribute("view", traHangService.view(id));
         List<MatHang> products = matHangService.findAvailable();
         Map<Long, Double> prices = new HashMap<>();

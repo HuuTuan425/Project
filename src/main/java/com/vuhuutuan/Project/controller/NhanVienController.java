@@ -47,6 +47,8 @@ import java.util.Set;
 public class NhanVienController {
     @org.springframework.beans.factory.annotation.Autowired
     private com.vuhuutuan.Project.service.AuditService auditService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.ThuChiService thuChiService;
 
     @org.springframework.beans.factory.annotation.Autowired
     private com.vuhuutuan.Project.service.AnhNhanVienService anhNhanVienService;
@@ -381,8 +383,53 @@ public class NhanVienController {
         model.addAttribute("totalCommission", rows.stream().mapToDouble(NhanSuService.PayrollRow::commission).sum());
         model.addAttribute("totalPay", rows.stream().mapToDouble(NhanSuService.PayrollRow::total).sum());
         model.addAttribute("standardDays", NhanSuService.STANDARD_WORK_DAYS);
+        model.addAttribute("payrollEntry", thuChiService.payrollEntry(month).orElse(null));
+        model.addAttribute("canRecord", !month.isAfter(YearMonth.now()));
+        model.addAttribute("monthOpen", !month.isBefore(YearMonth.now()));
+        model.addAttribute("today", java.time.LocalDate.now());
         addMonthNavigation(model, month);
         return "nhanvien/bangluong";
+    }
+
+    /** Ghi tổng lương của tháng thành một khoản chi trong Sổ thu chi. Số tiền tính lại ở máy chủ. */
+    @PostMapping("/bang-luong/ghi-so")
+    public String ghiLuongVaoSo(
+            @RequestParam(name = "thang") String monthText,
+            @RequestParam(required = false) String ngay,
+            @RequestParam(defaultValue = "") String phuongThuc,
+            @RequestParam(required = false) Double tongTien,
+            HttpSession session,
+            RedirectAttributes redirectAttributes
+    ) {
+        YearMonth month = parseMonth(monthText);
+        try {
+            List<NhanSuService.PayrollRow> rows = nhanSuService.payroll(month);
+            double total = rows.stream().mapToDouble(NhanSuService.PayrollRow::total).sum();
+            if (tongTien == null || Math.abs(tongTien - total) >= 1) {
+                throw new IllegalArgumentException("Bảng lương vừa thay đổi. Hãy xem lại tổng lương rồi bấm lại.");
+            }
+            java.time.LocalDate date;
+            try {
+                date = ngay == null || ngay.isBlank() ? null : java.time.LocalDate.parse(ngay);
+            } catch (DateTimeParseException exception) {
+                date = null;
+            }
+            var method = com.vuhuutuan.Project.service.ThuChiService.PAYMENT_METHODS.stream()
+                    .filter(item -> item.name().equals(phuongThuc)).findFirst().orElse(null);
+            var entry = thuChiService.recordPayroll(month, total, rows.stream().filter(row -> row.total() > 0).count(),
+                    date, method, (com.vuhuutuan.Project.model.SessionUser) session.getAttribute(
+                            com.vuhuutuan.Project.config.SessionAuthInterceptor.SESSION_USER_ATTRIBUTE));
+            auditService.log("Ghi thu chi", "TC" + entry.getId(), entry.getNote() + ": "
+                    + com.vuhuutuan.Project.service.AuditService.vnd(entry.getAmount())
+                    + " (" + entry.getMethod().getDisplayName() + ")");
+            redirectAttributes.addFlashAttribute("successMessage", "Đã ghi "
+                    + com.vuhuutuan.Project.service.AuditService.vnd(entry.getAmount()) + " tiền lương vào Sổ thu chi.");
+        } catch (IllegalArgumentException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Lương tháng này đã ghi vào sổ rồi.");
+        }
+        return "redirect:/nhan-vien/bang-luong?thang=" + month;
     }
 
     @GetMapping("/hoa-hong")

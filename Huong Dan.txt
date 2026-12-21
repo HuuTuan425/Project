@@ -225,3 +225,17 @@ Khi đang chạy ngầm, phần mềm dùng khoảng 400-500 MB bộ nhớ.
 - Tắt hẳn phần mềm: bấm chuột phải vào biểu tượng đó, chọn "Thoát".
 - Chưa có Internet: màn hình chờ báo "Chưa kết nối được cơ sở dữ liệu" và tự vào khi có mạng lại.
 - Lần mở đầu tiên sau khi cập nhật lâu hơn các lần sau vì phần mềm kiểm tra lại cơ sở dữ liệu.
+
+## Các chức năng mới từ bản 1.5.0
+
+- Quản lý duyệt trả hàng: thu ngân trả hoặc đổi hàng cho khách thì quản lý (hoặc quản trị viên) nhập tên đăng nhập
+  và mật khẩu của mình ở ô "Quản lý duyệt" ngay trên trang đó. Tên người duyệt được lưu trên phiếu trả và nhật ký.
+  Quản lý tự làm thì không cần duyệt. Muốn tắt: Hệ thống > Cài đặt cửa hàng > bỏ chọn "Quản lý phải duyệt...".
+- In hóa đơn ngay: ở trang Bán hàng, chọn "In hóa đơn ngay khi bán xong" (phía trên nút Lưu hóa đơn). Mỗi máy nhớ
+  riêng. Bán xong hộp thoại in tự mở, chọn máy in rồi bấm In; Edge nhớ máy in đã chọn cho lần sau.
+- Trả hàng nhà cung cấp: Mua hàng > Trả hàng NCC > Lập phiếu trả. Chọn nhà cung cấp, nhập số lượng ở từng lô, ghi lý
+  do. Kho bị trừ đúng lô, tiền được trừ vào công nợ. Phiếu không sửa được nên hãy kiểm tra trước khi bấm. Hàng đã hết
+  hạn bị phần mềm tự loại khỏi kho nên phải trả trước ngày hết hạn.
+- Ghi lương vào sổ: Nhân viên > Bảng lương > Ghi vào Sổ thu chi. Mỗi tháng ghi một lần; ghi nhầm thì hủy khoản đó
+  trong Sổ thu chi rồi ghi lại.
+- Mọi máy cần cập nhật cùng lên bản này: bản cũ không hỏi quản lý duyệt và chưa trừ hàng trả lại vào công nợ.

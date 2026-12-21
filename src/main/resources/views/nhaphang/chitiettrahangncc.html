@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Phiếu trả nhà cung cấp')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section class="invoice-detail">
+            <header class="invoice-detail-header">
+                <div>
+                    <p class="invoice-eyebrow">Phiếu trả hàng nhà cung cấp</p>
+                    <h1 th:text="${'TN' + phieu.id}"></h1>
+                </div>
+                <div class="page-heading-actions">
+                    <a class="btn btn-secondary" th:href="@{/nhap-hang/tra-hang}">Tất cả phiếu trả</a>
+                    <button type="button" class="btn btn-primary" onclick="window.print()">In phiếu</button>
+                </div>
+            </header>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <dl class="invoice-meta">
+                <div class="invoice-meta-item"><dt>Nhà cung cấp</dt><dd th:text="${phieu.supplier.name}"></dd></div>
+                <div class="invoice-meta-item"><dt>Thời gian</dt><dd th:text="${#temporals.format(phieu.createdAt, 'dd/MM/yyyy HH:mm')}"></dd></div>
+                <div class="invoice-meta-item"><dt>Người lập</dt><dd th:text="${phieu.createdBy.fullName != null ? phieu.createdBy.fullName : phieu.createdBy.username}"></dd></div>
+                <div class="invoice-meta-item"><dt>Lý do</dt><dd th:text="${phieu.reason}"></dd></div>
+            </dl>
+            <section class="invoice-items">
+                <div class="invoice-table-scroll">
+                    <table class="invoice-table">
+                        <thead><tr><th scope="col">Mặt hàng</th><th scope="col">Giá nhập</th><th scope="col">Số lượng trả</th><th scope="col">Thành tiền</th></tr></thead>
+                        <tbody>
+                            <tr th:each="l : ${phieu.lines}">
+                                <td class="invoice-product-name"><span th:text="${l.product.tenMatHang}"></span>
+                                    <small class="product-barcode" th:text="${'Lô ' + l.batch.id + (l.batch.expiryDate != null ? ' · HSD ' + #temporals.format(l.batch.expiryDate, 'dd/MM/yyyy') : '')}"></small></td>
+                                <td th:text="${#numbers.formatDecimal(l.unitCost * l.product.heSoGia, 0, 'POINT', 0, 'COMMA') + ' đ/' + l.product.donViGia}"></td>
+                                <td th:text="${l.product.formatSoLuong(l.quantity)}"></td>
+                                <td class="invoice-line-total" th:text="${#numbers.formatDecimal(l.amount, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="invoice-totals">
+                <div></div>
+                <div class="invoice-payment-summary">
+                    <div class="invoice-grand-total"><span>Trừ vào tiền còn nợ</span><strong th:text="${#numbers.formatDecimal(phieu.total, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong></div>
+                </div>
+            </section>
+        </section>
+    </div>
+</body>
+</html>

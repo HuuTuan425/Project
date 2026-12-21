@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <!-- Thu ngân trả hoặc đổi hàng: quản lý nhập tài khoản của mình tại quầy để duyệt. -->
+    <fieldset th:fragment="approval" th:if="${needApproval}" class="return-approval">
+        <legend>Quản lý duyệt</legend>
+        <div class="form-group">
+            <label for="approver">Tên đăng nhập của quản lý</label>
+            <input id="approver" name="nguoiDuyet" maxlength="50" autocomplete="off"
+                   th:value="${entered != null ? entered.get('nguoiDuyet') : ''}">
+        </div>
+        <div class="form-group">
+            <label for="approver-password">Mật khẩu của quản lý</label>
+            <input id="approver-password" type="password" name="matKhauDuyet" maxlength="72" autocomplete="new-password">
+        </div>
+    </fieldset>
+</body>
+</html>

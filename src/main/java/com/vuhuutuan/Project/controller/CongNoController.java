@@ -35,6 +35,7 @@ public class CongNoController {
         List<CongNoService.DebtRow> rows = congNoService.rows();
         model.addAttribute("rows", rows);
         model.addAttribute("totalPurchased", rows.stream().mapToDouble(CongNoService.DebtRow::purchased).sum());
+        model.addAttribute("totalReturned", rows.stream().mapToDouble(CongNoService.DebtRow::returned).sum());
         model.addAttribute("totalPaid", rows.stream().mapToDouble(CongNoService.DebtRow::paid).sum());
         model.addAttribute("totalOwing", rows.stream().mapToDouble(CongNoService.DebtRow::owing).sum());
         model.addAttribute("owingCount", rows.stream().filter(row -> row.owing() > 0).count());

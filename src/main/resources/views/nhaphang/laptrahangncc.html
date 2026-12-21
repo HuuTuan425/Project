@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Lập phiếu trả nhà cung cấp')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section class="invoice-detail">
+            <header class="invoice-detail-header">
+                <div>
+                    <p class="invoice-eyebrow">Trả hàng nhà cung cấp</p>
+                    <h1 th:text="${selected != null ? selected.supplier.name : 'Chọn nhà cung cấp'}"></h1>
+                </div>
+                <a class="btn btn-secondary" th:href="@{/nhap-hang/tra-hang}">Tất cả phiếu trả</a>
+            </header>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+            <form method="get" th:action="@{/nhap-hang/tra-hang/lap}">
+                <div class="form-group">
+                    <label for="supplier">Nhà cung cấp</label>
+                    <select id="supplier" name="ncc" onchange="this.form.submit()">
+                        <option value="">-- Chọn nhà cung cấp --</option>
+                        <option th:each="s : ${suppliers}" th:value="${s.id}" th:text="${s.name}"
+                                th:selected="${selected != null and selected.supplier.id == s.id}"></option>
+                    </select>
+                </div>
+            </form>
+            <p class="message info" th:if="${selected != null and #lists.isEmpty(batches)}">Trong kho không còn hàng nhập từ nhà cung cấp này.</p>
+            <form method="post" id="supplier-return-form" th:if="${selected != null and !#lists.isEmpty(batches)}"
+                  th:action="@{/nhap-hang/tra-hang/lap}" novalidate>
+                <input type="hidden" name="ncc" th:value="${selected.supplier.id}">
+                <section class="invoice-items">
+                    <div class="invoice-section-heading">
+                        <h2>Chọn hàng trả lại</h2>
+                        <input type="search" id="batch-filter" placeholder="Tìm tên hàng, số lô, phiếu nhập" aria-label="Tìm lô hàng">
+                    </div>
+                    <div class="invoice-table-scroll">
+                        <table class="invoice-table return-table">
+                            <thead><tr><th scope="col">Mặt hàng</th><th scope="col">Giá nhập</th><th scope="col">Còn trong kho</th><th scope="col">Số lượng trả</th><th scope="col">Thành tiền</th></tr></thead>
+                            <tbody>
+                                <tr th:each="b : ${batches}" class="return-row"
+                                    th:attr="data-cost=${b.unitCost},data-remaining=${b.remainingQuantity},data-factor=${b.product.heSoGia},data-name=${b.product.tenMatHang}">
+                                    <td class="invoice-product-name"><span th:text="${b.product.tenMatHang}"></span>
+                                        <small class="product-barcode" th:text="${'Lô ' + b.id + ' · PN' + b.purchaseOrder.id + (b.expiryDate != null ? ' · HSD ' + #temporals.format(b.expiryDate, 'dd/MM/yyyy') : '')}"></small></td>
+                                    <td th:text="${#numbers.formatDecimal(b.unitCost * b.product.heSoGia, 0, 'POINT', 0, 'COMMA') + ' đ/' + b.product.donViGia}"></td>
+                                    <td th:text="${b.product.formatSoLuong(b.remainingQuantity)}"></td>
+                                    <td><input type="number" class="return-input" min="0" placeholder="0"
+                                               th:name="${'lo_' + b.id}" th:step="${b.product.banTheoCan ? '0.001' : '1'}"
+                                               th:value="${entered != null ? entered.get('lo_' + b.id) : ''}"
+                                               th:attr="aria-label=${'Số lượng trả lô ' + b.id + ' ' + b.product.tenMatHang}"></td>
+                                    <td class="invoice-line-total return-line-total">0 đ</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <div class="stocktake-footer">
+                    <div class="form-group">
+                        <label for="reason">Lý do trả <span class="required-mark">*</span></label>
+                        <input id="reason" name="lyDo" maxlength="500" th:value="${entered != null ? entered.get('lyDo') : ''}"
+                               placeholder="Ví dụ: Hàng móp méo, giao sai loại, sắp hết hạn">
+                    </div>
+                    <p class="stocktake-summary">Tiền trừ vào nợ: <strong id="supplier-return-total">0 đ</strong></p>
+                    <button type="submit" class="btn btn-primary">Lập phiếu trả</button>
+                </div>
+                <p id="supplier-return-problem" class="message error" role="alert" hidden></p>
+                <p class="form-hint" th:text="${'Đang còn nợ nhà cung cấp này ' + #numbers.formatDecimal(selected.owing(), 0, 'POINT', 0, 'COMMA') + ' đ. Trả nhiều hơn số còn nợ thì phần dư được trừ vào các lần nhập sau.'}"></p>
+            </form>
+            <script th:if="${selected != null and !#lists.isEmpty(batches)}">
+                (() => {
+                    const form = document.getElementById('supplier-return-form');
+                    const rows = Array.from(form.querySelectorAll('.return-row'));
+                    const problem = document.getElementById('supplier-return-problem');
+                    const money = (value) => Math.round(value).toLocaleString('vi-VN') + ' đ';
+                    const quantity = (row) => Math.round(Number(row.querySelector('input').value || 0) * Number(row.dataset.factor));
+                    const amount = (row) => Math.round(quantity(row) * Number(row.dataset.cost));
+                    const total = () => rows.reduce((sum, row) => sum + amount(row), 0);
+                    const update = () => {
+                        rows.forEach((row) => {
+                            row.querySelector('.return-line-total').textContent = money(amount(row));
+                            row.classList.toggle('is-over', quantity(row) > Number(row.dataset.remaining));
+                        });
+                        document.getElementById('supplier-return-total').textContent = money(total());
+                    };
+                    rows.forEach((row) => row.querySelector('input').addEventListener('input', update));
+                    update();
+                    const filter = document.getElementById('batch-filter');
+                    const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+                    filter.addEventListener('input', () => {
+                        const wanted = plain(filter.value.trim());
+                        // Dòng đã nhập số lượng luôn hiện để không trả nhầm mà không thấy.
+                        rows.forEach((row) => { row.hidden = quantity(row) <= 0 && !plain(row.cells[0].textContent).includes(wanted); });
+                    });
+                    filter.addEventListener('keydown', (event) => { if (event.key === 'Enter') event.preventDefault(); });
+                    form.addEventListener('submit', (event) => {
+                        const over = rows.find((row) => quantity(row) > Number(row.dataset.remaining));
+                        let text = '';
+                        if (!rows.some((row) => quantity(row) > 0)) text = 'Nhập số lượng trả cho ít nhất một lô hàng.';
+                        else if (over) text = over.dataset.name + ' trả nhiều hơn số còn trong kho.';
+                        else if (!document.getElementById('reason').value.trim()) text = 'Hãy nhập lý do trả hàng.';
+                        problem.textContent = text;
+                        problem.hidden = !text;
+                        if (text || !confirm('Trả hàng trị giá ' + money(total()) + ' cho nhà cung cấp? Hàng sẽ bị trừ khỏi kho và phiếu không sửa lại được.')) {
+                            event.preventDefault();
+                            return;
+                        }
+                        form.querySelector('button[type="submit"]').disabled = true;
+                    });
+                })();
+            </script>
+        </section>
+    </div>
+</body>
+</html>

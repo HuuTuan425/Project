@@ -322,6 +322,7 @@ CREATE TABLE IF NOT EXISTS `tra_hang` (
   `diem_thu_hoi` int NOT NULL DEFAULT '0',
   `ma_hoa_don_doi` bigint DEFAULT NULL,
   `tru_no` double DEFAULT NULL,
+  `nguoi_duyet` bigint DEFAULT NULL,
   PRIMARY KEY (`ma_tra_hang`),
   KEY `idx_tra_hang_thoi_gian` (`thoi_gian`),
   KEY `idx_tra_hang_hoa_don` (`ma_hoa_don`),
@@ -487,11 +488,41 @@ CREATE TABLE IF NOT EXISTS `thu_chi` (
   `huy_luc` datetime DEFAULT NULL,
   `nguoi_huy` bigint DEFAULT NULL,
   `ly_do_huy` varchar(500) DEFAULT NULL,
+  `thang_luong` char(7) DEFAULT NULL,
   PRIMARY KEY (`ma_thu_chi`),
+  UNIQUE KEY `uk_thu_chi_thang_luong` (`thang_luong`),
   KEY `idx_thu_chi_ngay` (`ngay`),
   KEY `idx_thu_chi_nguoi_tao` (`nguoi_tao`,`tao_luc`),
   CONSTRAINT `fk_thu_chi_nguoi_tao` FOREIGN KEY (`nguoi_tao`) REFERENCES `tai_khoan` (`id`),
   CONSTRAINT `fk_thu_chi_nguoi_huy` FOREIGN KEY (`nguoi_huy`) REFERENCES `tai_khoan` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Trả hàng cho nhà cung cấp: trừ kho đúng lô, trừ vào tiền còn nợ
+CREATE TABLE IF NOT EXISTS `tra_hang_ncc` (
+  `ma_phieu` bigint NOT NULL AUTO_INCREMENT,
+  `ma_nha_cung_cap` bigint NOT NULL,
+  `thoi_gian` datetime NOT NULL,
+  `nguoi_tao` bigint NOT NULL,
+  `ly_do` varchar(500) NOT NULL,
+  `tong_tien` double NOT NULL,
+  PRIMARY KEY (`ma_phieu`),
+  KEY `idx_tra_hang_ncc_ncc` (`ma_nha_cung_cap`),
+  CONSTRAINT `fk_tra_hang_ncc_ncc` FOREIGN KEY (`ma_nha_cung_cap`) REFERENCES `nha_cung_cap` (`ma_nha_cung_cap`),
+  CONSTRAINT `fk_tra_hang_ncc_nguoi_tao` FOREIGN KEY (`nguoi_tao`) REFERENCES `tai_khoan` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `chi_tiet_tra_hang_ncc` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `ma_phieu` bigint NOT NULL,
+  `ma_lo_hang` bigint NOT NULL,
+  `ma_mat_hang` bigint NOT NULL,
+  `so_luong` int NOT NULL,
+  `gia_nhap` double NOT NULL,
+  `thanh_tien` double NOT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_cttn_phieu` FOREIGN KEY (`ma_phieu`) REFERENCES `tra_hang_ncc` (`ma_phieu`),
+  CONSTRAINT `fk_cttn_lo_hang` FOREIGN KEY (`ma_lo_hang`) REFERENCES `lo_hang` (`ma_lo_hang`),
+  CONSTRAINT `fk_cttn_mat_hang` FOREIGN KEY (`ma_mat_hang`) REFERENCES `mat_hang` (`ma_mat_hang`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Ảnh nhân viên (để riêng bảng cho nhẹ bảng tài khoản)

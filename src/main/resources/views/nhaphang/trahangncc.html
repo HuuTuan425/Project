@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Trả hàng nhà cung cấp')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Trả hàng nhà cung cấp</h1>
+                    <p class="list-count">Trả lại hàng lỗi, sai quy cách, sắp hết hạn. Hàng được trừ khỏi kho và tiền được trừ vào số còn nợ.</p>
+                </div>
+                <a class="btn btn-success" th:href="@{/nhap-hang/tra-hang/lap}">Lập phiếu trả</a>
+            </div>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+            <div class="customer-table-scroll">
+                <table class="customer-table align-middle">
+                    <thead><tr><th>Phiếu</th><th>Thời gian</th><th>Nhà cung cấp</th><th>Người lập</th><th>Lý do</th><th class="text-center">Giá trị</th><th></th></tr></thead>
+                    <tbody>
+                        <tr th:each="t : ${returns.content}">
+                            <td th:text="${'TN' + t.id}"></td>
+                            <td th:text="${#temporals.format(t.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+                            <td class="customer-name-cell" th:text="${t.supplier.name}"></td>
+                            <td th:text="${t.createdBy.fullName != null ? t.createdBy.fullName : t.createdBy.username}"></td>
+                            <td class="category-description" th:text="${#strings.abbreviate(t.reason, 60)}"></td>
+                            <td class="text-center" th:text="${#numbers.formatDecimal(t.total, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            <td><a class="btn btn-sm btn-outline-primary" th:href="@{/nhap-hang/tra-hang/{id}(id=${t.id})}">Xem</a></td>
+                        </tr>
+                        <tr th:if="${returns.empty}"><td colspan="7" class="invoice-history-empty">Chưa trả hàng cho nhà cung cấp lần nào.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <nav class="simple-pager" th:if="${returns.totalPages > 1}">
+                <a th:if="${returns.hasPrevious()}" class="btn btn-secondary" th:href="@{/nhap-hang/tra-hang(trang=${returns.number - 1})}">‹ Trang trước</a>
+                <span th:text="${'Trang ' + (returns.number + 1) + ' / ' + returns.totalPages}"></span>
+                <a th:if="${returns.hasNext()}" class="btn btn-secondary" th:href="@{/nhap-hang/tra-hang(trang=${returns.number + 1})}">Trang sau ›</a>
+            </nav>
+        </section>
+    </div>
+</body>
+</html>

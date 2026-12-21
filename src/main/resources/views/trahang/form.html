@@ -90,6 +90,7 @@
                         </table>
                     </div>
                 </section>
+                <fieldset th:replace="~{trahang/duyet :: approval}"></fieldset>
                 <div class="stocktake-footer">
                     <div class="form-group">
                         <label for="return-reason">Lý do trả hàng <span class="required-mark">*</span></label>
@@ -198,6 +199,7 @@
                         if (items.length === 0) problem = 'Bạn chưa nhập số lượng cho mặt hàng nào khách trả.';
                         else if (over) problem = over.row.dataset.name + ' chỉ còn được trả tối đa ' + (Number(over.row.dataset.remaining) / Number(over.row.dataset.factor || 1)).toLocaleString('vi-VN', { maximumFractionDigits: 3 }) + ' ' + over.row.dataset.unit + '.';
                         else if (!reason) problem = 'Hãy nhập lý do trả hàng.';
+                        else if (form.elements.nguoiDuyet && (!form.elements.nguoiDuyet.value.trim() || !form.elements.matKhauDuyet.value)) problem = 'Cần quản lý duyệt: nhờ quản lý nhập tên đăng nhập và mật khẩu ở ô Quản lý duyệt.';
                         tbody.replaceChildren();
                         tableWrap.hidden = Boolean(problem);
                         okButton.hidden = Boolean(problem);

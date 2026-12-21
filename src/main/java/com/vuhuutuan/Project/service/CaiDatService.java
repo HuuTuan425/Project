@@ -40,7 +40,8 @@ public class CaiDatService {
             new Bank("970457", "Woori Bank"));
 
     public record Store(String name, String address, String phone, String taxCode, String thanks,
-                        String bankBin, String bankAccount, String bankOwner, boolean allowDebt) {
+                        String bankBin, String bankAccount, String bankOwner, boolean allowDebt,
+                        boolean approveReturns) {
         public boolean hasBank() {
             return !bankBin.isEmpty() && !bankAccount.isEmpty();
         }
@@ -79,12 +80,14 @@ public class CaiDatService {
                 account.isEmpty() ? "" : saved ? values.getOrDefault("bank_bin", "") : defaultBin.trim(),
                 account,
                 account.isEmpty() ? "" : saved ? values.getOrDefault("bank_owner", "") : defaultOwner.trim(),
-                "1".equals(values.get("allow_debt")));
+                "1".equals(values.get("allow_debt")),
+                !"0".equals(values.get("approve_returns")));
     }
 
     @Transactional
     public Store save(String name, String address, String phone, String taxCode, String thanks,
-                      String bankBin, String bankAccount, String bankOwner, boolean allowDebt) {
+                      String bankBin, String bankAccount, String bankOwner, boolean allowDebt,
+                      boolean approveReturns) {
         String tax = clean(taxCode, 20, "Mã số thuế").replaceAll("\\s", "");
         if (!tax.isEmpty() && !tax.matches("\\d{10}(-\\d{3})?|\\d{12}")) {
             throw new IllegalArgumentException("Mã số thuế phải có 10 số, 10 số-3 số (chi nhánh) hoặc 12 số.");
@@ -121,6 +124,7 @@ public class CaiDatService {
         values.put("bank_account", account);
         values.put("bank_owner", owner);
         values.put("allow_debt", allowDebt ? "1" : "0");
+        values.put("approve_returns", approveReturns ? "1" : "0");
         values.forEach((key, value) -> repository.save(new CaiDat(key, value)));
         repository.flush();
         return store();

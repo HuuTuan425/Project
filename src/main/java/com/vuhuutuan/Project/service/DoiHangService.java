@@ -58,7 +58,7 @@ public class DoiHangService {
     public Result exchange(
 Long invoiceId, Map<Long, Integer> returns, String reason, List<InvoiceLineForm> newLines,
                            PaymentMethod method, Double cashGiven, boolean confirmed, Double expectedDifference,
-                           String username) {
+                           String username, com.vuhuutuan.Project.model.AppUser approver) {
         if (method == null || !METHODS.contains(method)) {
             throw new IllegalArgumentException("Hãy chọn cách thu hoặc trả phần chênh lệch.");
         }
@@ -75,7 +75,8 @@ Long invoiceId, Map<Long, Integer> returns, String reason, List<InvoiceLineForm>
         HoaDon original = hoaDonService.findById(invoiceId);
         Long customerId = original.getKhachHang() == null ? null : original.getKhachHang().getMaKhachHang();
 
-        TraHang returned = traHangService.createReturn(invoiceId, returns, "Đổi hàng: " + text, username, method, false);
+        TraHang returned = traHangService.createReturn(invoiceId, returns, "Đổi hàng: " + text, username,
+                approver, method, false);
 
         double credit = returned.getRefundTotal();
         boolean cash = method == PaymentMethod.TIEN_MAT;

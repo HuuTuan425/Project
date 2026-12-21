@@ -405,18 +405,23 @@ public class ExcelExportController {
         ExcelWriter excel = new ExcelWriter();
         ExcelWriter.Sheet sheet = excel.sheet("Công nợ NCC", "CÔNG NỢ NHÀ CUNG CẤP",
                 "Phải trả = giá trị hàng đã thực nhận · Xuất lúc " + LocalDateTime.now().format(STAMP),
-                "Nhà cung cấp", "Điện thoại", "Tiền hàng đã nhận", "Đã trả", "Còn nợ", "Trả gần nhất")
-                .widths(32, 16, 18, 16, 16, 16);
+                "Nhà cung cấp", "Điện thoại", "Tiền hàng đã nhận", "Hàng trả lại NCC", "Đã trả", "Còn nợ", "Trả gần nhất")
+                .widths(32, 16, 18, 18, 16, 16, 16);
+        double owing = 0;
+        double returned = 0;
         double purchased = 0;
         double paid = 0;
         for (CongNoService.DebtRow row : congNoService.rows()) {
             sheet.row(row.supplier().getName(), row.supplier().getPhone(), money(row.purchased()),
-                    money(row.paid()), money(row.owing()),
+                    money(row.returned()), money(row.paid()), money(row.owing()),
                     row.lastPaidAt() == null ? null : row.lastPaidAt().toLocalDate());
+            owing += row.owing();
+            returned += row.returned();
             purchased += row.purchased();
             paid += row.paid();
         }
-        sheet.row(bold("Tổng cộng"), null, bold(money(purchased)), bold(money(paid)), bold(money(purchased - paid)));
+        sheet.row(bold("Tổng cộng"), null, bold(money(purchased)), bold(money(returned)), bold(money(paid)),
+                bold(money(owing)));
         return file(excel, "cong-no-nha-cung-cap-" + LocalDate.now() + ".xlsx");
     }
 

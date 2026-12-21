@@ -42,11 +42,12 @@ public class CaiDatController {
                        @RequestParam(defaultValue = "") String soTaiKhoan,
                        @RequestParam(defaultValue = "") String chuTaiKhoan,
                        @RequestParam(defaultValue = "false") boolean choNo,
+                       @RequestParam(defaultValue = "false") boolean duyetTra,
                        Model model, RedirectAttributes redirectAttributes) {
         CaiDatService.Store before = caiDatService.store();
         try {
             CaiDatService.Store after = caiDatService.save(ten, diaChi, dienThoai, maSoThue, loiCamOn, nganHang,
-                    soTaiKhoan, chuTaiKhoan, choNo);
+                    soTaiKhoan, chuTaiKhoan, choNo, duyetTra);
             khachNoService.refreshMenu();
             // Đổi tài khoản nhận tiền là việc cần tra lại được, nên ghi rõ tài khoản cũ và mới.
             auditService.log("Cài đặt cửa hàng", after.name(), before.bankAccount().equals(after.bankAccount())
@@ -56,12 +57,16 @@ public class CaiDatController {
                 auditService.log("Cài đặt cửa hàng", after.name(),
                         after.allowDebt() ? "Bật cho khách mua nợ" : "Tắt cho khách mua nợ");
             }
+            if (before.approveReturns() != after.approveReturns()) {
+                auditService.log("Cài đặt cửa hàng", after.name(), after.approveReturns()
+                        ? "Bật quản lý duyệt khi trả, đổi hàng" : "Tắt quản lý duyệt khi trả, đổi hàng");
+            }
             redirectAttributes.addFlashAttribute("successMessage", "Đã lưu cài đặt cửa hàng.");
             return "redirect:/cai-dat";
         } catch (IllegalArgumentException exception) {
             model.addAttribute("errorMessage", exception.getMessage());
             model.addAttribute("store", new CaiDatService.Store(ten, diaChi, dienThoai, maSoThue, loiCamOn, nganHang,
-                    soTaiKhoan, chuTaiKhoan, choNo));
+                    soTaiKhoan, chuTaiKhoan, choNo, duyetTra));
             model.addAttribute("banks", CaiDatService.BANKS);
             return "caidat";
         }

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Quản lý siêu thị</title>
     <!-- Nhớ là phải có file style.css ở thư mục static/css nhé -->
-    <link rel="stylesheet" th:href="@{/css/style.css(v=41)}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=42)}">
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg(v=2)}">
     <link rel="alternate icon" th:href="@{/favicon.ico(v=2)}">
     <script th:fragment="desktopHeartbeat" th:if="${desktopMode}">
@@ -256,8 +256,8 @@
                     </button>
                     <div class="menu-sub" id="menu-sub-mua-hang">
                     <a th:if="${isAdmin or isWarehouse or isPurchasing or isManager}" th:href="@{/nhap-hang}"
-                       th:classappend="${(currentPath == '/nhap-hang' or #strings.startsWith(currentPath, '/nhap-hang/')) and !#strings.startsWith(currentPath, '/nhap-hang/nha-cung-cap') and !#strings.startsWith(currentPath, '/nhap-hang/cong-no') and currentPath != '/nhap-hang/goi-y'} ? 'active' : ''"
-                       th:attr="aria-current=${(currentPath == '/nhap-hang' or #strings.startsWith(currentPath, '/nhap-hang/')) and !#strings.startsWith(currentPath, '/nhap-hang/nha-cung-cap') and !#strings.startsWith(currentPath, '/nhap-hang/cong-no') and currentPath != '/nhap-hang/goi-y'} ? 'page' : null">
+                       th:classappend="${(currentPath == '/nhap-hang' or #strings.startsWith(currentPath, '/nhap-hang/')) and !#strings.startsWith(currentPath, '/nhap-hang/nha-cung-cap') and !#strings.startsWith(currentPath, '/nhap-hang/cong-no') and !#strings.startsWith(currentPath, '/nhap-hang/tra-hang') and currentPath != '/nhap-hang/goi-y'} ? 'active' : ''"
+                       th:attr="aria-current=${(currentPath == '/nhap-hang' or #strings.startsWith(currentPath, '/nhap-hang/')) and !#strings.startsWith(currentPath, '/nhap-hang/nha-cung-cap') and !#strings.startsWith(currentPath, '/nhap-hang/cong-no') and !#strings.startsWith(currentPath, '/nhap-hang/tra-hang') and currentPath != '/nhap-hang/goi-y'} ? 'page' : null">
                         <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>Nhập hàng
                     </a>
                     <a th:if="${isAdmin or isWarehouse or isPurchasing or isManager}" th:href="@{/nhap-hang/goi-y}"
@@ -269,6 +269,11 @@
                        th:classappend="${#strings.startsWith(currentPath, '/nhap-hang/nha-cung-cap')} ? 'active' : ''"
                        th:attr="aria-current=${#strings.startsWith(currentPath, '/nhap-hang/nha-cung-cap')} ? 'page' : null">
                         <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>Nhà cung cấp
+                    </a>
+                    <a th:if="${isAdmin or isWarehouse or isPurchasing or isManager}" th:href="@{/nhap-hang/tra-hang}"
+                       th:classappend="${#strings.startsWith(currentPath, '/nhap-hang/tra-hang')} ? 'active' : ''"
+                       th:attr="aria-current=${#strings.startsWith(currentPath, '/nhap-hang/tra-hang')} ? 'page' : null">
+                        <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Trả hàng NCC
                     </a>
                     <a th:if="${isAdmin or isPurchasing or isManager}" th:href="@{/nhap-hang/cong-no}"
                        th:classappend="${#strings.startsWith(currentPath, '/nhap-hang/cong-no')} ? 'active' : ''"

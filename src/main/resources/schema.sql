@@ -189,6 +189,7 @@ CREATE TABLE IF NOT EXISTS `tai_khoan` (
   `email` varchar(150) DEFAULT NULL,
   `ngay_tao` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `dang_nhap_lan_cuoi` datetime DEFAULT NULL,
+  `phai_doi_mat_khau` tinyint(1) NOT NULL DEFAULT '0',
   `da_xoa_luc` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_tai_khoan_ten_dang_nhap` (`ten_dang_nhap`)

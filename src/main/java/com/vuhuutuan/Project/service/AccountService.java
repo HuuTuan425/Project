@@ -76,7 +76,35 @@ public class AccountService {
         account.setFullName(fullName.trim());
         account.setPhone(normalizeOptional(phone));
         account.setEmail(normalizedEmail);
+        // Quản trị viên biết mật khẩu ban đầu, nên người dùng phải tự đổi ở lần đăng nhập đầu.
+        account.setMustChangePassword(true);
         appUserRepository.save(account);
+    }
+
+    /** Người dùng tự đổi mật khẩu; trả về tài khoản đã cập nhật để làm mới phiên đăng nhập. */
+    @Transactional
+    public AppUser changePassword(Long id, String currentPassword, String newPassword, String confirmPassword) {
+        AppUser account = appUserRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Không tìm thấy tài khoản."));
+        if (currentPassword == null || !passwordEncoder.matches(currentPassword, account.getPasswordHash())) {
+            throw new IllegalArgumentException("Mật khẩu hiện tại không đúng.");
+        }
+        if (newPassword == null || newPassword.length() < 8 || newPassword.length() > 64
+                || newPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("Mật khẩu mới phải có từ 8 đến 64 ký tự.");
+        }
+        if (newPassword.isBlank() || !newPassword.equals(newPassword.strip())) {
+            throw new IllegalArgumentException("Mật khẩu mới không được bắt đầu hoặc kết thúc bằng dấu cách.");
+        }
+        if (!newPassword.equals(confirmPassword)) {
+            throw new IllegalArgumentException("Nhập lại mật khẩu mới không khớp.");
+        }
+        if (passwordEncoder.matches(newPassword, account.getPasswordHash())) {
+            throw new IllegalArgumentException("Mật khẩu mới phải khác mật khẩu hiện tại.");
+        }
+        account.setPasswordHash(passwordEncoder.encode(newPassword));
+        account.setMustChangePassword(false);
+        return appUserRepository.save(account);
     }
 
     @Transactional

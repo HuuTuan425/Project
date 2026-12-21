@@ -13,6 +13,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
 @Component
 public class SessionAuthInterceptor implements HandlerInterceptor {
     public static final String SESSION_USER_ATTRIBUTE = "SESSION_USER";
+    public static final String CHANGE_PASSWORD_PATH = "/doi-mat-khau";
 
     private final AppUserRepository appUserRepository;
     private final RememberMeService rememberMeService;
@@ -73,6 +74,16 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
             return false;
         }
 
+        // Đổi mật khẩu là việc của chính mình: mọi tài khoản đăng nhập đều được vào.
+        if (path.equals(CHANGE_PASSWORD_PATH)) {
+            return true;
+        }
+        // Mật khẩu do người khác đặt: phải đổi xong mới được dùng phần mềm.
+        if (account.isMustChangePassword()) {
+            response.sendRedirect(request.getContextPath() + CHANGE_PASSWORD_PATH);
+            return false;
+        }
+
         if (!isAllowed(path, request.getMethod(), account.getRole())) {
             response.sendRedirect(request.getContextPath() + "/khong-co-quyen");
             return false;
@@ -111,7 +122,8 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
                 || path.equals("/dat-lai-mat-khau")
                 || path.startsWith("/css/")
                 || path.startsWith("/favicon")
-                || path.equals("/error");
+                || path.equals("/error")
+                || path.equals("/desktop/heartbeat");
     }
 
     private boolean isAllowed(String path, String method, AccountRole role) {

@@ -5,11 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
     <title>Đặt lại mật khẩu</title>
-    <link rel="stylesheet" th:href="@{/css/style.css(v=28)}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=29)}">
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="alternate icon" th:href="@{/favicon.ico}">
+    <script th:replace="~{khachhang/layout :: desktopHeartbeat}"></script>
 </head>
-<body class="auth-page auth-reset-page">
+<body class="auth-page auth-reset-page"
+      th:with="codeMode=${desktopMode and !#strings.isEmpty(resetForm.email)}">
     <main class="auth-container">
         <section class="auth-content">
             <div class="auth-heading">
@@ -21,18 +23,31 @@
                 </div>
                 <span class="auth-eyebrow">BẢO MẬT TÀI KHOẢN</span>
                 <h1>Đặt lại mật khẩu</h1>
-                <p>Chọn mật khẩu mới có ít nhất 8 ký tự.</p>
+                <p th:unless="${codeMode}">Chọn mật khẩu mới có ít nhất 8 ký tự.</p>
+                <p th:if="${codeMode}">Nếu email <strong th:text="${resetForm.email}"></strong> khớp với một tài khoản
+                    đang hoạt động, mã 6 số đã được gửi tới đó. Mã có hạn 10 phút.</p>
             </div>
             <p th:if="${resetError}" class="message error" th:text="${resetError}" role="alert"></p>
             <form th:action="@{/dat-lai-mat-khau}" th:object="${resetForm}" method="post" class="auth-form">
-                <input type="hidden" th:field="*{token}">
+                <input th:unless="${codeMode}" type="hidden" th:field="*{token}">
+                <th:block th:if="${codeMode}">
+                    <input type="hidden" th:field="*{email}">
+                    <div class="form-group">
+                        <label for="token">Mã 6 số trong email</label>
+                        <div class="auth-input-wrap">
+                            <input type="text" th:field="*{token}" inputmode="numeric" pattern="\s*[0-9]{6}\s*"
+                                   title="Mã gồm 6 chữ số" placeholder="Nhập mã 6 số"
+                                   autocomplete="one-time-code" required autofocus>
+                        </div>
+                    </div>
+                </th:block>
                 <small class="field-error" th:errors="*{token}"></small>
                 <div class="form-group">
                     <label for="password">Mật khẩu mới</label>
                     <div class="auth-input-wrap">
                         <input id="password" type="password" th:field="*{password}"
                                placeholder="Nhập mật khẩu mới"
-                               autocomplete="new-password" minlength="8" maxlength="64" required autofocus>
+                               autocomplete="new-password" minlength="8" maxlength="64" required th:autofocus="${!codeMode}">
                         <button type="button" class="password-toggle" data-target="password" aria-label="Hiện mật khẩu">
                             <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/>
@@ -76,6 +91,11 @@
                     <span>Lưu mật khẩu mới</span>
                     <span aria-hidden="true">→</span>
                 </button>
+            </form>
+            <form th:if="${codeMode}" th:action="@{/quen-mat-khau}" method="post" class="auth-footer">
+                <input type="hidden" name="email" th:value="${resetForm.email}">
+                Chưa nhận được mã? Kiểm tra mục Thư rác, hoặc đợi 1 phút rồi
+                <button type="submit" class="link-button"><u>Gửi lại mã</u></button>
             </form>
             <p class="auth-footer"><a th:href="@{/dang-nhap}"><span aria-hidden="true">←</span> Quay lại đăng nhập</a></p>
         </section>

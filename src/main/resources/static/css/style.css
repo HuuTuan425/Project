@@ -5377,3 +5377,39 @@ body.auth-page {
 .report-revenue-chart .revenue-chart-column:hover .revenue-chart-bar {
     filter: brightness(0.9);
 }
+
+/* Thanh trên cùng: nút đổi mật khẩu cạnh nút đăng xuất */
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.topbar-actions form {
+    margin: 0;
+}
+
+/* Trang đổi mật khẩu bắt buộc: nút đăng xuất trông như liên kết */
+.auth-reset-page .auth-footer .link-button {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: #64748b;
+    font: inherit;
+    cursor: pointer;
+}
+
+.auth-reset-page .auth-footer .link-button:hover {
+    color: #ea580c;
+    text-decoration: underline;
+}
+
+.auth-notice {
+    margin: 0 0 18px;
+    padding: 12px 14px;
+    border: 1px solid #fed7aa;
+    border-radius: 10px;
+    background: #fff7ed;
+    color: #9a3412;
+    font-size: 0.95rem;
+}

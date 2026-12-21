@@ -49,7 +49,9 @@ Người dùng cũng có thể chọn “Quên mật khẩu?” ở trang đăng
 đã đăng ký. Ứng dụng không tiết lộ email có tồn tại hay không; liên kết chỉ dùng
 một lần và hết hạn sau 10 phút. Liên kết được kiểm tra khi mở và khi gửi mật khẩu.
 Liên kết gửi trước bản cập nhật này không còn sử dụng được; hãy yêu cầu liên kết
-mới. Cần cấu hình SMTP trước khi sử dụng:
+mới. Trong bản cài đặt .exe, “Quên mật khẩu?” gửi mã 6 số qua email để nhập ngay
+trong phần mềm thay cho liên kết: mã hết hạn sau 10 phút, sai 5 lần phải gửi lại,
+mỗi giờ gửi tối đa 5 mã. Cần cấu hình SMTP trước khi sử dụng:
 
 ```powershell
 $env:MAIL_PORT = "587"

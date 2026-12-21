@@ -29,7 +29,7 @@ PDFBox. File Excel được tạo bằng bộ ghi XLSX tự viết, không cần
   **xuất Excel** báo cáo, danh sách mặt hàng, bảng lương, công nợ.
 - **Nhật ký thao tác:** ghi lại ai làm gì, lúc nào (hủy hóa đơn, sửa giá, kiểm kho, khóa tài khoản...).
 - **Tài khoản:** 5 vai trò (quản trị viên, quản lý, thu ngân, thủ kho, nhân viên mua hàng), mỗi vai
-  trò chỉ thấy các trang của mình; mật khẩu băm BCrypt, quên mật khẩu qua email, **ghi nhớ đăng nhập 30 ngày** (cookie có chữ ký,
+  trò chỉ thấy các trang của mình; mật khẩu băm BCrypt, quên mật khẩu qua email (bản web gửi liên kết, bản .exe gửi mã 6 số), **ghi nhớ đăng nhập 30 ngày** (cookie có chữ ký,
   tự mất hiệu lực khi đổi mật khẩu hoặc khóa tài khoản), chống CSRF.
 
 ### Phân quyền tóm tắt

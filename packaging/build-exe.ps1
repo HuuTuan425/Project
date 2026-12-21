@@ -6,10 +6,12 @@
 #   wix extension add -g WixToolset.UI.wixext/5.0.2
 #
 # Cách chạy (tại thư mục gốc dự án):  powershell -ExecutionPolicy Bypass -File packaging\build-exe.ps1
-# Nếu có file packaging\sieuthi.properties (đã điền CSDL, không đưa lên Git) thì file đó được đóng gói kèm;
-# nếu không, bộ cài dùng file mẫu và người dùng tự điền sau khi cài.
+# Phần mềm mở trong cửa sổ riêng (chế độ ứng dụng của Edge), có biểu tượng ở khay hệ thống.
+# Lần chạy đầu tiên, phần mềm hiện hộp thoại hỏi thông tin CSDL và lưu vào %APPDATA%\SieuThi\sieuthi.properties.
+# Nếu có file packaging\sieuthi.properties (đã điền CSDL, không đưa lên Git) thì file đó được đóng gói kèm
+# và dùng luôn ở lần chạy đầu, người dùng không phải nhập.
 
-param([string]$Version = "1.0.0")
+param([string]$Version = "1.1.1")
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -26,11 +28,12 @@ Remove-Item -Recurse -Force $inputDir, $output -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $inputDir, $output | Out-Null
 Copy-Item (Get-ChildItem target\Project-*.jar | Select-Object -First 1).FullName (Join-Path $inputDir "Project.jar")
 $config = Join-Path $PSScriptRoot "sieuthi.properties"
-if (-not (Test-Path $config)) {
-    Write-Host "   Chưa có packaging\sieuthi.properties: dùng file cấu hình mẫu."
-    $config = Join-Path $PSScriptRoot "sieuthi.properties.example"
+if (Test-Path $config) {
+    Write-Host "   Đóng gói kèm packaging\sieuthi.properties (bộ cài này chứa mật khẩu CSDL: không chia sẻ công khai)."
+    Copy-Item $config (Join-Path $inputDir "sieuthi.properties")
+} else {
+    Write-Host "   Không kèm cấu hình CSDL: người dùng nhập ở lần chạy đầu tiên."
 }
-Copy-Item $config (Join-Path $inputDir "sieuthi.properties")
 
 Write-Host "3/3 Tạo file cài đặt bằng jpackage (mất vài phút)..."
 & jpackage `
@@ -45,10 +48,7 @@ Write-Host "3/3 Tạo file cài đặt bằng jpackage (mất vài phút)..."
     --icon (Join-Path $root "src\main\resources\static\favicon.ico") `
     --java-options "-Dapp.desktop=true" `
     --java-options "-Dapp.desktop.config=`$APPDIR\sieuthi.properties" `
-    --java-options "-Dspring.config.additional-location=optional:file:`$APPDIR\sieuthi.properties" `
     --java-options "-Dfile.encoding=UTF-8" `
-    --java-options "-Dstdout.encoding=UTF-8" `
-    --win-console `
     --win-per-user-install `
     --win-dir-chooser `
     --win-shortcut `

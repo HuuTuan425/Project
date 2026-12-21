@@ -11,6 +11,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -92,6 +94,46 @@ public class AuthController {
         session.invalidate();
         rememberMeService.forget(request, response);
         return "redirect:/dang-nhap?logout";
+    }
+
+    @GetMapping(SessionAuthInterceptor.CHANGE_PASSWORD_PATH)
+    public String changePasswordForm(HttpSession session, Model model) {
+        SessionUser user = (SessionUser) session.getAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE);
+        model.addAttribute("forced", accountService.findById(user.id()).isMustChangePassword());
+        return "doimatkhau";
+    }
+
+    @PostMapping(SessionAuthInterceptor.CHANGE_PASSWORD_PATH)
+    public String changePassword(
+            @RequestParam String currentPassword,
+            @RequestParam String newPassword,
+            @RequestParam String confirmPassword,
+            HttpServletRequest request,
+            HttpServletResponse response,
+            HttpSession session,
+            Model model,
+            RedirectAttributes redirectAttributes
+    ) {
+        SessionUser user = (SessionUser) session.getAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE);
+        AppUser account;
+        try {
+            account = accountService.changePassword(user.id(), currentPassword, newPassword, confirmPassword);
+        } catch (IllegalArgumentException exception) {
+            model.addAttribute("forced", accountService.findById(user.id()).isMustChangePassword());
+            model.addAttribute("changeError", exception.getMessage());
+            return "doimatkhau";
+        }
+        // Giữ người dùng đăng nhập trên máy này; các phiên/cookie ở máy khác sẽ tự hết hiệu lực
+        // vì chữ ký của chúng gắn với mật khẩu cũ.
+        request.changeSessionId();
+        SessionUser refreshed = new SessionUser(
+                account.getId(), account.getUsername(), account.getRole(), account.getPasswordHash());
+        session.setAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE, refreshed);
+        if (rememberMeService.hasCookie(request)) {
+            rememberMeService.remember(account, request, response);
+        }
+        redirectAttributes.addFlashAttribute("passwordChangedMessage","Đã đổi mật khẩu thành công.");
+        return "redirect:" + defaultPage(refreshed);
     }
 
     @GetMapping("/khong-co-quyen")

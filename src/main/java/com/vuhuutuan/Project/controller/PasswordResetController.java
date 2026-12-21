@@ -1,5 +1,7 @@
 package com.vuhuutuan.Project.controller;
 
+import com.vuhuutuan.Project.config.DesktopLauncher;
+import com.vuhuutuan.Project.service.PasswordResetCodeService;
 import com.vuhuutuan.Project.service.PasswordResetService;
 import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletResponse;
@@ -17,9 +19,18 @@ import java.nio.charset.StandardCharsets;
 @Controller
 public class PasswordResetController {
     private final PasswordResetService passwordResetService;
+    private final PasswordResetCodeService passwordResetCodeService;
 
-    public PasswordResetController(PasswordResetService passwordResetService) {
+    public PasswordResetController(
+            PasswordResetService passwordResetService,
+            PasswordResetCodeService passwordResetCodeService
+    ) {
         this.passwordResetService = passwordResetService;
+        this.passwordResetCodeService = passwordResetCodeService;
+    }
+
+    private boolean isCodeForm(PasswordResetForm form) {
+        return DesktopLauncher.isDesktop() && form.getEmail() != null && !form.getEmail().isBlank();
     }
 
     @GetMapping("/quen-mat-khau")
@@ -29,6 +40,19 @@ public class PasswordResetController {
 
     @PostMapping("/quen-mat-khau")
     public String requestReset(@RequestParam(required = false) String email, Model model) {
+        // Bản cài đặt .exe: gửi mã 6 số và nhập ngay trong phần mềm, không mở trình duyệt.
+        if (DesktopLauncher.isDesktop() && email != null && !email.isBlank()) {
+            try {
+                passwordResetCodeService.requestCode(email);
+            } catch (IllegalStateException exception) {
+                model.addAttribute("resetError", exception.getMessage());
+                return "quenmatkhau";
+            }
+            PasswordResetForm form = new PasswordResetForm();
+            form.setEmail(email.trim());
+            model.addAttribute("resetForm", form);
+            return "datlaimatkhau";
+        }
         passwordResetService.requestReset(email);
         model.addAttribute("requestSubmitted", true);
         return "quenmatkhau";
@@ -74,7 +98,11 @@ public class PasswordResetController {
         }
 
         try {
-            passwordResetService.resetPassword(form.getToken(), form.getPassword());
+            if (isCodeForm(form)) {
+                passwordResetCodeService.resetPassword(form.getEmail(), form.getToken(), form.getPassword());
+            } else {
+                passwordResetService.resetPassword(form.getToken(), form.getPassword());
+            }
             redirectAttributes.addFlashAttribute("passwordResetSuccess",
                     "Mật khẩu đã được cập nhật. Vui lòng đăng nhập lại.");
             return "redirect:/dang-nhap";

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đổi mật khẩu</title>
+    <link rel="stylesheet" th:href="@{/css/style.css(v=29)}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <link rel="alternate icon" th:href="@{/favicon.ico}">
+    <script th:replace="~{khachhang/layout :: desktopHeartbeat}"></script>
+</head>
+<body class="auth-page auth-reset-page">
+    <main class="auth-container">
+        <section class="auth-content">
+            <div class="auth-heading">
+                <div class="reset-security-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 3 5 6v5c0 4.7 2.9 8.4 7 10 4.1-1.6 7-5.3 7-10V6l-7-3Z"/>
+                        <path d="m9.2 12 1.8 1.8 3.8-4"/>
+                    </svg>
+                </div>
+                <span class="auth-eyebrow">BẢO MẬT TÀI KHOẢN</span>
+                <h1>Đổi mật khẩu</h1>
+                <p>Mật khẩu mới có từ 8 đến 64 ký tự.</p>
+            </div>
+            <p th:if="${forced}" class="auth-notice">
+                Mật khẩu của bạn vừa được tạo hoặc đặt lại bởi người khác.
+                Hãy đặt mật khẩu riêng của bạn để tiếp tục sử dụng phần mềm.
+            </p>
+            <p th:if="${changeError}" class="message error" th:text="${changeError}" role="alert"></p>
+            <form th:action="@{/doi-mat-khau}" method="post" class="auth-form">
+                <div class="form-group">
+                    <label for="currentPassword">Mật khẩu hiện tại</label>
+                    <div class="auth-input-wrap">
+                        <input id="currentPassword" name="currentPassword" type="password"
+                               placeholder="Nhập mật khẩu đang dùng"
+                               autocomplete="current-password" maxlength="64" required autofocus>
+                        <button type="button" class="password-toggle" data-target="currentPassword" aria-label="Hiện mật khẩu">
+                            <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/>
+                                <circle cx="12" cy="12" r="2.5"/>
+                                <path d="M3 3l18 18"/>
+                            </svg>
+                            <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/>
+                                <circle cx="12" cy="12" r="2.5"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="password">Mật khẩu mới</label>
+                    <div class="auth-input-wrap">
+                        <input id="password" name="newPassword" type="password"
+                               placeholder="Nhập mật khẩu mới"
+                               autocomplete="new-password" minlength="8" maxlength="64" required>
+                        <button type="button" class="password-toggle" data-target="password" aria-label="Hiện mật khẩu mới">
+                            <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/>
+                                <circle cx="12" cy="12" r="2.5"/>
+                                <path d="M3 3l18 18"/>
+                            </svg>
+                            <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/>
+                                <circle cx="12" cy="12" r="2.5"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="password-strength" aria-live="polite">
+                        <div class="strength-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                        <span class="strength-label">Nhập ít nhất 8 ký tự</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="confirmPassword">Nhập lại mật khẩu mới</label>
+                    <div class="auth-input-wrap">
+                        <input id="confirmPassword" name="confirmPassword" type="password"
+                               placeholder="Nhập lại mật khẩu mới"
+                               autocomplete="new-password" minlength="8" maxlength="64" required>
+                        <button type="button" class="password-toggle" data-target="confirmPassword" aria-label="Hiện mật khẩu xác nhận">
+                            <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/>
+                                <circle cx="12" cy="12" r="2.5"/>
+                                <path d="M3 3l18 18"/>
+                            </svg>
+                            <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/>
+                                <circle cx="12" cy="12" r="2.5"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <span class="password-match" aria-live="polite"></span>
+                </div>
+                <button type="submit" class="btn btn-primary auth-submit" disabled>
+                    <span>Lưu mật khẩu mới</span>
+                    <span aria-hidden="true">→</span>
+                </button>
+            </form>
+            <div class="auth-footer">
+                <form th:if="${forced}" th:action="@{/dang-xuat}" method="post">
+                    <button type="submit" class="link-button"><span aria-hidden="true">←</span> Đăng xuất</button>
+                </form>
+                <a th:unless="${forced}" th:href="@{/}"><span aria-hidden="true">←</span> Quay lại phần mềm</a>
+            </div>
+        </section>
+    </main>
+    <script>
+        const currentInput = document.getElementById('currentPassword');
+        const passwordInput = document.getElementById('password');
+        const confirmInput = document.getElementById('confirmPassword');
+        const strengthLabel = document.querySelector('.strength-label');
+        const strengthBars = document.querySelectorAll('.strength-bars span');
+        const matchLabel = document.querySelector('.password-match');
+        const submitButton = document.querySelector('.auth-submit');
+
+        document.querySelectorAll('.password-toggle').forEach((button) => {
+            button.addEventListener('click', () => {
+                const input = document.getElementById(button.dataset.target);
+                const showPassword = input.type === 'password';
+                input.type = showPassword ? 'text' : 'password';
+                button.classList.toggle('is-visible', showPassword);
+                button.setAttribute('aria-label', showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+            });
+        });
+
+        passwordInput.addEventListener('input', () => {
+            const value = passwordInput.value;
+            let strength = 0;
+            if (value.length >= 8) strength++;
+            if (/[A-Z]/.test(value) && /[a-z]/.test(value)) strength++;
+            if (/\d/.test(value)) strength++;
+            if (/[^A-Za-z0-9]/.test(value) && value.length >= 12) strength++;
+
+            strengthBars.forEach((bar, index) => bar.classList.toggle('active', index < strength));
+            const labels = ['Nhập ít nhất 8 ký tự', 'Mật khẩu yếu', 'Mật khẩu khá', 'Mật khẩu tốt', 'Mật khẩu mạnh'];
+            const labelIndex = value ? Math.max(1, strength) : 0;
+            strengthLabel.textContent = labels[labelIndex];
+            strengthLabel.dataset.level = String(labelIndex);
+            updateState();
+        });
+
+        currentInput.addEventListener('input', updateState);
+        confirmInput.addEventListener('input', updateState);
+
+        function updateState() {
+            const confirmValue = confirmInput.value;
+            matchLabel.className = 'password-match';
+            if (!confirmValue) {
+                matchLabel.textContent = '';
+            } else if (confirmValue === passwordInput.value) {
+                matchLabel.textContent = 'Mật khẩu khớp';
+                matchLabel.classList.add('matched');
+            } else {
+                matchLabel.textContent = 'Mật khẩu chưa khớp';
+                matchLabel.classList.add('not-matched');
+            }
+            submitButton.disabled =
+                !currentInput.value ||
+                passwordInput.value.length < 8 ||
+                confirmInput.value !== passwordInput.value;
+        }
+
+        updateState();
+    </script>
+</body>
+</html>

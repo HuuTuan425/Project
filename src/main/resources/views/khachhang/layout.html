@@ -5,9 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Quản lý siêu thị</title>
     <!-- Nhớ là phải có file style.css ở thư mục static/css nhé -->
-    <link rel="stylesheet" th:href="@{/css/style.css(v=28)}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=29)}">
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="alternate icon" th:href="@{/favicon.ico}">
+    <script th:fragment="desktopHeartbeat" th:if="${desktopMode}">
+        // Bản cài đặt .exe: báo cho phần mềm biết cửa sổ vẫn đang mở (đóng hết cửa sổ thì phần mềm tự tắt).
+        (() => {
+            const beat = () => fetch('/desktop/heartbeat', {cache: 'no-store'}).catch(() => {});
+            beat();
+            setInterval(beat, 20000);
+        })();
+    </script>
 </head>
 <body>
     <div th:fragment="page(content)" class="app-layout">
@@ -265,12 +273,16 @@
                     <span class="account-role" th:if="${isPurchasing}">Nhân viên mua hàng</span>
                     <span class="account-role" th:if="${isManager}">Quản lý siêu thị</span>
                 </div>
-                <form th:action="@{/dang-xuat}" method="post">
-                    <button type="submit" class="btn btn-outline-danger">Đăng xuất</button>
-                </form>
+                <div class="topbar-actions">
+                    <a th:href="@{/doi-mat-khau}" class="btn btn-secondary">Đổi mật khẩu</a>
+                    <form th:action="@{/dang-xuat}" method="post">
+                        <button type="submit" class="btn btn-outline-danger">Đăng xuất</button>
+                    </form>
+                </div>
             </header>
             <main class="app-main">
                 <div class="container">
+                    <p th:if="${passwordChangedMessage}" class="message success" th:text="${passwordChangedMessage}"></p>
                     <div th:replace="${content}"></div>
                 </div>
             </main>

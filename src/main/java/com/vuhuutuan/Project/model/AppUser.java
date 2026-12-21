@@ -48,6 +48,10 @@ public class AppUser {
     @Column(name = "da_xoa_luc")
     private LocalDateTime deletedAt;
 
+    /** Mật khẩu do người khác đặt (tạo tài khoản, quản trị viên đặt lại): phải tự đổi khi đăng nhập. */
+    @Column(name = "phai_doi_mat_khau", nullable = false)
+    private boolean mustChangePassword;
+
     protected AppUser() {
     }
 
@@ -136,5 +140,13 @@ public class AppUser {
 
     public void setDeletedAt(LocalDateTime deletedAt) {
         this.deletedAt = deletedAt;
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public void setMustChangePassword(boolean mustChangePassword) {
+        this.mustChangePassword = mustChangePassword;
     }
 }

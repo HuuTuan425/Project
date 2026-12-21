@@ -78,6 +78,8 @@ public class RetailSchemaMigration implements ApplicationRunner {
                     "ALTER TABLE tai_khoan ADD COLUMN ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP");
             ensureColumn(statement, metadata, catalog, "tai_khoan", "dang_nhap_lan_cuoi",
                     "ALTER TABLE tai_khoan ADD COLUMN dang_nhap_lan_cuoi DATETIME NULL");
+            ensureColumn(statement, metadata, catalog, "tai_khoan", "phai_doi_mat_khau",
+                    "ALTER TABLE tai_khoan ADD COLUMN phai_doi_mat_khau TINYINT(1) NOT NULL DEFAULT 0");
             ensureColumn(statement, metadata, catalog, "tai_khoan", "da_xoa_luc",
                     "ALTER TABLE tai_khoan ADD COLUMN da_xoa_luc DATETIME NULL");
             // Bảng mã đặt lại mật khẩu trước đây tên là password_reset_token; đổi tên, giữ nguyên dữ liệu.

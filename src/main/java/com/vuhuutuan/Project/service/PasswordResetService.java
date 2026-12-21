@@ -101,6 +101,7 @@ public class PasswordResetService {
 
         AppUser account = resetToken.getAccount();
         account.setPasswordHash(passwordEncoder.encode(newPassword));
+        account.setMustChangePassword(false); // người dùng vừa tự chọn mật khẩu qua email
         appUserRepository.save(account);
         tokenRepository.delete(resetToken);
     }

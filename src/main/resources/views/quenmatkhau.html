@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
     <title>Quên mật khẩu</title>
-    <link rel="stylesheet" th:href="@{/css/style.css(v=28)}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=29)}">
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="alternate icon" th:href="@{/favicon.ico}">
+    <script th:replace="~{khachhang/layout :: desktopHeartbeat}"></script>
 </head>
 <body class="auth-page auth-reset-page">
     <main class="auth-container">
@@ -15,7 +16,7 @@
             <div class="auth-heading">
                 <span class="auth-eyebrow">KHÔI PHỤC TÀI KHOẢN</span>
                 <h1>Quên mật khẩu?</h1>
-                <p>Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu.</p>
+                <p>Nhập email đã đăng ký để nhận <th:block th:text="${desktopMode} ? 'mã 6 số' : 'liên kết'">liên kết</th:block> đặt lại mật khẩu.</p>
             </div>
             <p th:if="${resetError}" class="message error" th:text="${resetError}" role="alert"></p>
             <p th:if="${requestSubmitted}" class="message success" role="status" aria-live="polite">
@@ -29,7 +30,8 @@
                                autocomplete="email" required autofocus>
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary auth-submit">Gửi liên kết</button>
+                <button type="submit" class="btn btn-primary auth-submit"
+                        th:text="${desktopMode} ? 'Gửi mã' : 'Gửi liên kết'">Gửi liên kết</button>
             </form>
             <p class="auth-footer"><a th:href="@{/dang-nhap}">Quay lại đăng nhập</a></p>
         </section>

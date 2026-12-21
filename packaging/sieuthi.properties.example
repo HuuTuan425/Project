@@ -1,11 +1,19 @@
-# Cấu hình cơ sở dữ liệu cho bản cài đặt .exe (phần mềm Quản lý siêu thị).
-# Điền thông tin Aiven (giống các biến DB_URL, DB_USERNAME, DB_PASSWORD trên Render)
-# rồi lưu file. Thay HOST và PORT bằng Host, Port trong tab Overview của Aiven.
+# Mẫu cấu hình cơ sở dữ liệu cho bản cài đặt .exe (phần mềm Quản lý siêu thị).
+#
+# Thường KHÔNG cần file này: lần chạy đầu tiên, phần mềm tự hiện hộp thoại hỏi thông tin CSDL
+# và lưu vào %APPDATA%\SieuThi\sieuthi.properties.
+#
+# Chỉ dùng khi muốn đóng gói sẵn thông tin CSDL vào bộ cài: chép file này thành
+# packaging\sieuthi.properties, điền 3 giá trị (giống DB_URL, DB_USERNAME, DB_PASSWORD trên Render)
+# rồi chạy packaging\build-exe.ps1. Bộ cài khi đó chứa mật khẩu CSDL: không chia sẻ công khai.
 
-spring.datasource.url=jdbc:mysql://HOST:PORT/defaultdb?sslMode=REQUIRED&serverTimezone=Asia/Ho_Chi_Minh
+spring.datasource.url=jdbc:mysql://HOST:PORT/ten_csdl?sslMode=REQUIRED
 spring.datasource.username=
 spring.datasource.password=
-
-# Không cần sửa các dòng dưới
 spring.jpa.show-sql=false
-server.port=8081
+
+# Email gửi mã đặt lại mật khẩu (chức năng "Quên mật khẩu"). Bỏ dấu # và điền để dùng được
+# trên máy chưa có biến môi trường MAIL_USERNAME, MAIL_PASSWORD (mật khẩu ứng dụng của Google).
+#spring.mail.username=
+#spring.mail.password=
+#app.password-reset.from=

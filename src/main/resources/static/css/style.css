@@ -4398,8 +4398,12 @@ a.dashboard-list-main:hover strong {
 }
 
 .care-action.is-chat {
-    background: #e0f2fe;
-    color: #0369a1;
+    background: none;
+}
+
+.care-action.is-chat svg {
+    width: 100%;
+    height: 100%;
 }
 
 .care-action:hover {

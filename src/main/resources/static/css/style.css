@@ -5535,3 +5535,25 @@ body.auth-page {
 .update-banner .btn {
     flex-shrink: 0;
 }
+
+/* Bản cài đặt .exe: khung chứa toàn bộ phần mềm */
+.desktop-shell {
+    display: block;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+}
+
+.desktop-shell iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+/* Bảng của phiếu xuất kho có 5 cột, khác phiếu nhập */
+.export-line-table th:nth-child(1) { width: 52px; }
+.export-line-table th:nth-child(2) { width: auto; }
+.export-line-table th:nth-child(3) { width: 18%; }
+.export-line-table th:nth-child(4) { width: 18%; }
+.export-line-table th:nth-child(5) { width: 70px; text-align: center; }

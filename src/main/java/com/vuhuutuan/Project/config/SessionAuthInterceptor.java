@@ -128,7 +128,8 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
                 || path.startsWith("/css/")
                 || path.startsWith("/favicon")
                 || path.equals("/error")
-                || path.equals("/desktop/heartbeat");
+                || path.equals("/desktop/heartbeat")
+                || path.equals("/desktop/khung");
     }
 
     private boolean isAllowed(String path, String method, AccountRole role) {

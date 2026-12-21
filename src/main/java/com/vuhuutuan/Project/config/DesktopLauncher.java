@@ -47,6 +47,8 @@ public class DesktopLauncher {
     private static final String TITLE = "Quản lý siêu thị";
     private static final int PORT = 8081;
     private static final String URL = "http://localhost:" + PORT + "/";
+    /** Trang khung chứa các trang khác, để thanh tiêu đề cửa sổ không hiện vòng xoay và tên trang. */
+    private static final String WINDOW_URL = URL + "desktop/khung";
     /** Các trang gửi tín hiệu mỗi 20 giây; trình duyệt có thể giãn xuống 1 phút khi cửa sổ thu nhỏ. */
     private static final long NO_WINDOW_TIMEOUT_MS = 150_000;
 
@@ -77,7 +79,7 @@ public class DesktopLauncher {
             // Giao diện mặc định của Java vẫn dùng được.
         }
         if (isPortInUse()) {
-            openWindow(URL);
+            openWindow(WINDOW_URL);
             return false;
         }
 
@@ -293,7 +295,7 @@ public class DesktopLauncher {
         Path page = dir.resolve("dang-khoi-dong.html");
         String html = """
                 <!DOCTYPE html>
-                <html lang="vi"><head><meta charset="UTF-8"><title>Quản lý siêu thị</title>
+                <html lang="vi"><head><meta charset="UTF-8"><title>&#8206;</title>
                 <style>
                   body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;
                        font-family:"Segoe UI",Arial,sans-serif;background:#f4f5f7;color:#1f2937}
@@ -314,7 +316,7 @@ public class DesktopLauncher {
                 <script>
                   const target = "__URL__";
                   const check = () => fetch(target + "desktop/heartbeat", {mode: "no-cors", cache: "no-store"})
-                      .then(() => location.replace(target))
+                      .then(() => location.replace(target + "desktop/khung"))
                       .catch(() => setTimeout(check, 1000));
                   check();
                 </script></body></html>
@@ -336,7 +338,7 @@ public class DesktopLauncher {
         }
         PopupMenu menu = new PopupMenu();
         MenuItem open = new MenuItem("Mở phần mềm");
-        open.addActionListener(event -> openWindow(URL));
+        open.addActionListener(event -> openWindow(WINDOW_URL));
         MenuItem settings = new MenuItem("Cấu hình cơ sở dữ liệu...");
         settings.addActionListener(event -> {
             if (askDatabaseSettings(dataDir().resolve("sieuthi.properties"))) {
@@ -353,7 +355,7 @@ public class DesktopLauncher {
 
         trayIcon = new TrayIcon(createIcon(), TITLE + " – đang khởi động...", menu);
         trayIcon.setImageAutoSize(true);
-        trayIcon.addActionListener(event -> openWindow(URL));
+        trayIcon.addActionListener(event -> openWindow(WINDOW_URL));
         try {
             SystemTray.getSystemTray().add(trayIcon);
         } catch (AWTException exception) {

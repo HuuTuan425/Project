@@ -13,6 +13,35 @@ public class InvoiceForm {
     /** Mã giảm giá khách đưa (không bắt buộc). */
     private String voucherCode;
 
+    /** Khách trả nhiều cách hoặc mua nợ: phần chuyển khoản và phần ghi nợ, còn lại là tiền mặt. */
+    private boolean splitPayment;
+    private Double transferAmount;
+    private Double debtAmount;
+
+    public boolean isSplitPayment() {
+        return splitPayment;
+    }
+
+    public void setSplitPayment(boolean splitPayment) {
+        this.splitPayment = splitPayment;
+    }
+
+    public Double getTransferAmount() {
+        return transferAmount;
+    }
+
+    public void setTransferAmount(Double transferAmount) {
+        this.transferAmount = transferAmount;
+    }
+
+    public Double getDebtAmount() {
+        return debtAmount;
+    }
+
+    public void setDebtAmount(Double debtAmount) {
+        this.debtAmount = debtAmount;
+    }
+
     public String getVoucherCode() {
         return voucherCode;
     }

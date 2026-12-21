@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Quản lý siêu thị</title>
     <!-- Nhớ là phải có file style.css ở thư mục static/css nhé -->
-    <link rel="stylesheet" th:href="@{/css/style.css(v=39)}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=40)}">
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg(v=2)}">
     <link rel="alternate icon" th:href="@{/favicon.ico(v=2)}">
     <script th:fragment="desktopHeartbeat" th:if="${desktopMode}">
@@ -116,6 +116,40 @@
     </script>
 </head>
 <body>
+    <!--/* Hộp thoại hỏi lý do hủy; các nút .void-button mang data-action và data-text. */-->
+    <th:block th:fragment="voidDialog(title)">
+        <dialog class="app-dialog" id="void-dialog" aria-labelledby="void-title">
+            <form method="post" action="" id="void-form">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                <div class="app-dialog-header">
+                    <h2 id="void-title" th:text="${title}"></h2>
+                    <p id="void-text"></p>
+                </div>
+                <div class="app-dialog-body">
+                    <div class="form-group">
+                        <label for="void-reason">Lý do hủy</label>
+                        <input id="void-reason" name="lyDo" maxlength="500" required placeholder="Ví dụ: ghi nhầm số tiền">
+                    </div>
+                </div>
+                <div class="app-dialog-actions">
+                    <button type="button" class="btn btn-secondary" id="void-cancel">Không hủy</button>
+                    <button type="submit" class="btn btn-danger">Hủy phiếu</button>
+                </div>
+            </form>
+        </dialog>
+        <script>
+            (() => {
+                const dialog = document.getElementById('void-dialog');
+                document.querySelectorAll('.void-button').forEach((button) => button.addEventListener('click', () => {
+                    document.getElementById('void-form').action = button.dataset.action;
+                    document.getElementById('void-text').textContent = button.dataset.text;
+                    dialog.showModal();
+                    document.getElementById('void-reason').focus();
+                }));
+                document.getElementById('void-cancel').addEventListener('click', () => dialog.close());
+            })();
+        </script>
+    </th:block>
     <div th:fragment="page(content)" class="app-layout">
         <aside class="menu">
             <div class="menu-brand" aria-label="Thương hiệu siêu thị">
@@ -146,7 +180,18 @@
                    th:attr="aria-current=${currentPath == '/chot-ca' or #strings.startsWith(currentPath, '/chot-ca/')} ? 'page' : null">
                     <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>Chốt ca
                 </a>
+                <a th:if="${isCashier}" th:href="@{/khach-no}"
+                   th:classappend="${#strings.startsWith(currentPath, '/khach-no')} ? 'active' : ''"
+                   th:attr="aria-current=${#strings.startsWith(currentPath, '/khach-no')} ? 'page' : null">
+                    <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M9 7h6"/><path d="M9 11h4"/></svg>Khách nợ
+                </a>
+                <a th:if="${isCashier}" th:href="@{/thu-chi}"
+                   th:classappend="${currentPath == '/thu-chi'} ? 'active' : ''"
+                   th:attr="aria-current=${currentPath == '/thu-chi'} ? 'page' : null">
+                    <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m17 3 4 4-4 4"/><path d="M21 7H8"/><path d="m7 21-4-4 4-4"/><path d="M3 17h13"/></svg>Thu chi tại két
+                </a>
                 <a th:if="${!isAdmin}" th:href="@{/cham-cong}"
+
                    th:classappend="${currentPath == '/cham-cong'} ? 'active' : ''"
                    th:attr="aria-current=${currentPath == '/cham-cong'} ? 'page' : null">
                     <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Chấm công
@@ -238,8 +283,10 @@
                     </button>
                     <div class="menu-sub" id="menu-sub-bao-cao">
                     <a th:if="${isAdmin or isManager}" th:href="@{/hoa-don}"
-                       th:classappend="${currentPath == '/hoa-don' or (#strings.startsWith(currentPath, '/hoa-don/') and currentPath != '/hoa-don/lap' and currentPath != '/hoa-don/bao-cao' and !#strings.endsWith(currentPath, '/tra-hang'))} ? 'active' : ''"
-                       th:attr="aria-current=${currentPath == '/hoa-don' or (#strings.startsWith(currentPath, '/hoa-don/') and currentPath != '/hoa-don/lap' and currentPath != '/hoa-don/bao-cao' and !#strings.endsWith(currentPath, '/tra-hang'))} ? 'page' : null">
+                       th:classappend="${currentPath == '/hoa-don' or (#strings.startsWith(currentPath, '/hoa-don/') and currentPath != '/hoa-don/lap' and !#strings.startsWith(currentPath, '/hoa-don/bao-cao') and
+ !#strings.endsWith(currentPath, '/tra-hang'))} ? 'active' : ''"
+                       th:attr="aria-current=${currentPath == '/hoa-don' or (#strings.startsWith(currentPath, '/hoa-don/') and currentPath != '/hoa-don/lap' and !#strings.startsWith(currentPath, '/hoa-don/bao-cao') and
+ !#strings.endsWith(currentPath, '/tra-hang'))} ? 'page' : null">
                         <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>Lịch sử hóa đơn
                     </a>
                     <a th:if="${isAdmin or isManager}" th:href="@{/hoa-don/bao-cao}"
@@ -247,6 +294,22 @@
                        th:attr="aria-current=${currentPath == '/hoa-don/bao-cao'} ? 'page' : null">
                         <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>Báo cáo doanh thu
                     </a>
+                    <a th:if="${isAdmin or isManager}" th:href="@{/hoa-don/bao-cao/hang-hoa}"
+                       th:classappend="${currentPath == '/hoa-don/bao-cao/hang-hoa'} ? 'active' : ''"
+                       th:attr="aria-current=${currentPath == '/hoa-don/bao-cao/hang-hoa'} ? 'page' : null">
+                        <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg>Bán chạy, bán chậm
+                    </a>
+                    <a th:if="${isAdmin or isManager}" th:href="@{/thu-chi}"
+                       th:classappend="${currentPath == '/thu-chi'} ? 'active' : ''"
+                       th:attr="aria-current=${currentPath == '/thu-chi'} ? 'page' : null">
+                        <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m17 3 4 4-4 4"/><path d="M21 7H8"/><path d="m7 21-4-4 4-4"/><path d="M3 17h13"/></svg>Sổ thu chi
+                    </a>
+                    <a th:if="${isAdmin or isManager}" th:href="@{/khach-no}"
+                       th:classappend="${#strings.startsWith(currentPath, '/khach-no')} ? 'active' : ''"
+                       th:attr="aria-current=${#strings.startsWith(currentPath, '/khach-no')} ? 'page' : null">
+                        <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M9 7h6"/><path d="M9 11h4"/></svg>Khách nợ
+                    </a>
+
                     <a th:if="${isAdmin or isManager}" th:href="@{/tra-hang}"
                        th:classappend="${currentPath == '/tra-hang' or #strings.startsWith(currentPath, '/tra-hang/') or #strings.endsWith(currentPath, '/tra-hang')} ? 'active' : ''"
                        th:attr="aria-current=${currentPath == '/tra-hang' or #strings.startsWith(currentPath, '/tra-hang/') or #strings.endsWith(currentPath, '/tra-hang')} ? 'page' : null">
@@ -343,7 +406,13 @@
                        th:attr="aria-current=${currentPath == '/tai-khoan' or #strings.startsWith(currentPath, '/tai-khoan/')} ? 'page' : null">
                         <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Tài khoản
                     </a>
+                    <a th:if="${isAdmin}" th:href="@{/cai-dat}"
+                       th:classappend="${currentPath == '/cai-dat'} ? 'active' : ''"
+                       th:attr="aria-current=${currentPath == '/cai-dat'} ? 'page' : null">
+                        <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 4.5 4h15L21 9.5"/><path d="M4 12v8h16v-8"/><path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M10 20v-5h4v5"/></svg>Cài đặt cửa hàng
+                    </a>
                     <a th:if="${isAdmin}" th:href="@{/sao-luu}"
+
                        th:classappend="${currentPath == '/sao-luu'} ? 'active' : ''"
                        th:attr="aria-current=${currentPath == '/sao-luu'} ? 'page' : null">
                         <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>Sao lưu dữ liệu

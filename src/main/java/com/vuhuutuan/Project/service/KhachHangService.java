@@ -17,6 +17,10 @@ public class KhachHangService {
     @Autowired
     private KhachHangRepository khachHangRepository;
 
+    @Autowired
+    private KhachNoService khachNoService;
+
+
     public List<KhachHang> findAll() {
         return khachHangRepository.findAll().stream()
                 .filter(khachHang -> !khachHang.isDeleted())
@@ -65,6 +69,10 @@ public class KhachHangService {
                 .orElseThrow(() -> new IllegalStateException("Không tìm thấy khách hàng."));
         if (khachHang.isDeleted()) {
             throw new IllegalStateException("Khách hàng đã được xóa.");
+        }
+        double owing = khachNoService.balance(id);
+        if (owing > 0) {
+            throw new IllegalStateException("Khách còn nợ " + AuditService.vnd(owing) + " nên chưa xóa được.");
         }
         khachHang.setDeletedAt(LocalDateTime.now());
         khachHangRepository.save(khachHang);

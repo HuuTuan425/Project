@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Cài đặt cửa hàng')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Cài đặt cửa hàng</h1>
+                    <p class="list-count">Nhập một lần, mọi máy dùng chung dữ liệu đều nhận.</p>
+                </div>
+            </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+            <form th:action="@{/cai-dat}" method="post" id="store-form">
+                <div class="shift-columns">
+                    <section class="shift-card">
+                        <h2>In lên hóa đơn</h2>
+                        <div class="shift-form">
+                            <div class="form-group"><label for="store-name">Tên cửa hàng</label>
+                                <input id="store-name" name="ten" maxlength="100" th:value="${store.name}" placeholder="Ví dụ: Siêu thị Mini Hoa Mai"></div>
+                            <div class="form-group"><label for="store-address">Địa chỉ</label>
+                                <input id="store-address" name="diaChi" maxlength="200" th:value="${store.address}"></div>
+                            <div class="form-group"><label for="store-phone">Số điện thoại</label>
+                                <input id="store-phone" name="dienThoai" maxlength="60" th:value="${store.phone}"></div>
+                            <div class="form-group"><label for="store-tax">Mã số thuế (nếu có)</label>
+                                <input id="store-tax" name="maSoThue" maxlength="20" th:value="${store.taxCode}"></div>
+                            <div class="form-group"><label for="store-thanks">Câu cuối hóa đơn</label>
+                                <input id="store-thanks" name="loiCamOn" maxlength="200" th:value="${store.thanks}"></div>
+                        </div>
+                    </section>
+                    <section class="shift-card">
+                        <h2>Tài khoản nhận tiền chuyển khoản</h2>
+                        <p class="message error" th:unless="${store.hasBank()}">Chưa có tài khoản nhận tiền nên màn hình bán hàng chưa hiện mã QR cho khách quét.</p>
+                        <div class="shift-form">
+                            <div class="form-group"><label for="bank-bin">Ngân hàng</label>
+                                <select id="bank-bin" name="nganHang">
+                                    <option value="">-- Chọn ngân hàng --</option>
+                                    <option th:each="b : ${banks}" th:value="${b.bin}" th:text="${b.name}" th:selected="${b.bin == store.bankBin}"></option>
+                                </select></div>
+                            <div class="form-group"><label for="bank-account">Số tài khoản</label>
+                                <input id="bank-account" name="soTaiKhoan" maxlength="30" autocomplete="off" th:value="${store.bankAccount}"></div>
+                            <div class="form-group"><label for="bank-owner">Tên chủ tài khoản</label>
+                                <input id="bank-owner" name="chuTaiKhoan" maxlength="100" autocomplete="off" th:value="${store.bankOwner}" placeholder="Viết hoa không dấu, ví dụ: NGUYEN VAN A"></div>
+                            <button type="button" class="btn btn-secondary" id="qr-try">Xem thử mã QR</button>
+                        </div>
+                        <div id="qr-preview" class="bank-qr-panel" hidden>
+                            <img id="qr-image" alt="Mã QR thử">
+                            <p class="bank-qr-hint">Mã thử 10.000 đ. Hãy mở ứng dụng ngân hàng quét thử, xem đúng tên người nhận chưa rồi mới bấm Lưu. Không cần chuyển tiền.</p>
+                        </div>
+                        <p id="qr-problem" class="field-error" role="alert" hidden></p>
+                    </section>
+                </div>
+                <button type="submit" class="btn btn-primary">Lưu cài đặt</button>
+            </form>
+            <script>
+                (() => {
+                    const value = (id) => document.getElementById(id).value.trim();
+                    const preview = document.getElementById('qr-preview');
+                    const image = document.getElementById('qr-image');
+                    const problem = document.getElementById('qr-problem');
+                    const show = (text) => { problem.textContent = text; problem.hidden = !text; if (text) preview.hidden = true; };
+                    document.getElementById('qr-try').addEventListener('click', () => {
+                        const account = value('bank-account').replace(/[\s.\-]/g, '');
+                        if (!value('bank-bin') || !account) return show('Hãy chọn ngân hàng và nhập số tài khoản trước.');
+                        show('');
+                        const params = new URLSearchParams({ amount: '10000', addInfo: 'Thu ma QR', accountName: value('bank-owner') });
+                        image.src = `https://img.vietqr.io/image/${encodeURIComponent(value('bank-bin'))}-${encodeURIComponent(account)}-compact2.png?${params}`;
+                        preview.hidden = false;
+                    });
+                    image.addEventListener('error', () => show('Không tải được mã QR. Kiểm tra lại số tài khoản và kết nối Internet.'));
+                    ['bank-bin', 'bank-account', 'bank-owner'].forEach((id) =>
+                        document.getElementById(id).addEventListener('input', () => { preview.hidden = true; }));
+                })();
+            </script>
+        </section>
+    </div>
+</body>
+</html>

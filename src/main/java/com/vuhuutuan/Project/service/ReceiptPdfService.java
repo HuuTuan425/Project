@@ -28,6 +28,12 @@ public class ReceiptPdfService {
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final Locale VIETNAM = Locale.forLanguageTag("vi-VN");
 
+    private final CaiDatService caiDatService;
+
+    public ReceiptPdfService(CaiDatService caiDatService) {
+        this.caiDatService = caiDatService;
+    }
+
     /** exchange: phiếu trả hàng nếu hóa đơn này là hàng khách đổi lấy; null nếu bán thường. */
     public byte[] create(HoaDon invoice, com.vuhuutuan.Project.model.TraHang exchange) throws IOException {
         try (PDDocument document = new PDDocument();
@@ -35,6 +41,22 @@ public class ReceiptPdfService {
             PdfFonts fonts = PdfFonts.load(document);
             ReceiptCanvas canvas = new ReceiptCanvas(document, fonts);
 
+            CaiDatService.Store store = caiDatService.store();
+            if (!store.name().isEmpty()) {
+                canvas.center(store.name(), 12, true, 3);
+            }
+            if (!store.address().isEmpty()) {
+                canvas.center(store.address(), 8, false, 2);
+            }
+            if (!store.phone().isEmpty()) {
+                canvas.center("ĐT: " + store.phone(), 8, false, 2);
+            }
+            if (!store.taxCode().isEmpty()) {
+                canvas.center("MST: " + store.taxCode(), 8, false, 2);
+            }
+            if (!store.name().isEmpty() || !store.address().isEmpty() || !store.phone().isEmpty()) {
+                canvas.divider(16);
+            }
             canvas.center("HÓA ĐƠN BÁN HÀNG", 14, true, 5);
             canvas.center("Cảm ơn quý khách đã mua hàng", 8, false, 12);
             canvas.line("Mã hóa đơn: " + invoice.getMaHoaDon(), 9, true, 3);
@@ -44,8 +66,7 @@ public class ReceiptPdfService {
                     ? "Khách lẻ" : invoice.getKhachHang().getHoTen()), 8, false, 3);
             canvas.line("Thu ngân: " + (invoice.getThuNgan() == null
                     ? "-" : invoice.getThuNgan().getUsername()), 8, false, 3);
-            canvas.line("Thanh toán: " + (invoice.getPhuongThucThanhToan() == null
-                    ? "Tiền mặt" : invoice.getPhuongThucThanhToan().getDisplayName()), 8, false, 8);
+            canvas.line("Thanh toán: " + invoice.getTenThanhToan(), 8, false, 8);
 
             if (invoice.isCancelled()) {
                 canvas.divider(6);
@@ -76,9 +97,16 @@ public class ReceiptPdfService {
                 canvas.line("Đổi hàng từ hóa đơn " + exchange.getInvoice().getMaHoaDon()
                         + ", giá trị hàng cũ: " + money(exchange.getRefundTotal()), 8, false, 3);
             }
-            canvas.line((exchange != null ? "Khách trả (gồm hàng cũ): " : "Tiền khách đưa: ")
+            if (invoice.getTienChuyenKhoan() > 0) {
+                canvas.line("Chuyển khoản: " + money(invoice.getTienChuyenKhoan()), 8, false, 3);
+            }
+            canvas.line((exchange != null ? "Khách trả (gồm hàng cũ): "
+                    : invoice.isChiaThanhToan() ? "Tiền mặt khách đưa: " : "Tiền khách đưa: ")
                     + money(invoice.getTienKhachTra()), 8, false, 3);
             canvas.line("Tiền thừa: " + money(invoice.getTienThua()), 8, false, 3);
+            if (invoice.getTienNo() > 0) {
+                canvas.line("KHÁCH GHI NỢ: " + money(invoice.getTienNo()), 9, true, 3);
+            }
             canvas.line("Điểm được cộng: " + number(invoice.getDiemThuongCong()), 8, false, 8);
             canvas.total("TỔNG THANH TOÁN", money(invoice.getTongTien()));
             for (ThueGtgt.Row vat : invoice.getVatRows()) {
@@ -86,7 +114,7 @@ public class ReceiptPdfService {
                     canvas.line("Đã gồm thuế GTGT " + vat.label() + ": " + money(vat.vat()), 8, false, 3);
                 }
             }
-            canvas.center("Hẹn gặp lại quý khách!", 9, true, 0);
+            canvas.center(store.thanks().isEmpty() ? CaiDatService.DEFAULT_THANKS : store.thanks(), 9, true, 0);
 
             canvas.finish();
             document.save(output);

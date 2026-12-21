@@ -29,9 +29,10 @@ public class DoiHangService {
         this.hoaDonService = hoaDonService;
     }
 
-    /** difference &gt; 0: khách trả thêm; &lt; 0: trả lại khách. */
-    public record Quote(double refund, double newTotal, double difference) {
+    /** difference &gt; 0: khách trả thêm; &lt; 0: trả lại khách, trong đó debtOffset được trừ vào nợ của hóa đơn cũ. */
+    public record Quote(double refund, double newTotal, double difference, double debtOffset) {
     }
+
 
     public record Result(TraHang returned, HoaDon invoice, double difference) {
     }
@@ -44,11 +45,18 @@ public class DoiHangService {
             var preview = hoaDonService.previewPromotions(newLines, null);
             total = preview.subtotal() - preview.discount();
         }
-        return new Quote(refund, total, total - refund);
+        double difference = total - refund;
+        return new Quote(refund, total, difference, debtOffset(difference, hoaDonService.findById(invoiceId)));
+
     }
 
-    @Transactional
-    public Result exchange(Long invoiceId, Map<Long, Integer> returns, String reason, List<InvoiceLineForm> newLines,
+    private double debtOffset(double difference, HoaDon original) {
+        return difference >= 0 ? 0 : Math.min(-difference, traHangService.debtLimit(original));
+    }
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public Result exchange(
+Long invoiceId, Map<Long, Integer> returns, String reason, List<InvoiceLineForm> newLines,
                            PaymentMethod method, Double cashGiven, boolean confirmed, Double expectedDifference,
                            String username) {
         if (method == null || !METHODS.contains(method)) {
@@ -67,7 +75,8 @@ public class DoiHangService {
         HoaDon original = hoaDonService.findById(invoiceId);
         Long customerId = original.getKhachHang() == null ? null : original.getKhachHang().getMaKhachHang();
 
-        TraHang returned = traHangService.createReturn(invoiceId, returns, "Đổi hàng: " + text, username, method);
+        TraHang returned = traHangService.createReturn(invoiceId, returns, "Đổi hàng: " + text, username, method, false);
+
         double credit = returned.getRefundTotal();
         boolean cash = method == PaymentMethod.TIEN_MAT;
         // Giá trị hàng trả lại được tính như tiền khách đã đưa trước cho hóa đơn mới.
@@ -77,6 +86,7 @@ public class DoiHangService {
         if (expectedDifference == null || Math.abs(difference - expectedDifference) >= 1) {
             throw new IllegalArgumentException("Giá hoặc khuyến mãi vừa thay đổi. Hãy xem lại phần chênh lệch rồi bấm lại.");
         }
+        returned.setTruNo(debtOffset(difference, original));
         returned.setExchangeInvoice(invoice);
         return new Result(returned, invoice, difference);
     }

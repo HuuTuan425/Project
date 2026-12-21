@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Khách nợ')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section class="invoice-detail" th:with="r=${detail.row}">
+            <header class="invoice-detail-header">
+                <div>
+                    <p class="invoice-eyebrow">Khách nợ</p>
+                    <h1 th:text="${r.customer.hoTen}"></h1>
+                    <p class="list-count" th:if="${!#strings.isEmpty(r.customer.soDienThoai)}" th:text="${r.customer.soDienThoai}"></p>
+                </div>
+                <a class="btn btn-secondary" th:href="@{/khach-no}">Tất cả khách nợ</a>
+            </header>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <div class="shift-stat-grid">
+                <article class="shift-stat">
+                    <span>Đã mua nợ</span>
+                    <strong th:text="${#numbers.formatDecimal(r.debt, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                </article>
+                <article class="shift-stat" th:if="${r.offset > 0}">
+                    <span>Trừ bằng hàng trả lại</span>
+                    <strong th:text="${#numbers.formatDecimal(r.offset, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                </article>
+                <article class="shift-stat">
+                    <span>Đã trả</span>
+                    <strong th:text="${#numbers.formatDecimal(r.paid, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                </article>
+                <article th:class="${r.owing() > 0 ? 'shift-stat is-warning' : 'shift-stat is-success'}">
+                    <span>Còn nợ</span>
+                    <strong id="debt-owing" th:text="${#numbers.formatDecimal(r.owing(), 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                </article>
+            </div>
+
+            <div class="shift-columns">
+                <section class="shift-card">
+                    <h2>Khách trả nợ</h2>
+                    <p class="form-hint" th:if="${r.owing() <= 0}">Khách không còn nợ.</p>
+                    <th:block th:if="${r.owing() > 0}">
+                        <p class="message info" th:unless="${shiftOpen}">Bạn chưa mở ca. <a th:href="@{/chot-ca}">Mở ca</a> trước để tiền thu được tính vào két khi chốt ca.</p>
+                        <form th:action="@{/khach-no/{id}/thu(id=${r.customer.maKhachHang})}" method="post" class="shift-form" id="collect-form">
+                            <div class="form-group">
+                                <label for="pay-amount">Số tiền khách trả (đ)</label>
+                                <div class="return-lookup-row">
+                                    <input id="pay-amount" type="number" name="soTien" min="1" step="1" required
+                                           th:max="${r.owing()}" th:value="${enteredAmount}">
+                                    <button type="button" class="btn btn-secondary" id="pay-all"
+                                            th:attr="data-owing=${#numbers.formatDecimal(r.owing(), 0, 0)}">Trả hết</button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="pay-method">Trả bằng</label>
+                                <select id="pay-method" name="phuongThuc">
+                                    <option th:each="m : ${paymentMethods}" th:value="${m}" th:text="${m.displayName}"></option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="pay-note">Ghi chú</label>
+                                <input id="pay-note" type="text" name="ghiChu" maxlength="500" th:value="${enteredNote}">
+                            </div>
+                            <button type="submit" class="btn btn-primary">Ghi nhận đã thu</button>
+                        </form>
+                    </th:block>
+                </section>
+                <section class="shift-card">
+                    <h2>Các lần khách trả</h2>
+                    <ul class="return-history">
+                        <li th:each="p : ${detail.payments}" th:classappend="${p.voided} ? 'is-voided'">
+                            <strong th:text="${#numbers.formatDecimal(p.amount, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                            <span th:text="${#temporals.format(p.paidAt, 'dd/MM/yyyy HH:mm') + ' · ' + p.method.displayName + ' · ' + (p.createdBy.fullName != null ? p.createdBy.fullName : p.createdBy.username)}"></span>
+                            <small th:if="${p.note != null}" th:text="${p.note}"></small>
+                            <small th:if="${p.voided}" th:text="${'Đã hủy ' + #temporals.format(p.voidedAt, 'dd/MM/yyyy HH:mm') + ': ' + p.voidReason}"></small>
+                            <button type="button" class="btn btn-sm btn-outline-danger void-button" th:if="${!p.voided and (isAdmin or isManager)}"
+                                    th:attr="data-action=@{/khach-no/{id}/huy/{p}(id=${r.customer.maKhachHang},p=${p.id})},data-text=${'Phiếu thu ' + #numbers.formatDecimal(p.amount, 0, 'POINT', 0, 'COMMA') + ' đ ngày ' + #temporals.format(p.paidAt, 'dd/MM/yyyy') + '. Hủy xong, số nợ của khách tăng lại như trước khi thu.'}">Hủy</button>
+                        </li>
+                        <li th:if="${#lists.isEmpty(detail.payments)}"><span>Chưa trả lần nào.</span></li>
+                    </ul>
+                </section>
+            </div>
+
+            <section class="invoice-items">
+                <div class="invoice-section-heading">
+                    <h2>Hóa đơn mua nợ</h2>
+                    <span>Tiền khách trả được trừ vào hóa đơn cũ nhất trước</span>
+                </div>
+                <div class="invoice-table-scroll">
+                    <table class="invoice-table">
+                        <thead>
+                            <tr><th scope="col">Hóa đơn</th><th scope="col">Ngày mua</th><th scope="col">Ghi nợ</th><th scope="col">Trừ hàng trả lại</th><th scope="col">Còn nợ</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="o : ${detail.row.invoices}">
+                                <td>
+                                    <a th:if="${isAdmin or isManager}" th:href="@{/hoa-don/{id}(id=${o.invoiceId})}" th:text="${'HĐ ' + o.invoiceId}"></a>
+                                    <span th:unless="${isAdmin or isManager}" th:text="${'HĐ ' + o.invoiceId}"></span>
+                                </td>
+                                <td th:text="${#temporals.format(o.time, 'dd/MM/yyyy HH:mm')}"></td>
+                                <td th:text="${#numbers.formatDecimal(o.debt, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                                <td th:text="${o.offset > 0 ? #numbers.formatDecimal(o.offset, 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}"></td>
+                                <td class="invoice-line-total" th:text="${o.remaining >= 1 ? #numbers.formatDecimal(o.remaining, 0, 'POINT', 0, 'COMMA') + ' đ' : 'Đã trả hết'}"></td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(detail.row.invoices)}">
+                                <td colspan="5" class="invoice-history-empty">Khách chưa mua nợ lần nào.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <th:block th:replace="~{khachhang/layout :: voidDialog('Hủy phiếu thu nợ?')}"></th:block>
+            <script>
+                (() => {
+                    const button = document.getElementById('pay-all');
+                    if (!button) return;
+                    button.addEventListener('click', () => {
+                        document.getElementById('pay-amount').value = button.dataset.owing.replace(/\D/g, '');
+                    });
+                    // Bấm hai lần liền không ghi hai phiếu thu.
+                    const form = document.getElementById('collect-form');
+                    form.addEventListener('submit', () => { form.querySelector('button[type=submit]').disabled = true; });
+                    window.addEventListener('pageshow', () => { form.querySelector('button[type=submit]').disabled = false; });
+                })();
+            </script>
+        </section>
+    </div>
+</body>
+</html>

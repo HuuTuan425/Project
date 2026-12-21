@@ -75,6 +75,13 @@ public class RetailSchemaMigration implements ApplicationRunner {
             ensureForeignKey(statement, metadata, catalog, "tra_hang", "fk_tra_hang_hoa_don_doi",
                     "ALTER TABLE tra_hang ADD CONSTRAINT fk_tra_hang_hoa_don_doi "
                             + "FOREIGN KEY (ma_hoa_don_doi) REFERENCES hoa_don(ma_hoa_don)");
+            // Thanh toán nhiều cách và mua nợ: phần chuyển khoản, phần ghi nợ; khách trả hàng thì trừ vào nợ trước
+            ensureColumn(statement, metadata, catalog, "hoa_don", "tien_chuyen_khoan",
+                    "ALTER TABLE hoa_don ADD COLUMN tien_chuyen_khoan DOUBLE NULL");
+            ensureColumn(statement, metadata, catalog, "hoa_don", "tien_no",
+                    "ALTER TABLE hoa_don ADD COLUMN tien_no DOUBLE NULL");
+            ensureColumn(statement, metadata, catalog, "tra_hang", "tru_no",
+                    "ALTER TABLE tra_hang ADD COLUMN tru_no DOUBLE NULL");
             // Khuyến mãi áp dụng trên hóa đơn
             ensureColumn(statement, metadata, catalog, "hoa_don", "giam_gia_khuyen_mai",
                     "ALTER TABLE hoa_don ADD COLUMN giam_gia_khuyen_mai DOUBLE NULL");

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Khách nợ')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Khách nợ</h1>
+                    <p class="list-count">Muốn ghi nợ mới: ở màn hình Bán hàng, chọn Tiền mặt rồi đánh dấu “Trả nhiều cách hoặc mua nợ”.</p>
+                </div>
+                <div class="page-heading-actions" th:if="${isAdmin or isManager}">
+                    <a class="btn btn-success" th:href="@{/khach-no/excel}"><svg viewBox="0 0 24 24" aria-hidden="true" class="btn-icon"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Xuất Excel</a>
+                </div>
+            </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <div class="shift-stat-grid">
+                <article class="shift-stat is-warning">
+                    <span>Tổng khách còn nợ</span>
+                    <strong th:text="${#numbers.formatDecimal(totalOwing, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                </article>
+                <article class="shift-stat">
+                    <span>Số khách còn nợ</span>
+                    <strong th:text="${owingCount}"></strong>
+                </article>
+                <article class="shift-stat">
+                    <span>Nợ quá 30 ngày</span>
+                    <strong th:text="${overdueCount + ' khách'}"></strong>
+                </article>
+            </div>
+
+            <form th:action="@{/khach-no}" method="get" class="debt-filter">
+                <input type="search" name="q" th:value="${q}" placeholder="Tìm theo tên hoặc số điện thoại" aria-label="Tìm khách nợ">
+                <label class="checkbox-label"><input type="checkbox" name="tatCa" value="true" th:checked="${tatCa}"> Hiện cả khách đã trả hết</label>
+                <button type="submit" class="btn btn-primary">Tìm</button>
+            </form>
+
+            <div class="customer-table-scroll">
+                <table class="customer-table align-middle debt-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Khách hàng</th>
+                            <th class="text-center" scope="col">Đã mua nợ</th>
+                            <th class="text-center" scope="col">Đã trả</th>
+                            <th class="text-center" scope="col">Còn nợ</th>
+                            <th class="text-center" scope="col">Nợ từ</th>
+                            <th scope="col"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="r : ${rows}">
+                            <td>
+                                <span class="customer-name-cell" th:text="${r.customer.hoTen}"></span>
+                                <small class="product-barcode" th:if="${!#strings.isEmpty(r.customer.soDienThoai)}" th:text="${r.customer.soDienThoai}"></small>
+                            </td>
+                            <td class="text-center" th:text="${#numbers.formatDecimal(r.debt, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            <td class="text-center" th:text="${#numbers.formatDecimal(r.paid + r.offset, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            <td class="text-center">
+                                <strong th:class="${r.owing() > 0 ? 'stock-diff is-minus' : 'stock-diff is-plus'}"
+                                        th:text="${r.owing() > 0 ? #numbers.formatDecimal(r.owing(), 0, 'POINT', 0, 'COMMA') + ' đ' : 'Đã trả hết'}"></strong>
+                            </td>
+                            <td class="text-center">
+                                <th:block th:if="${r.owing() > 0 and r.oldestUnpaid() != null}">
+                                    <span th:text="${#temporals.format(r.oldestUnpaid(), 'dd/MM/yyyy')}"></span>
+                                    <small class="product-barcode" th:classappend="${r.daysOwing() > 30} ? 'is-overdue'"
+                                           th:text="${r.daysOwing() == 0 ? 'hôm nay' : r.daysOwing() + ' ngày'}"></small>
+                                </th:block>
+                                <span th:unless="${r.owing() > 0 and r.oldestUnpaid() != null}">-</span>
+                            </td>
+                            <td><a class="btn btn-sm btn-outline-primary" th:href="@{/khach-no/{id}(id=${r.customer.maKhachHang})}"
+                                   th:text="${r.owing() > 0 ? 'Thu nợ' : 'Xem'}"></a></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(rows)}">
+                            <td colspan="6" class="invoice-history-empty"
+                                th:text="${#strings.isEmpty(q) ? 'Không có khách nào đang nợ.' : 'Không tìm thấy khách nợ nào khớp.'}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

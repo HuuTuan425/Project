@@ -91,7 +91,9 @@
                     <div class="invoice-payment-summary">
                         <div><span>Hàng mới</span><strong id="sum-new">0 đ</strong></div>
                         <div><span>Giá trị hàng cũ</span><strong id="sum-old">0 đ</strong></div>
-                        <div class="invoice-grand-total"><span id="sum-label">Chênh lệch</span><strong id="sum-difference">0 đ</strong></div>
+                        <div id="sum-debt-row" hidden><span>Trừ vào nợ của khách</span><strong id="sum-debt">0 đ</strong></div>
+                        <div class="invoice-grand-total"><span id="sum-label">Chênh lệch</span>
+<strong id="sum-difference">0 đ</strong></div>
                         <div id="sum-change-row" hidden><span>Tiền thối lại</span><strong id="sum-change">0 đ</strong></div>
                     </div>
                 </div>
@@ -131,13 +133,18 @@
                         document.getElementById('sum-new').textContent = money(quote ? quote.newTotal : 0);
                         document.getElementById('sum-old').textContent = '−' + money(quote ? quote.refund : 0);
                         document.getElementById('sum-label').textContent = difference < 0 ? 'Trả lại khách' : 'Thu thêm của khách';
-                        document.getElementById('sum-difference').textContent = money(Math.abs(difference));
+                        const debtOffset = quote ? quote.debtOffset : 0;
+                        const payable = Math.abs(difference) - debtOffset;
+                        document.getElementById('sum-debt-row').hidden = !(debtOffset > 0);
+                        document.getElementById('sum-debt').textContent = money(debtOffset);
+                        document.getElementById('sum-difference').textContent = money(payable);
+
                         document.getElementById('exchange-expected').value = quote ? difference : '';
                         document.getElementById('exchange-cash').hidden = !isCash || difference <= 0;
                         if (quote && difference <= 0) cash.value = '';
                         document.getElementById('exchange-confirm').hidden = isCash;
                         document.getElementById('exchange-confirm-text').textContent = difference < 0
-                            ? 'Đã chuyển trả khách ' + money(-difference) : 'Đã nhận đủ ' + money(difference);
+                            ? 'Đã chuyển trả khách ' + money(payable) : 'Đã nhận đủ ' + money(difference);
                         const change = Number(cash.value || 0) - difference;
                         document.getElementById('sum-change-row').hidden = !isCash || difference <= 0 || change <= 0;
                         document.getElementById('sum-change').textContent = money(change);

@@ -66,10 +66,11 @@ public interface TraHangRepository extends JpaRepository<TraHang, Long> {
             """)
     double sumReturnedCost(@Param("fromTime") LocalDateTime fromTime, @Param("untilTime") LocalDateTime untilTime);
 
-    /** Tiền hoàn theo phương thức do một nhân viên chi ra trong khoảng thời gian (dùng khi chốt ca). */
+    /** Tiền thực trả khách (không gồm phần trừ nợ) theo phương thức do một nhân viên chi ra, dùng khi chốt ca. */
     @Query("""
-            select coalesce(sum(t.refundTotal), 0) from TraHang t
+            select coalesce(sum(t.refundTotal - coalesce(t.truNo, 0)), 0) from TraHang t
             where t.createdBy.id = :userId and t.refundMethod = :method
+
             and t.createdAt >= :fromTime and t.createdAt < :untilTime
             """)
     double sumRefundsByUserAndMethod(@Param("userId") Long userId, @Param("method") PaymentMethod method,

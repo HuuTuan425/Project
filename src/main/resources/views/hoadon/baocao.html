@@ -81,9 +81,30 @@
                     </p>
                     <small th:if="${summary.detailsWithoutCost > 0}"
                            th:text="${'Chưa thể tính lợi nhuận cho ' + summary.detailsWithoutCost + ' dòng hàng từ hóa đơn cũ chưa lưu giá vốn.'}"></small>
-                    <small>Chỉ số lợi nhuận chưa trừ chi phí vận hành. Hóa đơn đã hủy không được tính vào doanh thu và lợi nhuận; tiền hoàn cho khách trả hàng được trừ vào doanh thu của ngày trả.</small>
+                    <small>Lợi nhuận gộp là tiền bán trừ tiền vốn của hàng, chưa trừ chi phí. Hóa đơn đã hủy
+ không được tính vào doanh thu và lợi nhuận; tiền hoàn cho khách trả hàng được trừ vào doanh thu của ngày trả.</small>
                 </div>
+                <section class="report-chart" aria-labelledby="report-profit-title">
+                    <div class="best-sellers-heading">
+                        <h2 id="report-profit-title">Lợi nhuận sau chi phí</h2>
+                        <a class="btn btn-secondary btn-sm" th:href="@{/thu-chi(tuNgay=${tuNgay},denNgay=${denNgay})}">Mở sổ thu chi</a>
+                    </div>
+                    <dl class="shift-lines">
+                        <div><dt>Lợi nhuận gộp</dt><dd th:text="${#numbers.formatDecimal(summary.grossProfit, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
+                        <div th:each="c : ${thuChi.categories}">
+                            <dt th:text="${(c.category.income ? '+ ' : '− ') + c.category.displayName}"></dt>
+                            <dd th:text="${#numbers.formatDecimal(c.amount, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd>
+                        </div>
+                        <div class="is-total"><dt>= Lợi nhuận sau chi phí</dt>
+                            <dd id="net-profit" th:class="${netProfit < 0} ? 'stock-diff is-minus' : 'stock-diff is-plus'"
+                                th:text="${#numbers.formatDecimal(netProfit, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
+                    </dl>
+                    <small class="best-seller-note" th:text="${#lists.isEmpty(thuChi.categories)
+                        ? 'Chưa ghi khoản chi nào trong khoảng ngày này. Ghi tiền điện, mặt bằng, lương ở Sổ thu chi để số này đúng.'
+                        : 'Chỉ gồm các khoản đã ghi vào Sổ thu chi. Lương nhân viên chỉ được trừ khi đã ghi vào sổ.'}"></small>
+                </section>
                 <section class="report-chart" aria-labelledby="report-vat-title">
+
                     <div class="best-sellers-heading">
                         <h2 id="report-vat-title">Thuế GTGT đầu ra</h2>
                         <a class="btn btn-secondary btn-sm" th:href="@{/hoa-don/bao-cao/thue/excel(tuNgay=${tuNgay},denNgay=${denNgay})}">Xuất Excel để phát hành hóa đơn điện tử</a>
@@ -163,7 +184,8 @@
                         </li>
                     </ol>
                     <p th:if="${#lists.isEmpty(bestSellers)}" class="report-empty">Chưa bán mặt hàng nào trong khoảng thời gian này.</p>
-                    <small class="best-seller-note">Doanh thu theo giá bán tại thời điểm bán, chưa trừ giảm giá bằng điểm thưởng; không tính hóa đơn đã hủy.</small>
+                    <small class="best-seller-note">Doanh thu theo giá bán tại thời điểm bán, chưa trừ giảm giá bằng điểm thưởng; không tính hóa đơn đã hủy.
+                        <a th:href="@{/hoa-don/bao-cao/hang-hoa(tuNgay=${tuNgay},denNgay=${denNgay})}">Xem đủ hàng bán chạy và bán chậm</a></small>
                 </section>
                 <div class="report-table-heading">
                     <h2>Doanh thu theo thu ngân</h2>

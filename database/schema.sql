@@ -90,6 +90,8 @@ CREATE TABLE `hoa_don` (
   `khuyen_mai_ap_dung` varchar(500) DEFAULT NULL,
   `ma_giam_gia` varchar(30) DEFAULT NULL,
   `tien_thue` double DEFAULT NULL,
+  `tien_chuyen_khoan` double DEFAULT NULL,
+  `tien_no` double DEFAULT NULL,
   PRIMARY KEY (`ma_hoa_don`),
   UNIQUE KEY `uk_hoa_don_ma_giao_dich` (`ma_giao_dich`),
   KEY `fk_hoa_don_khach_hang` (`ma_khach_hang`),
@@ -319,6 +321,7 @@ CREATE TABLE IF NOT EXISTS `tra_hang` (
   `phuong_thuc_hoan` varchar(20) NOT NULL,
   `diem_thu_hoi` int NOT NULL DEFAULT '0',
   `ma_hoa_don_doi` bigint DEFAULT NULL,
+  `tru_no` double DEFAULT NULL,
   PRIMARY KEY (`ma_tra_hang`),
   KEY `idx_tra_hang_thoi_gian` (`thoi_gian`),
   KEY `idx_tra_hang_hoa_don` (`ma_hoa_don`),
@@ -448,4 +451,53 @@ CREATE TABLE IF NOT EXISTS `thong_tin_xuat_hoa_don` (
   `cap_nhat` datetime NOT NULL,
   PRIMARY KEY (`ma_hoa_don`),
   CONSTRAINT `fk_ttxhd_hoa_don` FOREIGN KEY (`ma_hoa_don`) REFERENCES `hoa_don` (`ma_hoa_don`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Khách trả bớt tiền mua nợ (phiếu ghi nhầm thì hủy, không xóa)
+CREATE TABLE IF NOT EXISTS `thu_no_khach` (
+  `ma_thu_no` bigint NOT NULL AUTO_INCREMENT,
+  `ma_khach_hang` bigint NOT NULL,
+  `thoi_gian` datetime NOT NULL,
+  `so_tien` double NOT NULL,
+  `phuong_thuc` varchar(20) NOT NULL,
+  `ghi_chu` varchar(500) DEFAULT NULL,
+  `nguoi_thu` bigint NOT NULL,
+  `huy_luc` datetime DEFAULT NULL,
+  `nguoi_huy` bigint DEFAULT NULL,
+  `ly_do_huy` varchar(500) DEFAULT NULL,
+  PRIMARY KEY (`ma_thu_no`),
+  KEY `idx_thu_no_khach_hang` (`ma_khach_hang`),
+  KEY `idx_thu_no_nguoi_thu` (`nguoi_thu`,`thoi_gian`),
+  CONSTRAINT `fk_thu_no_khach_hang` FOREIGN KEY (`ma_khach_hang`) REFERENCES `khach_hang` (`ma_khach_hang`),
+  CONSTRAINT `fk_thu_no_nguoi_thu` FOREIGN KEY (`nguoi_thu`) REFERENCES `tai_khoan` (`id`),
+  CONSTRAINT `fk_thu_no_nguoi_huy` FOREIGN KEY (`nguoi_huy`) REFERENCES `tai_khoan` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Sổ thu chi ngoài bán hàng (tiền điện, mặt bằng, rút tiền két...)
+CREATE TABLE IF NOT EXISTS `thu_chi` (
+  `ma_thu_chi` bigint NOT NULL AUTO_INCREMENT,
+  `nhom` varchar(30) NOT NULL,
+  `ngay` date NOT NULL,
+  `so_tien` double NOT NULL,
+  `phuong_thuc` varchar(20) NOT NULL,
+  `tu_ket` tinyint(1) NOT NULL DEFAULT '0',
+  `ghi_chu` varchar(500) DEFAULT NULL,
+  `nguoi_tao` bigint NOT NULL,
+  `tao_luc` datetime NOT NULL,
+  `huy_luc` datetime DEFAULT NULL,
+  `nguoi_huy` bigint DEFAULT NULL,
+  `ly_do_huy` varchar(500) DEFAULT NULL,
+  PRIMARY KEY (`ma_thu_chi`),
+  KEY `idx_thu_chi_ngay` (`ngay`),
+  KEY `idx_thu_chi_nguoi_tao` (`nguoi_tao`,`tao_luc`),
+  CONSTRAINT `fk_thu_chi_nguoi_tao` FOREIGN KEY (`nguoi_tao`) REFERENCES `tai_khoan` (`id`),
+  CONSTRAINT `fk_thu_chi_nguoi_huy` FOREIGN KEY (`nguoi_huy`) REFERENCES `tai_khoan` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Cài đặt cửa hàng: tên, địa chỉ in hóa đơn, tài khoản ngân hàng nhận tiền
+CREATE TABLE IF NOT EXISTS `cai_dat` (
+  `khoa` varchar(50) NOT NULL,
+  `gia_tri` varchar(500) DEFAULT NULL,
+  `cap_nhat` datetime NOT NULL,
+  PRIMARY KEY (`khoa`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

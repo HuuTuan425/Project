@@ -55,6 +55,13 @@ public class ExcelExportController {
     private com.vuhuutuan.Project.repository.ThongTinXuatHoaDonRepository thongTinXuatHoaDonRepository;
     @org.springframework.beans.factory.annotation.Autowired
     private com.vuhuutuan.Project.repository.TraHangRepository traHangRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.ThuChiService thuChiService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.KhachNoService khachNoService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.BaoCaoHangHoaService baoCaoHangHoaService;
+
 
     public ExcelExportController(HoaDonService hoaDonService, MatHangService matHangService,
                                  NhanSuService nhanSuService, CongNoService congNoService,
@@ -97,6 +104,11 @@ public class ExcelExportController {
                 .row(bold("Doanh thu thuần"), bold(money(summary.netRevenue())))
                 .row("Giá vốn hàng bán", money(summary.cost()))
                 .row(bold("Lợi nhuận gộp"), bold(money(summary.grossProfit())));
+        var thuChi = thuChiService.summarize(from, to, null);
+        thuChi.categories().forEach(row -> overview.row((row.category().isIncome() ? "+ " : "− ")
+                + row.category().getDisplayName(), money(row.amount())));
+        overview.row(bold("Lợi nhuận sau chi phí"), bold(money(summary.grossProfit().doubleValue() + thuChi.net())));
+
         overview.row();
         overview.row(bold("Doanh thu theo thu ngân"), bold("Doanh thu"), bold("Số hóa đơn"));
         for (var cashier : summary.cashierSales()) {
@@ -105,8 +117,9 @@ public class ExcelExportController {
 
         ExcelWriter.Sheet invoices = excel.sheet("Hóa đơn", "DANH SÁCH HÓA ĐƠN", period,
                 "Mã HĐ", "Thời gian", "Khách hàng", "Thu ngân", "Thanh toán", "Khuyến mãi", "Điểm đã dùng",
-                "Tổng tiền", "Trạng thái")
-                .widths(10, 18, 26, 16, 16, 14, 13, 16, 14);
+                "Tổng tiền", "Trạng thái", "Tiền ghi nợ")
+                .widths(10, 18, 26, 16, 28, 14, 13, 16, 14, 14);
+
         List<HoaDon> rows = hoaDonService.searchHistory(null, null, from.atStartOfDay(),
                 to.plusDays(1).atStartOfDay(), null,
                 PageRequest.of(0, MAX_INVOICES, Sort.by(Sort.Direction.ASC, "thoiGianThanhToan"))).getContent();
@@ -115,11 +128,14 @@ public class ExcelExportController {
             invoices.row(invoice.getMaHoaDon(), invoice.getThoiGianThanhToan(),
                     invoice.getKhachHang() == null ? "Khách lẻ" : invoice.getKhachHang().getHoTen(),
                     invoice.getThuNgan() == null ? "" : invoice.getThuNgan().getUsername(),
-                    invoice.getPhuongThucThanhToan() == null ? "" : invoice.getPhuongThucThanhToan().getDisplayName(),
+                    invoice.getTenThanhToan(),
                     money(invoice.getPromotionDiscount()),
+
                     invoice.getDiemThuongDung() == null ? 0 : invoice.getDiemThuongDung(),
                     money(invoice.getTongTien()),
-                    invoice.isCancelled() ? "Đã hủy" : "Đã thanh toán");
+                    invoice.isCancelled() ? "Đã hủy" : invoice.getTienNo() > 0 ? "Có ghi nợ" : "Đã thanh toán",
+                    invoice.getTienNo() > 0 ? money(invoice.getTienNo()) : null);
+
             if (!invoice.isCancelled() && invoice.getTongTien() != null) {
                 paidTotal += invoice.getTongTien();
             }
@@ -202,14 +218,103 @@ public class ExcelExportController {
                         invoice.getKhachHang() == null ? "Khách lẻ" : invoice.getKhachHang().getHoTen(),
                         buyer == null ? null : buyer.getCompanyName(), buyer == null ? null : buyer.getTaxCode(),
                         buyer == null ? null : buyer.getAddress(), buyer == null ? null : buyer.getEmail(),
-                        invoice.getPhuongThucThanhToan() == null ? "" : invoice.getPhuongThucThanhToan().getDisplayName(),
-                        product.getTenMatHang(), product.getDonViGia(), quantity,
+                        invoice.getTenThanhToan(),
+                        product.getTenMatHang(),
+ product.getDonViGia(), quantity,
                         quantity <= 0 ? 0.0 : Math.round(net / quantity * 100) / 100.0, money(net),
                         line.getThueSuat() == null ? "Không tính thuế" : line.getThueSuat() + "%", money(vat), money(sums[1]),
                         returned.contains(invoice.getMaHoaDon()) ? "Có" : null, buyer == null ? null : buyer.getIssuedNumber());
             });
         }
         return file(excel, "thue-gtgt-" + from + "-den-" + to + ".xlsx");
+    }
+
+    @GetMapping("/hoa-don/bao-cao/hang-hoa/excel")
+    @Transactional(readOnly = true)
+    public ResponseEntity<byte[]> productPerformance(
+            @RequestParam LocalDate tuNgay, @RequestParam LocalDate denNgay,
+            @RequestParam(required = false) Long danhMuc, @RequestParam(defaultValue = "so-luong") String xep) {
+        LocalDate from = tuNgay.isAfter(denNgay) ? denNgay : tuNgay;
+        LocalDate to = tuNgay.isAfter(denNgay) ? tuNgay : denNgay;
+        DateTimeFormatter day = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        boolean slow = "ban-cham".equals(xep);
+        ExcelWriter excel = new ExcelWriter();
+        ExcelWriter.Sheet sheet = excel.sheet(slow ? "Hàng bán chậm" : "Hàng bán chạy",
+                slow ? "HÀNG BÁN CHẬM" : "HÀNG BÁN CHẠY",
+                "Từ " + from.format(day) + " đến " + to.format(day) + " · Đã trừ hàng khách trả lại · Xuất lúc "
+                        + LocalDateTime.now().format(STAMP),
+                "Mã", "Mặt hàng", "Danh mục", "Đơn vị", "Đã bán", "Doanh thu", "Lãi gộp", "Còn tồn", "Vốn tồn kho",
+                "Còn bán được (ngày)", "Bán lần cuối")
+                .widths(8, 34, 20, 10, 12, 16, 16, 12, 16, 19, 18);
+        double revenue = 0;
+        double profit = 0;
+        double stockCost = 0;
+        for (var row : baoCaoHangHoaService.report(from, to, danhMuc, BaoCaoHangHoaController.order(xep)).rows()) {
+            MatHang product = row.product();
+            sheet.row(product.getMaMatHang(), product.getTenMatHang(),
+                    product.getDanhMuc() == null ? "" : product.getDanhMuc().getTenDanhMuc(), product.getDonViGia(),
+                    (double) row.quantity() / product.getHeSoGia(), money(row.revenue()), money(row.profit()),
+                    (double) row.stock() / product.getHeSoGia(), money(row.stockCost()), row.daysOfCover(), row.lastSold());
+            revenue += row.revenue();
+            profit += row.profit();
+            stockCost += row.stockCost();
+        }
+        sheet.row(null, bold("Tổng cộng"), null, null, null, bold(money(revenue)), bold(money(profit)), null,
+                bold(money(stockCost)));
+        return file(excel, (slow ? "hang-ban-cham-" : "hang-ban-chay-") + from + "-den-" + to + ".xlsx");
+    }
+
+    @GetMapping("/khach-no/excel")
+    @Transactional(readOnly = true)
+    public ResponseEntity<byte[]> customerDebt() {
+        ExcelWriter excel = new ExcelWriter();
+        ExcelWriter.Sheet sheet = excel.sheet("Khách nợ", "DANH SÁCH KHÁCH NỢ",
+                "Xuất lúc " + LocalDateTime.now().format(STAMP),
+                "Khách hàng", "Điện thoại", "Đã mua nợ", "Trừ hàng trả lại", "Đã trả", "Còn nợ", "Nợ từ ngày", "Trả gần nhất")
+                .widths(30, 16, 16, 16, 16, 16, 14, 14);
+        double total = 0;
+        for (var row : khachNoService.rows()) {
+            sheet.row(row.customer().getHoTen(), row.customer().getSoDienThoai(), money(row.debt()), money(row.offset()),
+                    money(row.paid()), money(row.owing()),
+                    row.oldestUnpaid() == null ? null : row.oldestUnpaid().toLocalDate(),
+                    row.lastPaidAt() == null ? null : row.lastPaidAt().toLocalDate());
+            total += Math.max(0, row.owing());
+        }
+        sheet.row(bold("Tổng còn nợ"), null, null, null, null, bold(money(total)));
+        return file(excel, "khach-no-" + LocalDate.now() + ".xlsx");
+    }
+
+    @GetMapping("/thu-chi/excel")
+    @Transactional(readOnly = true)
+    public ResponseEntity<byte[]> cashBook(@RequestParam LocalDate tuNgay, @RequestParam LocalDate denNgay,
+                                           jakarta.servlet.http.HttpSession session) {
+        LocalDate from = tuNgay.isAfter(denNgay) ? denNgay : tuNgay;
+        LocalDate to = tuNgay.isAfter(denNgay) ? tuNgay : denNgay;
+        DateTimeFormatter day = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        var user = (com.vuhuutuan.Project.model.SessionUser) session.getAttribute(
+                com.vuhuutuan.Project.config.SessionAuthInterceptor.SESSION_USER_ATTRIBUTE);
+        ExcelWriter excel = new ExcelWriter();
+        ExcelWriter.Sheet sheet = excel.sheet("Thu chi", "SỔ THU CHI",
+                "Từ " + from.format(day) + " đến " + to.format(day) + " · Xuất lúc " + LocalDateTime.now().format(STAMP),
+                "Ngày", "Khoản", "Thu", "Chi", "Tiền", "Ghi chú", "Người ghi", "Trạng thái")
+                .widths(13, 26, 16, 16, 16, 40, 22, 26);
+        double income = 0;
+        double expense = 0;
+        for (var entry : thuChiService.search(from, to, user, 0, MAX_INVOICES)) {
+            boolean in = entry.getCategory().isIncome();
+            sheet.row(entry.getDate(), entry.getCategory().getDisplayName(), in ? money(entry.getAmount()) : null,
+                    in ? null : money(entry.getAmount()),
+                    entry.isFromTill() ? "Tiền két" : entry.getMethod().getDisplayName(), entry.getNote(),
+                    entry.getCreatedBy().getFullName() != null ? entry.getCreatedBy().getFullName()
+                            : entry.getCreatedBy().getUsername(),
+                    entry.isVoided() ? "Đã hủy: " + entry.getVoidReason() : null);
+            if (!entry.isVoided()) {
+                income += in ? entry.getAmount() : 0;
+                expense += in ? 0 : entry.getAmount();
+            }
+        }
+        sheet.row(null, bold("Cộng (không tính khoản đã hủy)"), bold(money(income)), bold(money(expense)));
+        return file(excel, "thu-chi-" + from + "-den-" + to + ".xlsx");
     }
 
     @GetMapping("/mat-hang/excel")

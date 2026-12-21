@@ -120,8 +120,8 @@ thực tế đã được tiêu hủy; nhân viên cần kiểm tra và xử lý
 
 Hóa đơn hỗ trợ các phương thức thanh toán tiền mặt, chuyển khoản ngân hàng,
 VietQR, MoMo và ZaloPay. Thanh toán tiền mặt có tính tiền thừa. Với chuyển
-khoản và VietQR, màn hình lập hóa đơn hiện mã VietQR theo số tiền cần trả (cần
-cấu hình bank.bin, bank.account-no, bank.account-name); thu ngân tự xác minh đã
+khoản và VietQR, màn hình lập hóa đơn hiện mã VietQR theo số tiền cần trả (quản
+trị viên nhập tài khoản ở Hệ thống → Cài đặt cửa hàng); thu ngân tự xác minh đã
 nhận tiền rồi tích xác nhận. Với MoMo và ZaloPay, hệ thống chuyển sang trang
 thanh toán của cổng (có mã QR); hóa đơn chỉ được lưu và trừ kho khi cổng báo
 thanh toán thành công và chữ ký hợp lệ. Mặc định dùng môi trường thử nghiệm
@@ -167,6 +167,27 @@ Biên nhận PDF dùng khổ giấy 80 mm và cần cài Arial hoặc Noto Sans 
 * **Ảnh mặt hàng**: chọn ảnh ở trang sửa mặt hàng.
 * **Chặn dò mật khẩu**: sai 5 lần thì tài khoản phải chờ 1 phút, sai tiếp thì chờ lâu hơn,
   tối đa 15 phút. Đặt lại mật khẩu thì vào được ngay.
+
+## Các chức năng mới từ bản 1.4.0
+
+* **Cài đặt cửa hàng** (Hệ thống → Cài đặt cửa hàng, chỉ quản trị viên): nhập tên, địa chỉ,
+  số điện thoại, mã số thuế để in lên hóa đơn và tài khoản ngân hàng nhận tiền. Bấm “Xem thử
+  mã QR” và quét bằng điện thoại để kiểm tra đúng tên chủ tài khoản rồi mới lưu. Chưa nhập
+  tài khoản thì màn hình bán hàng không hiện mã QR.
+* **Trả nhiều cách hoặc mua nợ**: ở màn hình bán hàng chọn “Tiền mặt”, tích “Trả nhiều cách
+  hoặc mua nợ”, nhập phần chuyển khoản và phần ghi nợ; phần còn lại là tiền mặt. Mua nợ phải
+  chọn khách thành viên.
+* **Khách nợ**: xem ai nợ bao nhiêu, bấm vào tên để ghi tiền khách trả. Tiền trả được trừ vào
+  hóa đơn cũ nhất trước. Khi khách trả hàng, tiền hàng được trừ vào nợ trước, dư mới hoàn lại.
+  Ghi nhầm thì quản lý hoặc quản trị viên hủy phiếu thu.
+* **Sổ thu chi**: quản lý ghi tiền mặt bằng, điện nước, lương, sửa chữa... Thu ngân ghi khoản
+  lấy từ két ở “Thu chi tại két”, chốt ca tự tính vào. Báo cáo doanh thu có phần “Lợi nhuận sau
+  chi phí”, chỉ trừ những khoản đã ghi trong sổ (bảng lương không tự chuyển sang). Không ghi
+  tiền trả nhà cung cấp vào đây vì tiền hàng đã nằm trong giá vốn.
+* **Bán chạy, bán chậm** (Đơn hàng & báo cáo): xem món bán nhiều, lãi nhiều, món nằm kho không
+  bán được và số vốn đang đọng.
+* Các máy dùng chung dữ liệu phải cập nhật hết lên 1.4.0: bản cũ không biết phần ghi nợ và
+  phần chuyển khoản nên tính sai tiền mặt lúc chốt ca.
 
 ### Tài liệu tham khảo
 

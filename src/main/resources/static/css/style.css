@@ -5619,3 +5619,22 @@ img.menu-brand-mark, .auth-brand-logo img.menu-brand-mark { border: 0; backgroun
 #zalo-text { box-sizing: border-box; width: 100%; padding: 10px 12px; font: inherit; line-height: 1.5; resize: vertical; }
 #zalo-reset { padding: 0; border: 0; background: none; color: #c2410c; font: inherit; text-decoration: underline; cursor: pointer; }
 a.is-url-hidden { cursor: pointer; }
+
+/* Trả nhiều cách, khách nợ, thu chi */
+.split-payment { margin: 0 0 12px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; }
+.split-payment .checkbox-label { font-weight: 600; }
+.split-payment .checkbox-label input[type="checkbox"] { width: 18px; height: 18px; padding: 0; flex: none; accent-color: #ea580c; }
+.split-payment [hidden] { display: none; }
+#split-fields { margin-top: 10px; }
+#split-fields .form-group { margin-bottom: 10px; }
+.split-rest { display: flex; justify-content: space-between; gap: 10px; margin: 0; }
+.member-debt { margin: 0 0 8px; color: #b91c1c; font-weight: 700; }
+.member-debt[hidden] { display: none; }
+.debt-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 14px; }
+.debt-filter input[type="search"] { flex: 1 1 240px; min-width: 0; max-width: 420px; }
+.product-barcode.is-overdue, .void-note { color: #b91c1c; }
+.return-history li.is-voided strong, .return-history li.is-voided span, tr.is-voided td > span { text-decoration: line-through; opacity: 0.6; }
+.product-rank { margin-bottom: 14px; flex-wrap: wrap; }
+.shift-form .form-group { margin: 0; }
+.report-filter .form-group :is(input, select) { height: 43px; min-height: 43px; }
+@media (min-width: 1101px) { .report-filter.has-category { grid-template-columns: repeat(3, minmax(0, 220px)) 160px; } }

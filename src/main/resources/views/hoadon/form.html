@@ -98,14 +98,17 @@
                                     <option value="">Khách lẻ (không tích điểm)</option>
                                     <option th:each="kh : ${khachHangs}" th:value="${kh.maKhachHang}"
                                             th:text="${kh.hoTen + (kh.soDienThoai != null and !#strings.isEmpty(kh.soDienThoai) ? ' · ' + kh.soDienThoai : '')}"
-                                            th:attr="data-points=${kh.diemThuong != null ? kh.diemThuong : 0},data-search=${#strings.toLowerCase(kh.hoTen + ' ' + (kh.soDienThoai != null ? kh.soDienThoai : '') + ' ' + kh.maKhachHang)}"></option>
+                                            th:attr="data-points=${kh.diemThuong != null ? kh.diemThuong : 0},data-debt=${khachNo[kh.maKhachHang]},data-search=
+${#strings.toLowerCase(kh.hoTen + ' ' + (kh.soDienThoai != null ? kh.soDienThoai : '') + ' ' + kh.maKhachHang)}"></option>
                                 </select>
                                 <a th:if="${isCashier}" th:href="@{/khach-hang/them(from='sale')}" class="customer-add-button" aria-label="Thêm khách hàng thành viên mới" title="Đăng ký khách thành viên mới">+</a>
                             </div>
                             <small id="customer-search-hint" class="customer-search-hint" hidden></small>
                         </div>
                         <div id="member-points" class="member-points">
-                        <p class="points-caption">Điểm hiện có: <strong id="points-balance" th:text="${redeemablePoints}">0</strong> (1 điểm = 1.000đ)</p>
+                        <p id="member-debt" class="member-debt" hidden></p>
+                        <p class="points-caption">Điểm hiện có:
+ <strong id="points-balance" th:text="${redeemablePoints}">0</strong> (1 điểm = 1.000đ)</p>
                         <div class="form-group points-input-group">
                             <label for="pointsToRedeem">Điểm muốn dùng</label>
                             <div class="points-input-wrap">
@@ -129,20 +132,42 @@
                                 <option th:each="method : ${paymentMethods}" th:value="${method}" th:text="${method.displayName}"></option>
                             </select>
                         </div>
+                        <div id="split-group" class="split-payment" hidden>
+                            <label class="checkbox-label"><input id="splitPayment" type="checkbox" th:field="*{splitPayment}"> Trả nhiều cách hoặc mua nợ</label>
+                            <div id="split-fields" hidden>
+                                <div class="form-group">
+                                    <label for="transferAmount">Phần chuyển khoản</label>
+                                    <input id="transferAmount" type="number" min="0" step="1" placeholder="0" th:field="*{transferAmount}">
+                                </div>
+                                <div class="form-group">
+                                    <label for="debtAmount">Phần ghi nợ</label>
+                                    <div class="points-input-wrap">
+                                        <input id="debtAmount" type="number" min="0" step="1" placeholder="0" th:field="*{debtAmount}">
+                                        <button type="button" id="debt-rest">Nợ hết phần còn lại</button>
+                                    </div>
+                                </div>
+                                <p class="split-rest"><span>Còn phải trả tiền mặt</span><strong id="split-cash">0 đ</strong></p>
+                                <small id="split-problem" class="field-error" role="alert" hidden></small>
+                            </div>
+                        </div>
                         <div class="form-group" id="cash-tendered-group">
+
                             <label for="cashTendered">Tiền mặt khách đưa</label>
                             <input id="cashTendered" type="number" min="0" step="0.01" th:field="*{cashTendered}">
                         </div>
                         <div id="bank-qr-panel" class="bank-qr-panel" hidden
-                             th:attr="data-bin=${bankBin},data-account=${bankAccountNo},data-name=${bankAccountName}">
+                             th:attr="data-bin=${store.bankBin},data-account=${store.bankAccount},data-name=${store.bankOwner}">
+
                             <p class="bank-qr-title">Khách quét mã bằng ứng dụng ngân hàng</p>
                             <img id="bank-qr-image" alt="Mã VietQR chuyển khoản" hidden>
                             <p id="bank-qr-empty" class="bank-qr-hint">Chọn mặt hàng để tạo mã QR theo số tiền cần trả.</p>
-                            <p th:if="${#strings.isEmpty(bankAccountNo)}" class="bank-qr-hint">
-                                Chưa cấu hình tài khoản ngân hàng nhận tiền của siêu thị.
+                            <p th:unless="${store.hasBank()}" class="bank-qr-hint">
+                                Chưa có tài khoản nhận tiền nên chưa hiện được mã QR.
+                                <a th:if="${isAdmin}" th:href="@{/cai-dat}">Nhập ở Cài đặt cửa hàng</a><span th:unless="${isAdmin}">Nhờ quản trị viên nhập ở Cài đặt cửa hàng.</span>
                             </p>
-                            <p th:unless="${#strings.isEmpty(bankAccountNo)}" class="bank-qr-account"
-                               th:text="${bankAccountName + ' · ' + bankAccountNo}"></p>
+                            <p th:if="${store.hasBank()}" class="bank-qr-account"
+                               th:text="${store.bankOwner + ' · ' + store.bankName() + ' ' + store.bankAccount}"></p>
+
                         </div>
                         <div class="form-group" id="external-payment-confirmation" hidden>
                             <label>
@@ -237,7 +262,12 @@
                     if (!isMember) {
                         pointsToRedeem.value = 0;
                     }
+                    const debt = isMember ? Number(selected.dataset.debt || 0) : 0;
+                    const memberDebt = document.getElementById('member-debt');
+                    memberDebt.textContent = debt > 0 ? 'Khách đang nợ ' + debt.toLocaleString('vi-VN') + ' đ' : '';
+                    memberDebt.hidden = !(debt > 0);
                     memberPoints.hidden = !isMember;
+
                     walkInNote.hidden = isMember;
                 }
                 customerSelect.addEventListener('change', () => {
@@ -285,6 +315,20 @@
                 const GATEWAYS = { MOMO: 'MoMo', ZALOPAY: 'ZaloPay' };
                 const BANK_TRANSFERS = ['CHUYEN_KHOAN', 'VIET_QR'];
                 let lastQrAmount = null;
+                // Khách trả nhiều cách: chuyển khoản một phần, ghi nợ một phần, còn lại là tiền mặt.
+                const splitPayment = document.getElementById('splitPayment');
+                const transferAmount = document.getElementById('transferAmount');
+                const debtAmount = document.getElementById('debtAmount');
+                let amountDue = 0;
+                const isSplit = () => paymentMethod.value === 'TIEN_MAT' && splitPayment.checked;
+                const splitTransfer = () => isSplit() ? Math.max(0, Number(transferAmount.value || 0)) : 0;
+                const splitDebt = () => isSplit() ? Math.max(0, Number(debtAmount.value || 0)) : 0;
+                const splitProblem = () => {
+                    if (splitTransfer() + splitDebt() > amountDue) return 'Chuyển khoản và ghi nợ cộng lại nhiều hơn số khách cần trả.';
+                    if (splitDebt() > 0 && !customerSelect.value) return 'Khách lẻ không mua nợ được. Hãy chọn khách thành viên.';
+                    return '';
+                };
+
                 const updateBankQr = (amount) => {
                     const { bin, account, name } = bankQrPanel.dataset;
                     if (!bin || !account || !(amount > 0)) {
@@ -310,11 +354,16 @@
                     const method = paymentMethod.value;
                     const isCash = method === 'TIEN_MAT';
                     const gateway = GATEWAYS[method];
-                    cashTenderedGroup.hidden = !isCash;
-                    document.getElementById('cashTendered').required = isCash;
-                    externalPaymentConfirmation.hidden = isCash || Boolean(gateway) || !method;
-                    nonCashPaymentConfirmed.required = !isCash && !gateway && Boolean(method);
-                    bankQrPanel.hidden = !BANK_TRANSFERS.includes(method);
+                    const noCashLeft = isSplit() && splitTransfer() + splitDebt() > 0 && splitTransfer() + splitDebt() >= amountDue;
+                    document.getElementById('split-group').hidden = !isCash;
+                    document.getElementById('split-fields').hidden = !isSplit();
+                    cashTenderedGroup.hidden = !isCash || noCashLeft;
+                    if (noCashLeft) document.getElementById('cashTendered').value = '';
+                    document.getElementById('cashTendered').required = isCash && !noCashLeft;
+                    externalPaymentConfirmation.hidden = isCash ? splitTransfer() <= 0 : Boolean(gateway) || !method;
+                    nonCashPaymentConfirmed.required = !externalPaymentConfirmation.hidden;
+                    bankQrPanel.hidden = !BANK_TRANSFERS.includes(method) && splitTransfer() <= 0;
+
                     gatewayNote.hidden = !gateway;
                     gatewayNote.textContent = gateway
                         ? `Hệ thống sẽ chuyển sang trang thanh toán ${gateway} có mã QR để khách quét. Hóa đơn chỉ được lưu khi ${gateway} báo thanh toán thành công.`
@@ -446,10 +495,32 @@
                     document.getElementById('promo-discount').textContent = '−' + formatMoney(promoDiscount);
                     document.getElementById('points-discount').textContent = '−' + formatMoney(discount);
                     document.getElementById('grand-total').textContent = formatMoney(afterPromo - discount);
-                    updateBankQr(afterPromo - discount);
+                    amountDue = Math.max(0, afterPromo - discount);
+                    updateSplit();
+
                     schedulePromoPreview();
                 };
+                const updateSplit = () => {
+                    updateCashInput();
+                    updateBankQr(isSplit() ? splitTransfer() : amountDue);
+                    document.getElementById('split-cash').textContent = formatMoney(amountDue - splitTransfer() - splitDebt());
+                    const problem = document.getElementById('split-problem');
+                    problem.textContent = splitProblem();
+                    problem.hidden = !problem.textContent;
+                };
+                [splitPayment, transferAmount, debtAmount].forEach((input) => input.addEventListener('input', updateSplit));
+                document.getElementById('debt-rest').addEventListener('click', () => {
+                    debtAmount.value = Math.max(0, Math.floor(amountDue - splitTransfer())) || '';
+                    updateSplit();
+                });
+                invoiceForm.addEventListener('submit', (event) => {
+                    if (splitProblem()) {
+                        event.preventDefault();
+                        document.getElementById('split-problem').scrollIntoView({ block: 'center' });
+                    }
+                });
                 // Hỏi máy chủ khuyến mãi nào áp dụng cho giỏ hàng (mua X tặng Y, combo, giảm theo hóa đơn, mã giảm giá).
+
                 let promoTimer = null;
                 let lastPromoQuery = null;
                 const schedulePromoPreview = () => {
@@ -620,6 +691,9 @@
                         paymentMethod.value = '';
                         document.getElementById('cashTendered').value = '';
                         nonCashPaymentConfirmed.checked = false;
+                        splitPayment.checked = false;
+                        transferAmount.value = '';
+                        debtAmount.value = '';
                         updateCashInput();
                     };
                     const refresh = async () => {

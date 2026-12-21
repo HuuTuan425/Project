@@ -18,6 +18,7 @@ import com.vuhuutuan.Project.repository.TraHangRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -45,15 +46,20 @@ public class TraHangService {
     private final ProductBatchRepository productBatchRepository;
     private final KhachHangRepository khachHangRepository;
     private final AppUserRepository appUserRepository;
+    private final KhachNoService khachNoService;
 
     public TraHangService(
+
             TraHangRepository traHangRepository,
             HoaDonRepository hoaDonRepository,
             MatHangRepository matHangRepository,
             ProductBatchRepository productBatchRepository,
             KhachHangRepository khachHangRepository,
-            AppUserRepository appUserRepository
+            AppUserRepository appUserRepository,
+            KhachNoService khachNoService
     ) {
+        this.khachNoService = khachNoService;
+
         this.traHangRepository = traHangRepository;
         this.hoaDonRepository = hoaDonRepository;
         this.matHangRepository = matHangRepository;
@@ -65,8 +71,10 @@ public class TraHangService {
     public record ReturnableLine(ChiTietHoaDon line, int sold, int returned, int remaining, double unitRefund) {
     }
 
+    /** debtLimit: tiền hoàn được trừ vào nợ của khách tối đa bấy nhiêu trước khi trả bằng tiền. */
     public record ReturnView(HoaDon invoice, List<ReturnableLine> lines, List<TraHang> history,
-                             double refundedTotal, boolean fullyReturned) {
+                             double refundedTotal, boolean fullyReturned, double debtLimit) {
+
     }
 
     @Transactional(readOnly = true)
@@ -92,7 +100,8 @@ public class TraHangService {
         List<TraHang> history = traHangRepository.findByInvoiceOrderByCreatedAtDesc(invoice);
         history.forEach(t -> t.getLines().size());
         double refunded = history.stream().mapToDouble(TraHang::getRefundTotal).sum();
-        return new ReturnView(invoice, lines, history, refunded, fullyReturned);
+        return new ReturnView(invoice, lines, history, refunded, fullyReturned, debtLimit(invoice));
+
     }
 
     @Transactional(readOnly = true)
@@ -110,7 +119,13 @@ public class TraHangService {
         return page;
     }
 
+    double debtLimit(HoaDon invoice) {
+        return invoice.isCancelled() || invoice.getKhachHang() == null || invoice.getTienNo() <= 0 ? 0
+                : khachNoService.offsetLimit(invoice.getKhachHang().getMaKhachHang(), invoice.getMaHoaDon());
+    }
+
     /** Phiếu trả hàng đã đổi lấy hóa đơn này; null nếu là hóa đơn bán thường. */
+
     @Transactional(readOnly = true)
     public TraHang exchangeOf(HoaDon invoice) {
         return traHangRepository.findFirstByExchangeInvoice(invoice).orElse(null);
@@ -168,15 +183,19 @@ public class TraHangService {
         return planRefund(invoice, quantities, returned).total().doubleValue();
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public TraHang createReturn(Long invoiceId, Map<Long, Integer> requested, String reason, String username) {
-        return createReturn(invoiceId, requested, reason, username, null);
+        return createReturn(invoiceId, requested, reason, username, null, true);
     }
 
-    /** refundMethod = null: hoàn theo đúng phương thức khách đã trả. */
-    @Transactional
+    /**
+     * refundMethod = null: hoàn theo đúng phương thức khách đã trả. offsetDebt: hóa đơn còn nợ thì trừ tiền hoàn
+     * vào nợ trước, phần dư mới trả bằng tiền; đổi hàng tự trừ nợ trên phần chênh lệch nên truyền false.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public TraHang createReturn(Long invoiceId, Map<Long, Integer> requested, String reason, String username,
-                                PaymentMethod refundMethod) {
+                                PaymentMethod refundMethod, boolean offsetDebt) {
+
         String normalizedReason = reason == null ? "" : reason.trim();
         if (normalizedReason.isEmpty() || normalizedReason.length() > 500) {
             throw new IllegalArgumentException("Vui lòng nhập lý do trả hàng (tối đa 500 ký tự).");
@@ -274,6 +293,10 @@ public class TraHangService {
             int balance = customer.getDiemThuong() == null ? 0 : customer.getDiemThuong();
             revoked = Math.min(target, balance);
             customer.setDiemThuong(balance - revoked);
+            if (offsetDebt) {
+                traHang.setTruNo(Math.min(refund.doubleValue(), debtLimit(invoice)));
+            }
+
         }
         traHang.setPointsRevoked(revoked);
         return traHangRepository.save(traHang);

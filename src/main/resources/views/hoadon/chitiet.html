@@ -11,7 +11,8 @@
                 </div>
                 <span class="invoice-status"
                       th:classappend="${hoaDon.cancelled} ? ' is-cancelled' : ' is-paid'"
-                      th:text="${hoaDon.cancelled} ? 'Đã hủy' : 'Đã thanh toán'"
+                      th:text="${hoaDon.cancelled ? 'Đã hủy' : (hoaDon.tienNo > 0 ? 'Có ghi nợ' : 'Đã thanh toán')}"
+
                       role="status"></span>
             </header>
 
@@ -42,7 +43,8 @@
                 </div>
                 <div class="invoice-meta-item">
                     <dt>Thanh toán</dt>
-                    <dd th:text="${hoaDon.phuongThucThanhToan != null ? hoaDon.phuongThucThanhToan.displayName : 'Tiền mặt'}"></dd>
+                    <dd th:text="${hoaDon.tenThanhToan}"
+></dd>
                 </div>
                 <div class="invoice-meta-item" th:if="${hoaDon.paymentTransId != null}">
                     <dt>Mã giao dịch</dt>
@@ -104,8 +106,17 @@
                         <span>Giá trị hàng cũ (<a th:href="@{/tra-hang/{id}(id=${exchange.id})}" th:text="${'phiếu TH' + exchange.id}"></a>)</span>
                         <strong th:text="${#numbers.formatDecimal(exchange.refundTotal, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
                     </div>
+                    <div th:if="${hoaDon.tienChuyenKhoan > 0}">
+                        <span>Chuyển khoản</span>
+                        <strong th:text="${#numbers.formatDecimal(hoaDon.tienChuyenKhoan, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                    </div>
+                    <div th:if="${hoaDon.tienNo > 0}">
+                        <span>Ghi nợ (<a th:href="@{/khach-no/{id}(id=${hoaDon.khachHang.maKhachHang})}">xem nợ của khách</a>)</span>
+                        <strong th:text="${#numbers.formatDecimal(hoaDon.tienNo, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                    </div>
                     <div>
-                        <span th:text="${exchange != null ? 'Khách trả (gồm hàng cũ)' : 'Tiền khách đưa'}">Tiền khách đưa</span>
+                        <span th:text="${exchange != null ? 'Khách trả (gồm hàng cũ)' : (hoaDon.chiaThanhToan ? 'Tiền mặt khách đưa' : 'Tiền khách đưa')}">Tiền khách đưa</span>
+
                         <strong th:text="${hoaDon.tienKhachTra != null ? #numbers.formatDecimal(hoaDon.tienKhachTra, 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}"></strong>
                     </div>
                     <div>
@@ -203,7 +214,7 @@
                 <div class="confirmation-dialog-icon" aria-hidden="true">!</div>
                 <h2 id="cancel-invoice-confirmation-title">Xác nhận hủy hóa đơn?</h2>
                 <p id="cancel-invoice-confirmation-description">
-                    Hàng hóa và điểm thưởng sẽ được hoàn lại. Bạn có chắc chắn muốn tiếp tục?
+                    Hàng hóa và điểm thưởng sẽ được hoàn lại<th:block th:if="${hoaDon.tienNo > 0}">, khoản ghi nợ của hóa đơn này được xóa</th:block>. Bạn có chắc chắn muốn tiếp tục?
                 </p>
                 <div class="confirmation-dialog-actions">
                     <button type="button" class="btn btn-secondary" id="cancel-invoice-dismiss">Không, giữ hóa đơn</button>

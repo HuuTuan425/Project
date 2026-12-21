@@ -57,6 +57,16 @@ public class TraHang {
     @JoinColumn(name = "ma_hoa_don_doi")
     private HoaDon exchangeInvoice;
 
+    /** Phần tiền hoàn được trừ vào nợ của khách, không trả bằng tiền. */
+    @Column(name = "tru_no")
+    private Double truNo;
+
+    public double getTruNo() { return truNo == null ? 0 : truNo; }
+    public void setTruNo(double amount) { this.truNo = amount > 0 ? amount : null; }
+
+    /** Tiền thực trả lại cho khách sau khi trừ nợ. */
+    public double getPaidOut() { return Math.max(0, (refundTotal == null ? 0 : refundTotal) - getTruNo()); }
+
     public HoaDon getExchangeInvoice() { return exchangeInvoice; }
     public void setExchangeInvoice(HoaDon exchangeInvoice) { this.exchangeInvoice = exchangeInvoice; }
 

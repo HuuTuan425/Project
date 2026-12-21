@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Hàng bán chạy, bán chậm')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1>Hàng bán chạy, bán chậm</h1>
+                    <p class="list-count">Món nào nên nhập thêm, món nào đang nằm kho đọng vốn.</p>
+                </div>
+                <div class="page-heading-actions" th:if="${report != null}">
+                    <a class="btn btn-success" th:href="@{/hoa-don/bao-cao/hang-hoa/excel(tuNgay=${tuNgay},denNgay=${denNgay},danhMuc=${danhMuc},xep=${xep})}"><svg viewBox="0 0 24 24" aria-hidden="true" class="btn-icon"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Xuất Excel</a>
+                </div>
+            </div>
+            <form th:action="@{/hoa-don/bao-cao/hang-hoa}" method="get" class="report-filter has-category">
+                <div class="form-group">
+                    <label for="tuNgay">Từ ngày</label>
+                    <input id="tuNgay" type="date" name="tuNgay" th:value="${tuNgay}" required>
+                </div>
+                <div class="form-group">
+                    <label for="denNgay">Đến ngày</label>
+                    <input id="denNgay" type="date" name="denNgay" th:value="${denNgay}" required>
+                </div>
+                <div class="form-group">
+                    <label for="danhMuc">Danh mục</label>
+                    <select id="danhMuc" name="danhMuc">
+                        <option value="">Tất cả</option>
+                        <option th:each="c : ${categories}" th:value="${c.maDanhMuc}" th:text="${c.tenDanhMuc}" th:selected="${c.maDanhMuc == danhMuc}"></option>
+                    </select>
+                </div>
+                <input type="hidden" name="xep" th:value="${xep}">
+                <button type="submit" class="btn btn-primary">Xem</button>
+            </form>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+            <th:block th:if="${report != null}">
+                <div class="shift-stat-grid">
+                    <article class="shift-stat is-success">
+                        <span>Mặt hàng bán được</span>
+                        <strong th:text="${report.soldCount}"></strong>
+                    </article>
+                    <article class="shift-stat is-warning">
+                        <span>Còn tồn mà không bán được</span>
+                        <strong th:text="${report.unsoldCount}"></strong>
+                    </article>
+                    <article class="shift-stat is-warning">
+                        <span>Vốn nằm trong hàng không bán được</span>
+                        <strong th:text="${#numbers.formatDecimal(report.unsoldCost, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                    </article>
+                </div>
+                <nav class="segmented product-rank" aria-label="Xếp theo">
+                    <a th:each="o : ${ {'so-luong:Bán nhiều nhất', 'doanh-thu:Doanh thu cao', 'loi-nhuan:Lãi nhiều', 'ban-cham:Bán chậm'} }"
+                       th:with="k=${#strings.substringBefore(o, ':')}"
+                       th:href="@{/hoa-don/bao-cao/hang-hoa(tuNgay=${tuNgay},denNgay=${denNgay},danhMuc=${danhMuc},xep=${k})}"
+                       th:classappend="${xep == k} ? 'active' : ''" th:text="${#strings.substringAfter(o, ':')}"></a>
+                </nav>
+                <div class="customer-table-scroll">
+                    <table class="customer-table align-middle debt-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">#</th>
+                                <th scope="col">Mặt hàng</th>
+                                <th class="text-center" scope="col">Đã bán</th>
+                                <th class="text-center" scope="col">Doanh thu</th>
+                                <th class="text-center" scope="col">Lãi gộp</th>
+                                <th class="text-center" scope="col">Còn tồn</th>
+                                <th class="text-center" scope="col">Vốn tồn kho</th>
+                                <th class="text-center" scope="col">Còn bán được</th>
+                                <th class="text-center" scope="col">Bán lần cuối</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="r, s : ${rows}">
+                                <td th:text="${s.count}"></td>
+                                <td>
+                                    <span class="customer-name-cell" th:text="${r.product.tenMatHang}"></span>
+                                    <small class="product-barcode" th:if="${r.product.danhMuc != null}" th:text="${r.product.danhMuc.tenDanhMuc}"></small>
+                                </td>
+                                <td class="text-center" th:text="${r.quantity == 0 ? 'Không bán được' : r.quantityText()}"></td>
+                                <td class="text-center" th:text="${#numbers.formatDecimal(r.revenue, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                                <td class="text-center"><span th:class="${r.profit < 0} ? 'stock-diff is-minus'"
+                                    th:text="${#numbers.formatDecimal(r.profit, 0, 'POINT', 0, 'COMMA') + ' đ' + (r.costMissing ? ' *' : '')}"></span></td>
+                                <td class="text-center" th:text="${r.stock <= 0 ? 'Hết hàng' : r.stockText()}"></td>
+                                <td class="text-center" th:text="${r.stock <= 0 ? '-' : #numbers.formatDecimal(r.stockCost, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                                <td class="text-center" th:text="${r.daysOfCover() == null ? '-' : (r.daysOfCover() > 999 ? 'hơn 999 ngày' : 'khoảng ' + r.daysOfCover() + ' ngày')}"></td>
+                                <td class="text-center" th:text="${r.lastSold == null ? 'Chưa bán lần nào' : (r.daysSinceSold() == 0 ? 'Hôm nay' : r.daysSinceSold() + ' ngày trước')}"></td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(rows)}">
+                                <td colspan="9" class="invoice-history-empty">Không có mặt hàng nào.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="form-hint">
+                    <th:block th:if="${#lists.size(report.rows) > #lists.size(rows)}" th:text="${'Đang hiện ' + #lists.size(rows) + ' trong ' + #lists.size(report.rows) + ' mặt hàng, xuất Excel để xem đủ. '}"></th:block>
+                    Số bán và doanh thu đã trừ hàng khách trả lại, khuyến mãi và điểm thưởng. “Còn bán được” tính theo tốc độ bán trong khoảng ngày đang xem.
+                    <th:block th:if="${xep == 'ban-cham'}">Bán chậm: hàng còn tồn mà không bán được xếp đầu (đọng nhiều vốn trước), rồi tới hàng còn lâu mới bán hết.</th:block>
+                    <th:block th:if="${#lists.contains(rows.![costMissing], true)}">Dấu *: có dòng hàng cũ chưa lưu giá vốn nên lãi chưa đủ.</th:block>
+                </p>
+            </th:block>
+        </section>
+    </div>
+</body>
+</html>

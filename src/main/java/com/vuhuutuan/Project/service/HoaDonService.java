@@ -44,17 +44,27 @@ public class HoaDonService {
     private final AppUserRepository appUserRepository;
     private final com.vuhuutuan.Project.repository.TraHangRepository traHangRepository;
     private final KhuyenMaiService khuyenMaiService;
+    private final KhachNoService khachNoService;
+
+    /** Phần trả bằng chuyển khoản và phần ghi nợ khi khách trả nhiều cách; phần còn lại là tiền mặt. */
+    public record PaymentSplit(Double transfer, Double debt) {
+        static final PaymentSplit NONE = new PaymentSplit(null, null);
+    }
 
     public HoaDonService(
+
             HoaDonRepository hoaDonRepository,
             KhachHangRepository khachHangRepository,
             MatHangRepository matHangRepository,
             ProductBatchRepository productBatchRepository,
             AppUserRepository appUserRepository,
             com.vuhuutuan.Project.repository.TraHangRepository traHangRepository,
-            KhuyenMaiService khuyenMaiService
+            KhuyenMaiService khuyenMaiService,
+            KhachNoService khachNoService
     ) {
+        this.khachNoService = khachNoService;
         this.traHangRepository = traHangRepository;
+
         this.khuyenMaiService = khuyenMaiService;
         this.hoaDonRepository = hoaDonRepository;
         this.khachHangRepository = khachHangRepository;
@@ -102,12 +112,30 @@ public class HoaDonService {
             String cashierUsername,
             String voucherCode
     ) {
+        return createInvoice(customerId, requestedLines, requestedPoints, paymentMethod, cashTendered,
+                nonCashPaymentConfirmed, cashierUsername, voucherCode, PaymentSplit.NONE);
+    }
+
+    @Transactional
+    public HoaDon createInvoice(
+            Long customerId,
+            List<InvoiceLineForm> requestedLines,
+            Integer requestedPoints,
+            PaymentMethod paymentMethod,
+            Double cashTendered,
+            boolean nonCashPaymentConfirmed,
+            String cashierUsername,
+            String voucherCode,
+            PaymentSplit split
+    ) {
         if (paymentMethod == PaymentMethod.MOMO || paymentMethod == PaymentMethod.ZALOPAY) {
+
             throw new IllegalArgumentException(
                     "Hóa đơn " + paymentMethod.getDisplayName() + " phải được thanh toán qua cổng thanh toán.");
         }
         return saveInvoice(customerId, requestedLines, requestedPoints, paymentMethod,
-                cashTendered, nonCashPaymentConfirmed, cashierUsername, null, null, voucherCode);
+                cashTendered, nonCashPaymentConfirmed, cashierUsername, null, null, voucherCode, split);
+
     }
 
     /**
@@ -137,7 +165,8 @@ public class HoaDonService {
             return existing.get();
         }
         return saveInvoice(customerId, requestedLines, requestedPoints, paymentMethod,
-                null, true, cashierUsername, BigDecimal.valueOf(paidAmount), transId, voucherCode);
+                null, true, cashierUsername, BigDecimal.valueOf(paidAmount), transId, voucherCode, PaymentSplit.NONE);
+
     }
 
     /** Tính số tiền khách cần trả (chưa lưu, chưa trừ kho) để tạo yêu cầu thanh toán qua cổng. */
@@ -245,11 +274,24 @@ public class HoaDonService {
             String cashierUsername,
             BigDecimal expectedAmount,
             String paymentTransId,
-            String voucherCode
+            String voucherCode,
+            PaymentSplit split
     ) {
         if (paymentMethod == null) {
             throw new IllegalArgumentException("Vui lòng chọn phương thức thanh toán.");
         }
+        BigDecimal transferPart = splitAmount(split.transfer(), "Số tiền chuyển khoản không hợp lệ.");
+        BigDecimal debtPart = splitAmount(split.debt(), "Số tiền ghi nợ không hợp lệ.");
+        if (paymentMethod != PaymentMethod.TIEN_MAT && transferPart.add(debtPart).signum() > 0) {
+            throw new IllegalArgumentException("Muốn trả nhiều cách hoặc mua nợ, hãy chọn phương thức Tiền mặt.");
+        }
+        if (transferPart.signum() > 0 && !nonCashPaymentConfirmed) {
+            throw new IllegalArgumentException("Hãy xác nhận đã nhận được tiền chuyển khoản.");
+        }
+        if (debtPart.signum() > 0 && customerId == null) {
+            throw new IllegalArgumentException("Khách lẻ không mua nợ được. Hãy chọn khách thành viên để ghi nợ.");
+        }
+
         if (paymentMethod != PaymentMethod.TIEN_MAT && !nonCashPaymentConfirmed) {
             throw new IllegalArgumentException("Hãy xác nhận giao dịch ngoài hệ thống đã nhận thành công.");
         }
@@ -351,14 +393,26 @@ public class HoaDonService {
         BigDecimal tendered;
         BigDecimal change;
         if (paymentMethod == PaymentMethod.TIEN_MAT) {
+            BigDecimal cashDue = amountDue.subtract(transferPart).subtract(debtPart);
+            if (cashDue.signum() < 0) {
+                throw new IllegalArgumentException(
+                        "Tiền chuyển khoản và ghi nợ cộng lại nhiều hơn số khách cần trả. Hãy nhập lại.");
+            }
+            boolean split100 = cashDue.signum() == 0 && transferPart.add(debtPart).signum() > 0;
+            if (split100 && cashTendered == null) {
+                cashTendered = 0.0;
+            }
             if (cashTendered == null || !Double.isFinite(cashTendered) || cashTendered < 0) {
                 throw new IllegalArgumentException("Vui lòng nhập số tiền khách đưa.");
             }
             tendered = BigDecimal.valueOf(cashTendered).setScale(2, RoundingMode.HALF_UP);
-            if (tendered.compareTo(amountDue) < 0) {
+            if (tendered.compareTo(cashDue) < 0) {
                 throw new IllegalArgumentException("Tiền khách đưa chưa đủ thanh toán.");
             }
-            change = tendered.subtract(amountDue);
+            change = tendered.subtract(cashDue);
+            invoice.setTienChuyenKhoan(transferPart.doubleValue());
+            invoice.setTienNo(debtPart.doubleValue());
+
         } else {
             tendered = amountDue;
             change = BigDecimal.ZERO;
@@ -389,7 +443,19 @@ public class HoaDonService {
         return hoaDonRepository.save(invoice);
     }
 
+    /** Tiền chuyển khoản hoặc ghi nợ, làm tròn tới đồng; bỏ trống coi như 0. */
+    private static BigDecimal splitAmount(Double value, String message) {
+        if (value == null) {
+            return BigDecimal.ZERO;
+        }
+        if (!Double.isFinite(value) || value < 0 || value > 1e12) {
+            throw new IllegalArgumentException(message);
+        }
+        return BigDecimal.valueOf(Math.round(value));
+    }
+
     /** Khách lẻ không có điểm: bỏ trống coi như 0, nhập số điểm lớn hơn 0 thì báo lỗi. */
+
     private static int normalizePoints(Long customerId, Integer requestedPoints) {
         int points = requestedPoints == null ? 0 : requestedPoints;
         if (points < 0) {
@@ -405,8 +471,10 @@ public class HoaDonService {
         return customer == null || customer.getDiemThuong() == null ? 0 : customer.getDiemThuong();
     }
 
-    @Transactional
-    public void cancelInvoice(Long invoiceId, String reason, String managerUsername) {
+    /** READ_COMMITTED: đọc đúng số nợ mới nhất sau khi khóa dòng khách hàng. */
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public HoaDon cancelInvoice(Long invoiceId, String reason, String managerUsername) {
+
         String normalizedReason = reason == null ? "" : reason.trim();
         if (normalizedReason.isEmpty() || normalizedReason.length() > 500) {
             throw new IllegalArgumentException("Vui lòng nhập lý do hủy (tối đa 500 ký tự).");
@@ -433,7 +501,13 @@ public class HoaDonService {
         KhachHang customer = invoice.getKhachHang() == null ? null
                 : khachHangRepository.findByIdForUpdate(invoice.getKhachHang().getMaKhachHang())
                         .orElseThrow(() -> new IllegalStateException("Không tìm thấy khách hàng của hóa đơn."));
+        if (customer != null && invoice.getTienNo() > 0
+                && khachNoService.balance(customer.getMaKhachHang()) < invoice.getTienNo()) {
+            throw new IllegalStateException("Không thể hủy: khách đã trả nợ cho hóa đơn này. "
+                    + "Hãy hủy phiếu thu nợ ở trang Khách nợ trước, hoặc dùng chức năng Trả hàng.");
+        }
         AppUser manager = appUserRepository.findByUsernameIgnoreCase(managerUsername)
+
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản quản lý."));
 
         Map<Long, MatHang> lockedProducts = new LinkedHashMap<>();
@@ -492,7 +566,7 @@ public class HoaDonService {
         invoice.setCancelledAt(LocalDateTime.now());
         invoice.setCancelledBy(manager);
         invoice.setCancellationReason(normalizedReason);
-        hoaDonRepository.save(invoice);
+        return hoaDonRepository.save(invoice);
     }
 
     /** Gộp các dòng hàng theo mặt hàng, đổi số lượng nhập (kg, thùng...) sang đơn vị lưu kho. */

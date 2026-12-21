@@ -17,6 +17,8 @@ PDFBox. File Excel được tạo bằng bộ ghi XLSX tự viết, không cần
   hạn lượt dùng; xem trước số tiền được giảm ngay trên màn hình bán hàng.
 - **Thanh toán:** tiền mặt (tính tiền thừa), chuyển khoản / VietQR (hiện mã QR theo số tiền),
   MoMo và ZaloPay (chuyển sang cổng thanh toán, môi trường thử nghiệm).
+- **Trả nhiều cách, mua nợ:** một hóa đơn trả một phần tiền mặt, một phần chuyển khoản, một phần ghi nợ;
+  trang Khách nợ cho biết ai nợ bao nhiêu và ghi lại từng lần khách trả.
 - **Trả hàng:** trả một phần hoặc toàn bộ hóa đơn, hoàn tiền theo giá đã giảm, nhập lại kho, thu hồi
   điểm thưởng.
 - **Đổi hàng:** trả hàng cũ và lấy hàng mới trong một lần, chỉ thu hoặc trả phần chênh lệch.
@@ -31,11 +33,15 @@ PDFBox. File Excel được tạo bằng bộ ghi XLSX tự viết, không cần
 - **Chốt ca:** thu ngân đối chiếu tiền mặt cuối ca, ghi chênh lệch.
 - **Kho:** quản lý lô hàng (xuất theo hạn sử dụng gần nhất trước), kiểm kho, xuất hủy, tự động loại
   hàng hết hạn khỏi tồn kho.
+- **Sổ thu chi:** ghi tiền điện nước, mặt bằng, sửa chữa, lương...; thu ngân ghi khoản lấy từ két, chốt ca tự
+  trừ ra; báo cáo có lợi nhuận sau chi phí.
 - **Nhập hàng:** đơn đặt hàng, nhận hàng nhiều đợt, công nợ nhà cung cấp, **gợi ý đặt hàng** dựa
   trên tốc độ bán và tồn kho.
 - **Nhân viên:** chấm công, thiết lập lương, bảng lương.
 - **Báo cáo:** doanh thu, giá vốn, lợi nhuận gộp, mặt hàng bán chạy, doanh số theo nhân viên;
   **xuất Excel** báo cáo, danh sách mặt hàng, bảng lương, công nợ.
+- **Hàng bán chạy, bán chậm:** xếp theo số bán, doanh thu, lãi; món nào nằm kho không bán được và đọng bao nhiêu vốn.
+- **Cài đặt cửa hàng:** tên, địa chỉ, số điện thoại in lên hóa đơn; tài khoản ngân hàng hiện mã VietQR.
 - **Nhật ký thao tác:** ghi lại ai làm gì, lúc nào (hủy hóa đơn, sửa giá, kiểm kho, khóa tài khoản...).
 - **Tài khoản:** 5 vai trò (quản trị viên, quản lý, thu ngân, thủ kho, nhân viên mua hàng), mỗi vai
   trò chỉ thấy các trang của mình; mật khẩu băm BCrypt, quên mật khẩu qua email (bản web gửi liên kết, bản .exe gửi mã 6 số), **ghi nhớ đăng nhập 30 ngày** (cookie có chữ ký,
@@ -45,9 +51,9 @@ PDFBox. File Excel được tạo bằng bộ ghi XLSX tự viết, không cần
 
 | Vai trò | Được dùng |
 |---|---|
-| Quản trị viên | Toàn bộ, kể cả quản lý tài khoản |
-| Quản lý | Báo cáo, khuyến mãi, nhật ký, nhân viên, giá bán, duyệt chốt ca |
-| Thu ngân | Bán hàng, trả hàng, khách hàng, chốt ca |
+| Quản trị viên | Toàn bộ, kể cả quản lý tài khoản và cài đặt cửa hàng |
+| Quản lý | Báo cáo, sổ thu chi, khách nợ, khuyến mãi, nhật ký, nhân viên, giá bán, duyệt chốt ca |
+| Thu ngân | Bán hàng, trả hàng, khách hàng, thu nợ, thu chi tại két, chốt ca |
 | Thủ kho | Kho, nhận hàng, kiểm kho, xuất hủy |
 | Nhân viên mua hàng | Đơn đặt hàng, nhà cung cấp, công nợ, gợi ý đặt hàng |
 

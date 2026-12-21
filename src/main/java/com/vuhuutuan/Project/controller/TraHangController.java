@@ -112,12 +112,17 @@ public class TraHangController {
                     user == null ? "" : user.username());
             auditService.log("Trả hàng", "HĐ " + id + " · phiếu TH" + saved.getId(),
                     "Hoàn " + com.vuhuutuan.Project.service.AuditService.vnd(saved.getRefundTotal())
+                            + (saved.getTruNo() > 0 ? ", trong đó trừ nợ "
+                            + com.vuhuutuan.Project.service.AuditService.vnd(saved.getTruNo()) : "")
                             + " (" + saved.getRefundMethod().getDisplayName() + "), " + saved.getLines().size()
+
                             + " mặt hàng. Lý do: " + saved.getReason());
-            redirectAttributes.addFlashAttribute("successMessage",
-                    "Đã nhận lại hàng và nhập lại kho. Hoàn cho khách "
-                            + String.format("%,.0f", saved.getRefundTotal()).replace(',', '.') + " đ ("
-                            + saved.getRefundMethod().getDisplayName() + ").");
+            String debt = saved.getTruNo() > 0 ? " Trừ vào nợ của khách "
+                    + com.vuhuutuan.Project.service.AuditService.vnd(saved.getTruNo()) + "." : "";
+            redirectAttributes.addFlashAttribute("successMessage", "Đã nhận lại hàng và nhập lại kho." + debt
+                    + (!debt.isEmpty() && saved.getPaidOut() < 1 ? " Không phải trả tiền cho khách."
+                    : " Hoàn cho khách " + com.vuhuutuan.Project.service.AuditService.vnd(saved.getPaidOut()) + " ("
+                    + saved.getRefundMethod().getDisplayName() + ")."));
             return "redirect:/tra-hang/" + saved.getId();
         } catch (IllegalArgumentException | IllegalStateException exception) {
             model.addAttribute("errorMessage", exception.getMessage());

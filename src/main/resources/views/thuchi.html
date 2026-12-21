@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Sổ thu chi')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <div>
+                    <h1 th:text="${manager ? 'Sổ thu chi' : 'Thu chi tại két'}"></h1>
+                    <p class="list-count" th:text="${manager ? 'Ghi các khoản ngoài bán hàng để biết lãi thật sau chi phí.' : 'Lấy tiền két đi chi hoặc bỏ thêm tiền vào két thì ghi ở đây, để chốt ca không bị lệch.'}"></p>
+                </div>
+                <div class="page-heading-actions">
+                    <a class="btn btn-success" th:href="@{/thu-chi/excel(tuNgay=${tuNgay},denNgay=${denNgay})}"><svg viewBox="0 0 24 24" aria-hidden="true" class="btn-icon"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Xuất Excel</a>
+                </div>
+            </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+            <div th:if="${!manager and !shiftOpen}" class="message info shift-reminder">
+                <span>Bạn chưa mở ca nên chưa ghi được khoản lấy từ két.</span>
+                <a th:href="@{/chot-ca}" class="btn btn-sm btn-primary">Mở ca</a>
+            </div>
+
+            <div class="shift-columns">
+                <section class="shift-card">
+                    <h2>Ghi khoản mới</h2>
+                    <form th:action="@{/thu-chi}" method="post" class="shift-form" id="cash-form">
+                        <div class="form-group">
+                            <label for="cash-group">Khoản</label>
+                            <select id="cash-group" name="nhom" required>
+                                <option value="">-- Chọn khoản --</option>
+                                <optgroup label="Chi ra">
+                                    <option th:each="g : ${expenseGroups}" th:value="${g.name()}" th:text="${g.displayName}"
+                                            th:attr="data-till-only=${!g.affectsProfit}" th:selected="${enteredGroup == g.name()}"></option>
+                                </optgroup>
+                                <optgroup label="Thu vào">
+                                    <option th:each="g : ${incomeGroups}" th:value="${g.name()}" th:text="${g.displayName}"
+                                            th:attr="data-till-only=${!g.affectsProfit}" th:selected="${enteredGroup == g.name()}"></option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="cash-amount">Số tiền (đ)</label>
+                            <input id="cash-amount" type="number" name="soTien" min="1" step="1" required th:value="${enteredAmount}">
+                        </div>
+                        <th:block th:if="${manager}">
+                            <div class="form-group">
+                                <label for="cash-source">Tiền</label>
+                                <select id="cash-source" name="nguonTien">
+                                    <option value="TIEN_MAT">Tiền mặt (không lấy từ két)</option>
+                                    <option value="CHUYEN_KHOAN" th:selected="${enteredSource == 'CHUYEN_KHOAN'}">Chuyển khoản</option>
+                                    <option value="KET" th:selected="${enteredSource == 'KET'}">Tiền trong két của ca tôi đang mở</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="cash-date-group">
+                                <label for="cash-date">Ngày</label>
+                                <input id="cash-date" type="date" name="ngay" th:max="${today}" th:value="${enteredDate != null ? enteredDate : today}">
+                            </div>
+                        </th:block>
+                        <div class="form-group">
+                            <label for="cash-note">Ghi chú</label>
+                            <input id="cash-note" type="text" name="ghiChu" maxlength="500" th:value="${enteredNote}" placeholder="Ví dụ: tiền điện tháng 12">
+                        </div>
+                        <button type="submit" class="btn btn-primary" th:disabled="${!manager and !shiftOpen}">Ghi vào sổ</button>
+                    </form>
+                    <p class="form-hint" th:if="${manager}">Không ghi tiền trả nhà cung cấp ở đây: tiền hàng đã nằm trong giá vốn. Trả nhà cung cấp thì ghi ở Công nợ NCC.</p>
+                </section>
+                <section class="shift-card">
+                    <h2 th:text="${'Từ ' + #temporals.format(tuNgay, 'dd/MM/yyyy') + ' đến ' + #temporals.format(denNgay, 'dd/MM/yyyy')}"></h2>
+                    <dl class="shift-lines">
+                        <div th:each="c : ${summary.categories}">
+                            <dt th:text="${(c.category.income ? '+ ' : '− ') + c.category.displayName}"></dt>
+                            <dd th:text="${#numbers.formatDecimal(c.amount, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd>
+                        </div>
+                        <div th:if="${#lists.isEmpty(summary.categories)}"><dt>Chưa ghi khoản nào</dt><dd>-</dd></div>
+                        <div class="is-total"><dt>Tổng chi</dt><dd th:text="${#numbers.formatDecimal(summary.expense, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
+                        <div th:if="${summary.income > 0}" class="is-total"><dt>Tổng thu khác</dt><dd th:text="${#numbers.formatDecimal(summary.income, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
+                    </dl>
+                    <th:block th:if="${!#lists.isEmpty(summary.transfers)}">
+                        <h3>Chuyển tiền két (không tính vào lãi lỗ)</h3>
+                        <dl class="shift-lines">
+                            <div th:each="c : ${summary.transfers}">
+                                <dt th:text="${c.category.displayName}"></dt>
+                                <dd th:text="${#numbers.formatDecimal(c.amount, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd>
+                            </div>
+                        </dl>
+                    </th:block>
+                    <p class="form-hint" th:if="${manager}">Lãi sau khi trừ các khoản này xem ở <a th:href="@{/hoa-don/bao-cao(tuNgay=${tuNgay},denNgay=${denNgay})}">Báo cáo doanh thu</a>.</p>
+                </section>
+            </div>
+
+            <form th:action="@{/thu-chi}" method="get" class="report-filter">
+                <div class="form-group">
+                    <label for="tuNgay">Từ ngày</label>
+                    <input id="tuNgay" type="date" name="tuNgay" th:value="${tuNgay}" required>
+                </div>
+                <div class="form-group">
+                    <label for="denNgay">Đến ngày</label>
+                    <input id="denNgay" type="date" name="denNgay" th:value="${denNgay}" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Xem</button>
+            </form>
+
+            <div class="customer-table-scroll">
+                <table class="customer-table align-middle cash-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Ngày</th>
+                            <th scope="col">Khoản</th>
+                            <th class="text-center" scope="col">Số tiền</th>
+                            <th scope="col">Tiền</th>
+                            <th scope="col">Ghi chú</th>
+                            <th scope="col">Người ghi</th>
+                            <th scope="col"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="t : ${entries.content}" th:class="${t.voided} ? 'is-voided'">
+                            <td th:text="${#temporals.format(t.date, 'dd/MM/yyyy')}"></td>
+                            <td class="customer-name-cell" th:text="${t.category.displayName}"></td>
+                            <td class="text-center">
+                                <span th:class="${t.category.income ? 'stock-diff is-plus' : 'stock-diff is-minus'}"
+                                      th:text="${(t.category.income ? '+' : '−') + #numbers.formatDecimal(t.amount, 0, 'POINT', 0, 'COMMA') + ' đ'}"></span>
+                            </td>
+                            <td th:text="${t.fromTill ? 'Tiền két' : t.method.displayName}"></td>
+                            <td>
+                                <span th:text="${t.note}"></span>
+                                <small class="product-barcode void-note" th:if="${t.voided}" th:text="${'Đã hủy: ' + t.voidReason}"></small>
+                            </td>
+                            <td th:text="${t.createdBy.fullName != null ? t.createdBy.fullName : t.createdBy.username}"></td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-outline-danger void-button" th:unless="${t.voided}"
+                                        th:attr="data-action=@{/thu-chi/{id}/huy(id=${t.id})},data-text=${t.category.displayName + ' ' + #numbers.formatDecimal(t.amount, 0, 'POINT', 0, 'COMMA') + ' đ ngày ' + #temporals.format(t.date, 'dd/MM/yyyy')}">Hủy</button>
+                            </td>
+                        </tr>
+                        <tr th:if="${entries.empty}">
+                            <td colspan="7" class="invoice-history-empty">Chưa có khoản thu chi nào trong khoảng ngày này.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <nav class="simple-pager" th:if="${entries.totalPages > 1}">
+                <a th:if="${entries.hasPrevious()}" class="btn btn-secondary" th:href="@{/thu-chi(tuNgay=${tuNgay},denNgay=${denNgay},trang=${entries.number - 1})}">‹ Trang trước</a>
+                <span th:text="${'Trang ' + (entries.number + 1) + ' / ' + entries.totalPages}"></span>
+                <a th:if="${entries.hasNext()}" class="btn btn-secondary" th:href="@{/thu-chi(tuNgay=${tuNgay},denNgay=${denNgay},trang=${entries.number + 1})}">Trang sau ›</a>
+            </nav>
+            <th:block th:replace="~{khachhang/layout :: voidDialog('Hủy khoản này?')}"></th:block>
+            <script>
+                (() => {
+                    const form = document.getElementById('cash-form');
+                    const group = document.getElementById('cash-group');
+                    const source = document.getElementById('cash-source');
+                    const dateGroup = document.getElementById('cash-date-group');
+                    if (source) {
+                        const update = () => {
+                            // Rút tiền két và thêm tiền vào két luôn là tiền trong két.
+                            const tillOnly = group.selectedOptions[0]?.dataset.tillOnly === 'true';
+                            Array.from(source.options).forEach((option) => { option.disabled = tillOnly && option.value !== 'KET'; });
+                            if (tillOnly) source.value = 'KET';
+                            dateGroup.hidden = source.value === 'KET';
+                        };
+                        group.addEventListener('change', update);
+                        source.addEventListener('change', update);
+                        update();
+                    }
+                    form.addEventListener('submit', () => { form.querySelector('button[type=submit]').disabled = true; });
+                })();
+            </script>
+        </section>
+    </div>
+</body>
+</html>

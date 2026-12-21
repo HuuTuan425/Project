@@ -127,9 +127,17 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Long> {
             @Param("fromTime") java.time.LocalDateTime fromTime,
             @Param("untilTime") java.time.LocalDateTime untilTime);
 
-    /** Chốt ca: hóa đơn chưa hủy của một thu ngân theo phương thức thanh toán: {phương thức, số hóa đơn, tổng tiền}. */
+    /**
+     * Chốt ca: hóa đơn chưa hủy của một thu ngân theo phương thức thanh toán: {phương thức, số hóa đơn, tổng tiền,
+     * tổng phần chuyển khoản, số hóa đơn có phần chuyển khoản, tổng ghi nợ, số hóa đơn ghi nợ, số hóa đơn không có phần tiền mặt}.
+     */
     @Query("""
-            select h.phuongThucThanhToan, count(h), coalesce(sum(h.tongTien), 0) from HoaDon h
+            select h.phuongThucThanhToan, count(h), coalesce(sum(h.tongTien), 0),
+                   coalesce(sum(h.tienChuyenKhoan), 0), sum(case when h.tienChuyenKhoan > 0 then 1 else 0 end),
+                   coalesce(sum(h.tienNo), 0), sum(case when h.tienNo > 0 then 1 else 0 end),
+                   sum(case when (h.tienChuyenKhoan > 0 or h.tienNo > 0)
+                       and coalesce(h.tienChuyenKhoan, 0) + coalesce(h.tienNo, 0) >= h.tongTien then 1 else 0 end)
+            from HoaDon h
             where h.thuNgan.id = :cashierId and h.cancelled = false
             and h.thoiGianThanhToan >= :fromTime and h.thoiGianThanhToan < :untilTime
             group by h.phuongThucThanhToan

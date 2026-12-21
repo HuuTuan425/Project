@@ -68,6 +68,62 @@ public class HoaDon {
     @Column(name = "ma_giao_dich", length = 50, unique = true)
     private String paymentTransId;
 
+    /** Phần chuyển khoản khi khách trả nhiều cách. Chỉ có ở hóa đơn tiền mặt; phần còn lại là tiền mặt. */
+    @Column(name = "tien_chuyen_khoan")
+    private Double tienChuyenKhoan;
+
+    /** Phần khách mua nợ lúc lập hóa đơn. Chỉ có ở hóa đơn tiền mặt. */
+    @Column(name = "tien_no")
+    private Double tienNo;
+
+    public double getTienChuyenKhoan() {
+        return tienChuyenKhoan == null ? 0 : tienChuyenKhoan;
+    }
+
+    public void setTienChuyenKhoan(double amount) {
+        this.tienChuyenKhoan = amount > 0 ? amount : null;
+    }
+
+    public double getTienNo() {
+        return tienNo == null ? 0 : tienNo;
+    }
+
+    public void setTienNo(double amount) {
+        this.tienNo = amount > 0 ? amount : null;
+    }
+
+    /** Khách trả nhiều cách hoặc có mua nợ. */
+    public boolean isChiaThanhToan() {
+        return getTienChuyenKhoan() > 0 || getTienNo() > 0;
+    }
+
+    /** Phần trả bằng tiền mặt (đã trừ tiền thối). */
+    public double getTienMat() {
+        if (phuongThucThanhToan != null && phuongThucThanhToan != PaymentMethod.TIEN_MAT) {
+            return 0;
+        }
+        return Math.max(0, (tongTien == null ? 0 : tongTien) - getTienChuyenKhoan() - getTienNo());
+    }
+
+    /** Tên cách thanh toán để hiển thị, ví dụ "Tiền mặt + Chuyển khoản + Ghi nợ". */
+    public String getTenThanhToan() {
+        if (!isChiaThanhToan()) {
+            return phuongThucThanhToan == null ? PaymentMethod.TIEN_MAT.getDisplayName()
+                    : phuongThucThanhToan.getDisplayName();
+        }
+        List<String> parts = new java.util.ArrayList<>();
+        if (getTienMat() > 0) {
+            parts.add(PaymentMethod.TIEN_MAT.getDisplayName());
+        }
+        if (getTienChuyenKhoan() > 0) {
+            parts.add(PaymentMethod.CHUYEN_KHOAN.getDisplayName());
+        }
+        if (getTienNo() > 0) {
+            parts.add("Ghi nợ");
+        }
+        return String.join(" + ", parts);
+    }
+
     /** Tiền thuế GTGT đã nằm trong tổng tiền; để trống với hóa đơn lập trước khi có tính thuế. */
     @Column(name = "tien_thue")
     private Double vatAmount;

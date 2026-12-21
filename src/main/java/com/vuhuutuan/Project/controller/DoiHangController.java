@@ -64,6 +64,8 @@ public class DoiHangController {
             result.put("refund", quote.refund());
             result.put("newTotal", quote.newTotal());
             result.put("difference", quote.difference());
+            result.put("debtOffset", quote.debtOffset());
+
         } catch (IllegalArgumentException | NoSuchElementException exception) {
             result.put("error", exception.getMessage());
         }
@@ -82,9 +84,13 @@ public class DoiHangController {
                     params.get("daXacNhan") != null, readNumber(params.get("chenhLech")),
                     user == null ? "" : user.username());
             double difference = result.difference();
+            double debtOffset = result.returned().getTruNo();
+            double payable = Math.abs(difference) - debtOffset;
             String settlement = Math.abs(difference) < 1 ? "Hai bên bằng tiền, không phải thu thêm."
+                    : (debtOffset > 0 ? "Trừ vào nợ của khách " + AuditService.vnd(debtOffset) + ". " : "")
+                    + (payable < 1 ? "Không phải trả tiền cho khách."
                     : (difference > 0 ? "Thu thêm của khách " : "Trả lại khách ")
-                    + AuditService.vnd(Math.abs(difference)) + " (" + method.getDisplayName() + ").";
+                    + AuditService.vnd(payable) + " (" + method.getDisplayName() + ").");
             auditService.log("Đổi hàng", "HĐ " + id + " → HĐ " + result.invoice().getMaHoaDon(),
                     "Phiếu TH" + result.returned().getId() + ". " + settlement
                             + " Lý do: " + result.returned().getReason());

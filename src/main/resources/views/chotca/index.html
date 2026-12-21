@@ -61,7 +61,11 @@
                             <div><dt>Tiền lẻ đầu ca</dt><dd th:text="${#numbers.formatDecimal(summary.shift.openingCash, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
                             <div><dt>+ Tiền mặt bán hàng</dt><dd th:text="${#numbers.formatDecimal(summary.cashSales, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
                             <div><dt>− Tiền mặt hoàn trả khách</dt><dd th:text="${#numbers.formatDecimal(summary.cashRefunds, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
-                            <div class="is-total"><dt>= Tiền mặt phải có</dt><dd th:text="${#numbers.formatDecimal(summary.expectedCash, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
+                            <div th:if="${summary.debtCash > 0}"><dt>+ Tiền mặt khách trả nợ</dt><dd th:text="${#numbers.formatDecimal(summary.debtCash, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
+                            <div th:if="${summary.tillIn > 0}"><dt>+ Thu khác, thêm vào két</dt><dd th:text="${#numbers.formatDecimal(summary.tillIn, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
+                            <div th:if="${summary.tillOut > 0}"><dt>− Chi và rút từ két</dt><dd th:text="${#numbers.formatDecimal(summary.tillOut, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
+                            <div class="is-total"><dt>= Tiền mặt phải có</dt>
+<dd th:text="${#numbers.formatDecimal(summary.expectedCash, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd></div>
                         </dl>
                         <h3>Theo phương thức thanh toán</h3>
                         <dl class="shift-lines">
@@ -69,8 +73,17 @@
                                 <dt th:text="${m.method.displayName + ' (' + m.invoiceCount + ' hóa đơn)'}"></dt>
                                 <dd th:text="${#numbers.formatDecimal(m.amount, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd>
                             </div>
-                            <div th:if="${#lists.isEmpty(summary.methods)}"><dt>Chưa có hóa đơn nào trong ca</dt><dd>-</dd></div>
+                            <div th:if="${summary.debtSaleCount > 0}">
+                                <dt th:text="${'Khách mua nợ (' + summary.debtSaleCount + ' hóa đơn)'}"></dt>
+                                <dd th:text="${#numbers.formatDecimal(summary.debtSales, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd>
+                            </div>
+                            <div th:if="${summary.debtNonCash > 0}">
+                                <dt>Khách trả nợ cũ bằng chuyển khoản</dt>
+                                <dd th:text="${#numbers.formatDecimal(summary.debtNonCash, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd>
+                            </div>
+                            <div th:if="${summary.invoiceCount == 0}"><dt>Chưa có hóa đơn nào trong ca</dt><dd>-</dd></div>
                         </dl>
+                        <p class="form-hint">Lấy tiền két đi chi, rút bớt hoặc bỏ thêm tiền lẻ thì ghi ở <a th:href="@{/thu-chi}">Thu chi</a> để cuối ca không bị lệch.</p>
                     </section>
 
                     <section class="shift-card">

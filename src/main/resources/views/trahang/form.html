@@ -27,10 +27,17 @@
                     <dd th:text="${hd.khachHang != null ? hd.khachHang.hoTen : 'Khách lẻ'}"></dd>
                 </div>
                 <div class="invoice-meta-item">
-                    <dt>Khách đã trả</dt>
-                    <dd th:text="${#numbers.formatDecimal(hd.tongTien, 0, 'POINT', 0, 'COMMA') + ' đ · ' + (hd.phuongThucThanhToan != null ? hd.phuongThucThanhToan.displayName : 'Tiền mặt')}"></dd>
+                    <dt>Thanh toán</dt>
+
+                    <dd th:text="${#numbers.formatDecimal(hd.tongTien, 0, 'POINT', 0, 'COMMA') + ' đ · ' + hd.tenThanhToan}"></dd>
+
+                </div>
+                <div class="invoice-meta-item" th:if="${view.debtLimit > 0}">
+                    <dt>Khách còn nợ hóa đơn này</dt>
+                    <dd th:text="${#numbers.formatDecimal(view.debtLimit, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd>
                 </div>
                 <div class="invoice-meta-item" th:if="${view.refundedTotal > 0}">
+
                     <dt>Đã hoàn trước đó</dt>
                     <dd th:text="${#numbers.formatDecimal(view.refundedTotal, 0, 'POINT', 0, 'COMMA') + ' đ'}"></dd>
                 </div>
@@ -90,7 +97,8 @@
                                th:value="${entered != null ? entered.get('lyDo') : ''}"
                                placeholder="Ví dụ: Hàng bị móp, khách đổi ý, sai hàng">
                     </div>
-                    <p class="stocktake-summary">Tiền hoàn cho khách: <strong id="return-total">0 đ</strong></p>
+                    <p class="stocktake-summary" th:attr="data-debt=${view.debtLimit}" id="return-summary"><span th:if="${view.debtLimit > 0}">Trừ vào nợ: <strong id="return-debt">0 đ</strong> · </span>Tiền hoàn cho khách: <strong id="return-total">0 đ</strong></p>
+
                     <button type="submit" class="btn btn-primary">Xác nhận trả hàng</button>
                 </div>
                 <p class="form-hint">Tiền hoàn tính theo giá khách thực trả (đã trừ phần giảm bằng điểm). Hàng được nhập lại đúng lô đã bán; điểm thưởng đã cộng sẽ được thu hồi tương ứng.</p>
@@ -114,7 +122,7 @@
                 </div>
                 <div class="app-dialog-actions">
                     <button type="button" class="btn btn-secondary" id="return-dialog-cancel">Quay lại</button>
-                    <button type="button" class="btn btn-primary" id="return-dialog-ok">Xác nhận, hoàn tiền cho khách</button>
+                    <button type="button" class="btn btn-primary" id="return-dialog-ok">Xác nhận trả hàng</button>
                 </div>
             </dialog>
 
@@ -135,6 +143,10 @@
                     const form = document.getElementById('return-form');
                     const rows = Array.from(document.querySelectorAll('.return-row'));
                     const totalLabel = document.getElementById('return-total');
+                    const debtLabel = document.getElementById('return-debt');
+                    // Khách còn nợ hóa đơn này: tiền hoàn trừ vào nợ trước, phần dư mới trả bằng tiền.
+                    const debtLimit = Number(document.getElementById('return-summary').dataset.debt || 0);
+
                     const money = (value) => Math.round(value).toLocaleString('vi-VN') + ' đ';
                     const selected = () => rows.map((row) => {
                         const input = row.querySelector('.return-input');
@@ -151,7 +163,10 @@
                             row.classList.toggle('is-over', Math.round(quantity * Number(row.dataset.factor || 1)) > Number(row.dataset.remaining));
                             total += amount;
                         });
-                        totalLabel.textContent = money(total);
+                        const offset = Math.min(total, debtLimit);
+                        if (debtLabel) debtLabel.textContent = money(offset);
+                        totalLabel.textContent = money(total - offset);
+
                     };
                     rows.forEach((row) => {
                         const input = row.querySelector('.return-input');
@@ -201,7 +216,10 @@
                                 tbody.append(tr);
                                 total += item.amount;
                             });
-                            lead.textContent = 'Nhận lại ' + items.length + ' mặt hàng, hàng sẽ được nhập lại kho. Hoàn cho khách khoảng ' + money(total) + '.';
+                            lead.textContent = 'Nhận lại ' + items.length + ' mặt hàng, hàng sẽ được nhập lại kho. '
+                                + (debtLimit > 0 ? 'Trừ vào nợ của khách ' + money(Math.min(total, debtLimit)) + '. ' : '')
+                                + (total > debtLimit ? 'Hoàn cho khách khoảng ' + money(total - debtLimit) + '.' : 'Không phải trả tiền cho khách.');
+
                             note.textContent = 'Lý do: ' + reason;
                         }
                         dialog.showModal();

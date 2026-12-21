@@ -13,7 +13,7 @@ import com.vuhuutuan.Project.service.MomoPaymentService;
 import com.vuhuutuan.Project.service.ZaloPayPaymentService;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
-import org.springframework.beans.factory.annotation.Value;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import jakarta.servlet.http.HttpSession;
@@ -57,13 +57,13 @@ public class HoaDonController {
     private final com.vuhuutuan.Project.service.TraHangService traHangService;
     private final com.vuhuutuan.Project.service.CaThuNganService caThuNganService;
 
-    // Tài khoản ngân hàng nhận tiền của siêu thị, dùng để tạo mã VietQR cho chuyển khoản.
-    @Value("${bank.bin:}")
-    private String bankBin;
-    @Value("${bank.account-no:}")
-    private String bankAccountNo;
-    @Value("${bank.account-name:}")
-    private String bankAccountName;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.CaiDatService caiDatService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.KhachNoService khachNoService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.ThuChiService thuChiService;
+
 
     @org.springframework.beans.factory.annotation.Autowired
     private com.vuhuutuan.Project.repository.ThongTinXuatHoaDonRepository thongTinXuatHoaDonRepository;
@@ -199,9 +199,19 @@ public class HoaDonController {
                     invoiceForm.getCashTendered(),
                     invoiceForm.isNonCashPaymentConfirmed(),
                     currentUsername(session),
-                    invoiceForm.getVoucherCode()
+                    invoiceForm.getVoucherCode(),
+                    invoiceForm.isSplitPayment() && invoiceForm.getPaymentMethod() == PaymentMethod.TIEN_MAT
+                            ? new HoaDonService.PaymentSplit(invoiceForm.getTransferAmount(), invoiceForm.getDebtAmount())
+                            : new HoaDonService.PaymentSplit(null, null)
             );
-            redirectAttributes.addFlashAttribute("successMessage", "Đã lập hóa đơn thành công.");
+            if (invoice.getTienNo() > 0) {
+                auditService.log("Bán nợ", "HĐ " + invoice.getMaHoaDon(), invoice.getKhachHang().getHoTen() + " nợ "
+                        + com.vuhuutuan.Project.service.AuditService.vnd(invoice.getTienNo()));
+            }
+            redirectAttributes.addFlashAttribute("successMessage", "Đã lập hóa đơn thành công."
+                    + (invoice.getTienNo() > 0 ? " Đã ghi nợ "
+                    + com.vuhuutuan.Project.service.AuditService.vnd(invoice.getTienNo()) + "." : ""));
+
             return "redirect:/hoa-don/" + invoice.getMaHoaDon();
         } catch (IllegalArgumentException exception) {
             model.addAttribute("errorMessage", exception.getMessage());
@@ -414,7 +424,12 @@ public class HoaDonController {
             model.addAttribute("errorMessage", "Từ ngày phải trước hoặc bằng đến ngày.");
             return "hoadon/baocao";
         }
-        model.addAttribute("summary", hoaDonService.summarize(from, to));
+        var summary = hoaDonService.summarize(from, to);
+        var thuChi = thuChiService.summarize(from, to, null);
+        model.addAttribute("summary", summary);
+        model.addAttribute("thuChi", thuChi);
+        model.addAttribute("netProfit", summary.grossProfit().doubleValue() + thuChi.net());
+
         model.addAttribute("revenueChart", hoaDonService.revenueChart(from, to));
         var vatRows = hoaDonService.vatReport(from, to);
         model.addAttribute("vatRows", vatRows.stream().anyMatch(row -> row.rate() != null) ? vatRows : List.of());
@@ -549,10 +564,21 @@ public class HoaDonController {
             RedirectAttributes redirectAttributes
     ) {
         try {
-            hoaDonService.cancelInvoice(id, reason, currentUsername(session));
+            var cancelled = hoaDonService.cancelInvoice(id, reason, currentUsername(session));
             auditService.log("Hủy hóa đơn", "HĐ " + id, "Lý do: " + reason);
-            redirectAttributes.addFlashAttribute("successMessage",
-                    "Đã hủy hóa đơn, hoàn lại tồn kho và điều chỉnh điểm thưởng.");
+            StringBuilder message = new StringBuilder("Đã hủy hóa đơn, hoàn lại tồn kho và điều chỉnh điểm thưởng.");
+            if (cancelled.isChiaThanhToan()) {
+                message.append(" Trả lại khách: tiền mặt ")
+                        .append(com.vuhuutuan.Project.service.AuditService.vnd(cancelled.getTienMat()))
+                        .append(", chuyển khoản ")
+                        .append(com.vuhuutuan.Project.service.AuditService.vnd(cancelled.getTienChuyenKhoan())).append(".");
+                if (cancelled.getTienNo() > 0) {
+                    message.append(" Đã xóa khoản nợ ")
+                            .append(com.vuhuutuan.Project.service.AuditService.vnd(cancelled.getTienNo())).append(".");
+                }
+            }
+            redirectAttributes.addFlashAttribute("successMessage", message.toString());
+
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
         }
@@ -585,9 +611,8 @@ public class HoaDonController {
         model.addAttribute("anhMatHang", anhMatHangService.urls());
         model.addAttribute("giaMatHangs", productPrices);
         model.addAttribute("paymentMethods", Arrays.asList(PaymentMethod.values()));
-        model.addAttribute("bankBin", bankBin);
-        model.addAttribute("bankAccountNo", bankAccountNo);
-        model.addAttribute("bankAccountName", bankAccountName);
+        model.addAttribute("store", caiDatService.store());
+        model.addAttribute("khachNo", khachNoService.balances());
         int redeemablePoints = 0;
         for (KhachHang customer : customers) {
             if (customer.getMaKhachHang().equals(form.getCustomerId())) {

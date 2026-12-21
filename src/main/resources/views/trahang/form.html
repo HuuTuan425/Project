@@ -9,7 +9,11 @@
                     <p class="invoice-eyebrow">Trả hàng</p>
                     <h1 th:text="${'Hóa đơn ' + hd.maHoaDon}"></h1>
                 </div>
-                <a class="btn btn-secondary" th:href="@{/tra-hang}">Tìm hóa đơn khác</a>
+                <div class="page-heading-actions">
+                    <a class="btn btn-primary" th:if="${!hd.cancelled and !view.fullyReturned}"
+                       th:href="@{/hoa-don/{id}/doi-hang(id=${hd.maHoaDon})}">Đổi sang hàng khác</a>
+                    <a class="btn btn-secondary" th:href="@{/tra-hang}">Tìm hóa đơn khác</a>
+                </div>
             </header>
             <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
 

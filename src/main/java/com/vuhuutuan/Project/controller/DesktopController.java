@@ -31,6 +31,7 @@ public class DesktopController {
         if (!DesktopLauncher.isDesktop()) {
             return new ModelAndView("redirect:/");
         }
+        UpdateChecker.checkSoon();
         return new ModelAndView("khungphanmem", "framePath", framePath);
     }
 

@@ -68,6 +68,27 @@ public class HoaDon {
     @Column(name = "ma_giao_dich", length = 50, unique = true)
     private String paymentTransId;
 
+    /** Tiền thuế GTGT đã nằm trong tổng tiền; để trống với hóa đơn lập trước khi có tính thuế. */
+    @Column(name = "tien_thue")
+    private Double vatAmount;
+
+    public Double getVatAmount() {
+        return vatAmount;
+    }
+
+    public void setVatAmount(Double vatAmount) {
+        this.vatAmount = vatAmount;
+    }
+
+    /** Thuế tách theo từng mức thuế suất; rỗng nếu hóa đơn không có mặt hàng nào khai thuế. */
+    public List<com.vuhuutuan.Project.service.ThueGtgt.Row> getVatRows() {
+        if (vatAmount == null || chiTiet == null) {
+            return List.of();
+        }
+        var rows = com.vuhuutuan.Project.service.ThueGtgt.breakdown(chiTiet, tongTien);
+        return rows.stream().anyMatch(row -> row.rate() != null) ? rows : List.of();
+    }
+
     // Liên kết 1-N với ChiTietHoaDon
     @OneToMany(mappedBy = "hoaDon", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ChiTietHoaDon> chiTiet;

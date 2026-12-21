@@ -100,8 +100,12 @@
                         <span>Giảm giá điểm thưởng</span>
                         <strong th:text="${'−' + #numbers.formatDecimal(hoaDon.diemThuongDung * 1000, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
                     </div>
+                    <div th:if="${exchange != null}">
+                        <span>Giá trị hàng cũ (<a th:href="@{/tra-hang/{id}(id=${exchange.id})}" th:text="${'phiếu TH' + exchange.id}"></a>)</span>
+                        <strong th:text="${#numbers.formatDecimal(exchange.refundTotal, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                    </div>
                     <div>
-                        <span>Tiền khách đưa</span>
+                        <span th:text="${exchange != null ? 'Khách trả (gồm hàng cũ)' : 'Tiền khách đưa'}">Tiền khách đưa</span>
                         <strong th:text="${hoaDon.tienKhachTra != null ? #numbers.formatDecimal(hoaDon.tienKhachTra, 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}"></strong>
                     </div>
                     <div>
@@ -128,12 +132,52 @@
                 </ul>
             </section>
 
+            <section class="invoice-items" th:if="${!#lists.isEmpty(hoaDon.vatRows)}">
+                <div class="invoice-section-heading">
+                    <h2>Thuế GTGT (đã gồm trong giá)</h2>
+                    <span th:text="${'Tiền thuế ' + #numbers.formatDecimal(hoaDon.vatAmount, 0, 'POINT', 0, 'COMMA') + ' đ'}"></span>
+                </div>
+                <div class="invoice-table-scroll">
+                    <table class="invoice-table">
+                        <thead><tr><th scope="col">Thuế suất</th><th scope="col">Tiền hàng chưa thuế</th><th scope="col">Tiền thuế</th><th scope="col">Cộng</th></tr></thead>
+                        <tbody>
+                            <tr th:each="v : ${hoaDon.vatRows}">
+                                <td th:text="${v.label()}"></td>
+                                <td th:text="${#numbers.formatDecimal(v.net, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                                <td th:text="${#numbers.formatDecimal(v.vat, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                                <td class="invoice-line-total" th:text="${#numbers.formatDecimal(v.gross, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <details class="invoice-items vat-buyer" th:if="${!hoaDon.cancelled}" th:open="${vatInfo != null}">
+                <summary th:text="${vatInfo != null ? 'Khách lấy hóa đơn VAT' : 'Khách cần hóa đơn VAT? Ghi thông tin người mua'}"></summary>
+                <form th:action="@{/hoa-don/{id}/thong-tin-thue(id=${hoaDon.maHoaDon})}" method="post" class="vat-buyer-form">
+                    <div class="form-group"><label for="vat-company">Tên công ty / người mua</label>
+                        <input id="vat-company" name="tenDonVi" maxlength="255" required th:value="${vatInfo?.companyName}"></div>
+                    <div class="form-group"><label for="vat-tax-code">Mã số thuế</label>
+                        <input id="vat-tax-code" name="maSoThue" maxlength="20" th:value="${vatInfo?.taxCode}" placeholder="10 số, 10 số-3 số hoặc 12 số"></div>
+                    <div class="form-group"><label for="vat-address">Địa chỉ</label>
+                        <input id="vat-address" name="diaChi" maxlength="255" th:value="${vatInfo?.address}"></div>
+                    <div class="form-group"><label for="vat-email">Email nhận hóa đơn</label>
+                        <input id="vat-email" name="email" type="email" maxlength="150" th:value="${vatInfo?.email}"></div>
+                    <div class="form-group"><label for="vat-number">Số hóa đơn điện tử (ghi sau khi phát hành)</label>
+                        <input id="vat-number" name="soHoaDon" maxlength="50" th:value="${vatInfo?.issuedNumber}"></div>
+                    <button type="submit" class="btn btn-primary">Lưu thông tin</button>
+                </form>
+                <p class="form-hint">Phần mềm chưa nối với nhà cung cấp hóa đơn điện tử. Thông tin này có trong tệp Excel ở Báo cáo doanh thu để phát hành trên trang của nhà cung cấp.</p>
+            </details>
+
             <footer class="invoice-actions">
                 <a class="btn btn-secondary" th:if="${isAdmin or isManager}" th:href="@{/hoa-don}">Lịch sử hóa đơn</a>
                 <a class="btn btn-secondary" th:if="${isCashier}" th:href="@{/hoa-don/lap}">Quay lại bán hàng</a>
                 <a class="btn btn-secondary" th:href="@{/hoa-don/{id}/pdf(id=${hoaDon.maHoaDon})}">Tải PDF</a>
                 <a class="btn btn-secondary" th:if="${canReturn}"
                    th:href="@{/hoa-don/{id}/tra-hang(id=${hoaDon.maHoaDon})}">Trả hàng</a>
+                <a class="btn btn-secondary" th:if="${canReturn}"
+                   th:href="@{/hoa-don/{id}/doi-hang(id=${hoaDon.maHoaDon})}">Đổi hàng</a>
                 <a class="btn btn-primary" target="_blank" rel="noopener"
                    th:href="@{/hoa-don/{id}/pdf(id=${hoaDon.maHoaDon},in=1)}">In hóa đơn</a>
             </footer>

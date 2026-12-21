@@ -6,6 +6,8 @@ import com.vuhuutuan.Project.repository.AppUserRepository;
 import com.vuhuutuan.Project.config.RememberMeService;
 import com.vuhuutuan.Project.config.SessionAuthInterceptor;
 import com.vuhuutuan.Project.service.AccountService;
+import com.vuhuutuan.Project.service.AuditService;
+import com.vuhuutuan.Project.service.LoginThrottle;
 import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -23,13 +25,19 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final AccountService accountService;
     private final RememberMeService rememberMeService;
+    private final LoginThrottle loginThrottle;
+    private final AuditService auditService;
 
     public AuthController(
             AppUserRepository appUserRepository,
             PasswordEncoder passwordEncoder,
             AccountService accountService,
-            RememberMeService rememberMeService
+            RememberMeService rememberMeService,
+            LoginThrottle loginThrottle,
+            AuditService auditService
     ) {
+        this.loginThrottle = loginThrottle;
+        this.auditService = auditService;
         this.appUserRepository = appUserRepository;
         this.passwordEncoder = passwordEncoder;
         this.accountService = accountService;
@@ -46,11 +54,14 @@ public class AuthController {
     }
 
     @GetMapping("/dang-nhap")
-    public String login(HttpSession session) {
+    public String login(@RequestParam(name = "wait", required = false) String wait, HttpSession session, Model model) {
         // Đã đăng nhập (kể cả nhờ "ghi nhớ đăng nhập") thì vào thẳng trang làm việc.
         SessionUser user = (SessionUser) session.getAttribute(SessionAuthInterceptor.SESSION_USER_ATTRIBUTE);
         if (user != null) {
             return "redirect:" + defaultPage(user);
+        }
+        if (wait != null && wait.matches("\\d{1,4}")) {
+            model.addAttribute("waitSeconds", Math.min(900, Integer.parseInt(wait)));
         }
         return "taikhoandangnhap";
     }
@@ -65,9 +76,23 @@ public class AuthController {
             HttpSession session
     ) {
         AppUser account = appUserRepository.findByUsernameIgnoreCase(username.trim()).orElse(null);
-        if (account == null || !passwordEncoder.matches(password, account.getPasswordHash())) {
+        String passwordHash = account == null ? null : account.getPasswordHash();
+        long wait = loginThrottle.secondsToWait(username, passwordHash);
+        if (wait > 0) {
+            return "redirect:/dang-nhap?wait=" + wait;
+        }
+        if (account == null || !passwordEncoder.matches(password, passwordHash)) {
+            wait = loginThrottle.recordFailure(username, passwordHash);
+            if (wait > 0) {
+                if (account != null) {
+                    auditService.log("Tạm chặn đăng nhập", account.getUsername(),
+                            "Nhập sai mật khẩu nhiều lần, chặn " + wait / 60 + " phút.");
+                }
+                return "redirect:/dang-nhap?wait=" + wait;
+            }
             return "redirect:/dang-nhap?error";
         }
+        loginThrottle.recordSuccess(username);
         // Chỉ báo rõ lý do khi đã nhập đúng mật khẩu, để người ngoài không dò được trạng thái tài khoản.
         if (account.isDeleted()) {
             return "redirect:/dang-nhap?deleted";

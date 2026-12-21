@@ -24,6 +24,7 @@ CREATE TABLE `chi_tiet_hoa_don` (
   `gia_tai_thoi_diem` double DEFAULT NULL,
   `gia_von_tai_thoi_diem` double DEFAULT NULL,
   `ma_lo_hang` bigint DEFAULT NULL,
+  `thue_suat` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `fk_cthd_mat_hang` (`ma_mat_hang`),
   KEY `idx_cthd_invoice` (`ma_hoa_don`),
@@ -88,6 +89,7 @@ CREATE TABLE `hoa_don` (
   `giam_gia_khuyen_mai` double DEFAULT NULL,
   `khuyen_mai_ap_dung` varchar(500) DEFAULT NULL,
   `ma_giam_gia` varchar(30) DEFAULT NULL,
+  `tien_thue` double DEFAULT NULL,
   PRIMARY KEY (`ma_hoa_don`),
   UNIQUE KEY `uk_hoa_don_ma_giao_dich` (`ma_giao_dich`),
   KEY `fk_hoa_don_khach_hang` (`ma_khach_hang`),
@@ -146,7 +148,7 @@ CREATE TABLE IF NOT EXISTS `danh_muc` (
 
 CREATE TABLE `mat_hang` (
   `ma_mat_hang` bigint NOT NULL AUTO_INCREMENT,
-  `ten_mat_hang` varchar(40) NOT NULL,
+  `ten_mat_hang` varchar(150) NOT NULL,
   `loai_mat_hang` varchar(50) DEFAULT NULL,
   `ma_danh_muc` bigint DEFAULT NULL,
   `ma_vach` varchar(50) DEFAULT NULL,
@@ -163,6 +165,7 @@ CREATE TABLE `mat_hang` (
   `thoi_gian_ket_thuc_km` datetime DEFAULT NULL,
   `quantity_in_stock` int NOT NULL DEFAULT '0',
   `da_xoa_luc` datetime DEFAULT NULL,
+  `thue_suat` int DEFAULT NULL,
   PRIMARY KEY (`ma_mat_hang`),
   UNIQUE KEY `uk_mat_hang_ma_vach` (`ma_vach`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -315,6 +318,7 @@ CREATE TABLE IF NOT EXISTS `tra_hang` (
   `tong_tien_hoan` double NOT NULL,
   `phuong_thuc_hoan` varchar(20) NOT NULL,
   `diem_thu_hoi` int NOT NULL DEFAULT '0',
+  `ma_hoa_don_doi` bigint DEFAULT NULL,
   PRIMARY KEY (`ma_tra_hang`),
   KEY `idx_tra_hang_thoi_gian` (`thoi_gian`),
   KEY `idx_tra_hang_hoa_don` (`ma_hoa_don`),
@@ -410,4 +414,38 @@ CREATE TABLE IF NOT EXISTS `nhat_ky` (
   PRIMARY KEY (`ma_nhat_ky`),
   KEY `idx_nhat_ky_thoi_gian` (`thoi_gian`),
   KEY `idx_nhat_ky_tai_khoan` (`ma_tai_khoan`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Ảnh mặt hàng (để riêng bảng cho nhẹ danh sách mặt hàng)
+CREATE TABLE IF NOT EXISTS `anh_mat_hang` (
+  `ma_mat_hang` bigint NOT NULL,
+  `du_lieu` mediumblob NOT NULL,
+  `cap_nhat` datetime NOT NULL,
+  PRIMARY KEY (`ma_mat_hang`),
+  CONSTRAINT `fk_anh_mat_hang` FOREIGN KEY (`ma_mat_hang`) REFERENCES `mat_hang` (`ma_mat_hang`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Giỏ hàng thu ngân tạm giữ
+CREATE TABLE IF NOT EXISTS `hoa_don_tam` (
+  `ma_hoa_don_tam` bigint NOT NULL AUTO_INCREMENT,
+  `ten_dang_nhap` varchar(50) NOT NULL,
+  `ghi_chu` varchar(100) DEFAULT NULL,
+  `du_lieu` text NOT NULL,
+  `so_mat_hang` int NOT NULL,
+  `tam_tinh` double NOT NULL DEFAULT '0',
+  `thoi_gian` datetime NOT NULL,
+  PRIMARY KEY (`ma_hoa_don_tam`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Thông tin người mua khi khách cần hóa đơn VAT
+CREATE TABLE IF NOT EXISTS `thong_tin_xuat_hoa_don` (
+  `ma_hoa_don` bigint NOT NULL,
+  `ten_don_vi` varchar(255) DEFAULT NULL,
+  `ma_so_thue` varchar(20) DEFAULT NULL,
+  `dia_chi` varchar(255) DEFAULT NULL,
+  `email` varchar(150) DEFAULT NULL,
+  `so_hoa_don_dien_tu` varchar(50) DEFAULT NULL,
+  `cap_nhat` datetime NOT NULL,
+  PRIMARY KEY (`ma_hoa_don`),
+  CONSTRAINT `fk_ttxhd_hoa_don` FOREIGN KEY (`ma_hoa_don`) REFERENCES `hoa_don` (`ma_hoa_don`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

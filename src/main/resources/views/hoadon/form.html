@@ -6,6 +6,10 @@
         <section>
             <div class="page-heading invoice-page-heading-compat">
                 <h1>Lập hóa đơn</h1>
+                <div class="page-heading-actions" th:if="${!#lists.isEmpty(matHangs)}">
+                    <button type="button" class="btn btn-secondary" id="hold-cart">Tạm giữ</button>
+                    <button type="button" class="btn btn-secondary" id="open-held">Đang giữ (<span id="held-count">0</span>)</button>
+                </div>
             </div>
             <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
             <div th:if="${shiftOpen != null and !shiftOpen}" class="message info shift-reminder">
@@ -60,7 +64,7 @@
                                             <select class="product-select" th:id="${'product-' + row.index}" th:field="*{lines[__${row.index}__].productId}">
                                                 <option value="">-- Chọn mặt hàng --</option>
                                                 <option th:each="mh : ${matHangs}" th:value="${mh.maMatHang}"
-                                                        th:attr="data-price=${giaMatHangs[mh.maMatHang]},data-barcode=${mh.maVach},data-stock=${mh.quantityInStock},data-unit=${mh.donViGia},data-weighted=${mh.banTheoCan},data-bulk-unit=${mh.coDonViLon ? mh.donViLon : ''},data-bulk-factor=${mh.coDonViLon ? mh.heSoQuyDoi : 1}"
+                                                        th:attr="data-price=${giaMatHangs[mh.maMatHang]},data-barcode=${mh.maVach},data-image=${anhMatHang[mh.maMatHang]},data-stock=${mh.quantityInStock},data-unit=${mh.donViGia},data-weighted=${mh.banTheoCan},data-bulk-unit=${mh.coDonViLon ? mh.donViLon : ''},data-bulk-factor=${mh.coDonViLon ? mh.heSoQuyDoi : 1}"
                                                         th:text="${mh.tenMatHang + ' (còn ' + mh.tonKhoHienThi + ')'}"></option>
                                             </select>
                                         </td>
@@ -160,6 +164,31 @@
                 </div>
             </form>
 
+            <dialog th:if="${!#lists.isEmpty(matHangs)}" class="app-dialog" id="hold-dialog" aria-labelledby="hold-title"
+                    th:attr="data-url=@{/hoa-don/tam},data-csrf=${csrfToken}">
+                <form id="hold-form">
+                    <div class="app-dialog-header"><h2 id="hold-title">Tạm giữ hóa đơn</h2>
+                        <p>Cất giỏ hàng này để tính tiền cho khách khác, lấy lại sau. Hàng tạm giữ chưa trừ kho.</p></div>
+                    <div class="app-dialog-body">
+                        <div class="form-group"><label for="hold-note">Ghi chú để nhớ khách (không bắt buộc)</label>
+                            <input id="hold-note" type="text" maxlength="100" autocomplete="off" placeholder="Ví dụ: chị áo đỏ quên ví"></div>
+                        <p class="field-error" id="hold-error" role="alert"></p>
+                    </div>
+                    <div class="app-dialog-actions">
+                        <button type="button" class="btn btn-secondary" data-close>Quay lại</button>
+                        <button type="submit" class="btn btn-primary">Tạm giữ</button>
+                    </div>
+                </form>
+            </dialog>
+            <dialog th:if="${!#lists.isEmpty(matHangs)}" class="app-dialog" id="held-dialog" aria-labelledby="held-title">
+                <div class="app-dialog-header"><h2 id="held-title">Hóa đơn đang tạm giữ</h2></div>
+                <div class="app-dialog-body">
+                    <p class="field-error" id="held-error" role="alert"></p>
+                    <ul class="held-list" id="held-list"></ul>
+                </div>
+                <div class="app-dialog-actions"><button type="button" class="btn btn-secondary" data-close>Đóng</button></div>
+            </dialog>
+
             <template th:if="${!#lists.isEmpty(matHangs)}" id="line-template">
                 <tr class="invoice-line">
                     <td class="invoice-row-number"></td>
@@ -167,7 +196,7 @@
                         <select class="product-select" name="lines[__index__].productId">
                             <option value="">-- Chọn mặt hàng --</option>
                             <option th:each="mh : ${matHangs}" th:value="${mh.maMatHang}"
-                                    th:attr="data-price=${giaMatHangs[mh.maMatHang]},data-barcode=${mh.maVach},data-stock=${mh.quantityInStock},data-unit=${mh.donViGia},data-weighted=${mh.banTheoCan},data-bulk-unit=${mh.coDonViLon ? mh.donViLon : ''},data-bulk-factor=${mh.coDonViLon ? mh.heSoQuyDoi : 1}"
+                                    th:attr="data-price=${giaMatHangs[mh.maMatHang]},data-barcode=${mh.maVach},data-image=${anhMatHang[mh.maMatHang]},data-stock=${mh.quantityInStock},data-unit=${mh.donViGia},data-weighted=${mh.banTheoCan},data-bulk-unit=${mh.coDonViLon ? mh.donViLon : ''},data-bulk-factor=${mh.coDonViLon ? mh.heSoQuyDoi : 1}"
                                     th:text="${mh.tenMatHang + ' (còn ' + mh.tonKhoHienThi + ')'}"></option>
                         </select>
                     </td>
@@ -340,6 +369,16 @@
                     const quantityInput = row.querySelector('.quantity-input');
                     const weighted = option && option.dataset.weighted === 'true';
                     const bulkUnit = option ? option.dataset.bulkUnit || '' : '';
+                    let thumb = row.querySelector('.line-thumb');
+                    if (option && option.dataset.image) {
+                        if (!thumb) {
+                            thumb = Object.assign(document.createElement('img'), { className: 'line-thumb', alt: '' });
+                            select.before(thumb);
+                        }
+                        thumb.src = option.dataset.image;
+                    } else if (thumb) {
+                        thumb.remove();
+                    }
                     const previous = unitSelect.value || unitSelect.dataset.value || '';
                     unitSelect.dataset.value = '';
                     unitSelect.innerHTML = '';
@@ -477,6 +516,10 @@
                 const renumberLines = () => {
                     lineContainer.querySelectorAll('.invoice-line').forEach((row, index) => {
                         row.querySelector('.invoice-row-number').textContent = index + 1;
+                        // Đánh lại số thứ tự khi xóa dòng ở giữa, để hai dòng không trùng tên ô.
+                        row.querySelectorAll('[name^="lines["]').forEach((input) => {
+                            input.name = input.name.replace(/^lines\[\w*\]/, 'lines[' + index + ']');
+                        });
                     });
                 };
                 const stepQuantity = (row, direction) => {
@@ -540,6 +583,161 @@
                 paymentMethod.addEventListener('change', updateInvoiceTotals);
                 updateInvoiceTotals();
 
+                // Tạm giữ giỏ hàng và lấy lại.
+                (() => {
+                    const holdDialog = document.getElementById('hold-dialog');
+                    const heldDialog = document.getElementById('held-dialog');
+                    const holdNote = document.getElementById('hold-note');
+                    const holdError = document.getElementById('hold-error');
+                    const heldError = document.getElementById('held-error');
+                    const heldList = document.getElementById('held-list');
+                    const url = holdDialog.dataset.url;
+                    const call = async (path, body) => {
+                        const response = await fetch(url + path, body === undefined
+                            ? { headers: { 'Accept': 'application/json' } }
+                            : { method: 'POST', body: JSON.stringify(body),
+                                headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': holdDialog.dataset.csrf } });
+                        const isJson = (response.headers.get('Content-Type') || '').includes('json');
+                        const data = isJson ? await response.json() : {};
+                        if (!response.ok || !isJson) {
+                            throw new Error(data.error || 'Phiên làm việc đã hết. Hãy tải lại trang rồi thử lại.');
+                        }
+                        return data;
+                    };
+                    const message = (error) => error instanceof TypeError ? 'Mất kết nối. Hãy thử lại.' : error.message;
+                    const cartLines = () => Array.from(lineContainer.querySelectorAll('.invoice-line')).map((row) => ({
+                        productId: Number(row.querySelector('.product-select').value) || null,
+                        quantity: Number(row.querySelector('.quantity-input').value) || null,
+                        unit: row.querySelector('.unit-select').value || ''
+                    })).filter((line) => line.productId);
+                    const clearCart = () => {
+                        lineContainer.innerHTML = '';
+                        customerSearch.value = '';
+                        customerSearch.dispatchEvent(new Event('input'));
+                        customerSelect.value = '';
+                        customerSelect.dispatchEvent(new Event('change'));
+                        voucherInput.value = '';
+                        paymentMethod.value = '';
+                        document.getElementById('cashTendered').value = '';
+                        nonCashPaymentConfirmed.checked = false;
+                        updateCashInput();
+                    };
+                    const refresh = async () => {
+                        const held = await call('');
+                        document.getElementById('held-count').textContent = held.length;
+                        heldList.innerHTML = '';
+                        held.forEach((item) => {
+                            const row = document.createElement('li');
+                            const info = document.createElement('div');
+                            const title = document.createElement('strong');
+                            title.textContent = item.note || 'Không ghi chú';
+                            const detail = document.createElement('small');
+                            detail.textContent = item.lineCount + ' mặt hàng · ' + formatMoney(item.total) + ' · '
+                                + new Date(item.createdAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })
+                                + ' · ' + item.username;
+                            info.append(title, detail);
+                            const take = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-primary', textContent: 'Lấy lại' });
+                            const drop = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-danger', textContent: 'Xóa' });
+                            take.addEventListener('click', () => resume(item.id, take));
+                            drop.addEventListener('click', async () => {
+                                // Bấm hai lần mới xóa, tránh bấm nhầm mất giỏ của khách.
+                                if (!drop.dataset.sure) {
+                                    drop.dataset.sure = '1';
+                                    drop.textContent = 'Bấm lần nữa để xóa';
+                                    return;
+                                }
+                                try { await call('/' + item.id + '/xoa', {}); await refresh(); } catch (error) { heldError.textContent = message(error); }
+                            });
+                            row.append(info, take, drop);
+                            heldList.append(row);
+                        });
+                        if (!held.length) {
+                            heldList.innerHTML = '<li class="held-empty">Không có hóa đơn nào đang tạm giữ.</li>';
+                        }
+                    };
+                    const resume = async (id, button) => {
+                        if (cartLines().length) {
+                            heldError.textContent = 'Giỏ đang lập còn hàng. Hãy lưu hoặc tạm giữ giỏ này trước.';
+                            return;
+                        }
+                        button.disabled = true;
+                        try {
+                            const cart = await call('/' + id + '/lay', {});
+                            clearCart();
+                            const missing = [];
+                            cart.lines.forEach((line) => {
+                                if (!lineTemplate.content.querySelector('option[value="' + line.productId + '"]')) {
+                                    missing.push(line.productId);
+                                    return;
+                                }
+                                document.getElementById('add-line').click();
+                                const row = lineContainer.querySelector('.invoice-line:last-child');
+                                row.querySelector('.product-select').value = String(line.productId);
+                                syncLineUnit(row);
+                                if (line.unit === 'lon') row.querySelector('.unit-select').value = 'lon';
+                                row.querySelector('.quantity-input').value = line.quantity ?? '';
+                            });
+                            if (cart.customerId) {
+                                customerSelect.value = String(cart.customerId);
+                                if (customerSelect.selectedIndex < 0) customerSelect.value = '';
+                                customerSelect.dispatchEvent(new Event('change'));
+                                if (customerSelect.value) pointsToRedeem.value = cart.points || 0;
+                            }
+                            voucherInput.value = cart.voucher || '';
+                            updateInvoiceTotals();
+                            heldDialog.close();
+                            showBarcodeFeedback(missing.length
+                                ? 'Đã lấy lại hóa đơn, nhưng ' + missing.length + ' mặt hàng đã hết hoặc ngừng bán. Hãy báo khách.'
+                                : 'Đã lấy lại hóa đơn tạm giữ.', !missing.length);
+                            refresh().catch(() => {});
+                        } catch (error) {
+                            heldError.textContent = message(error);
+                            button.disabled = false;
+                        }
+                    };
+                    document.getElementById('hold-cart').addEventListener('click', () => {
+                        if (!cartLines().length) {
+                            showBarcodeFeedback('Giỏ hàng đang trống, chưa có gì để tạm giữ.', false);
+                            return;
+                        }
+                        holdError.textContent = '';
+                        holdNote.value = customerSelect.value ? customerSelect.selectedOptions[0].text : '';
+                        holdDialog.showModal();
+                        holdNote.focus();
+                    });
+                    document.getElementById('hold-form').addEventListener('submit', async (event) => {
+                        event.preventDefault();
+                        const button = event.target.querySelector('button[type="submit"]');
+                        if (button.disabled) return;
+                        button.disabled = true;
+                        try {
+                            await call('', { note: holdNote.value, total: Math.max(0, cartSubtotal() - promoDiscount), cart: {
+                                customerId: Number(customerSelect.value) || null,
+                                points: Number(pointsToRedeem.value) || 0,
+                                voucher: voucherInput.value.trim(),
+                                lines: cartLines()
+                            } });
+                            clearCart();
+                            document.getElementById('add-line').click();
+                            holdDialog.close();
+                            showBarcodeFeedback('Đã tạm giữ. Bấm “Đang giữ” để lấy lại.', true);
+                            barcodeInput.focus();
+                            refresh().catch(() => {});
+                        } catch (error) {
+                            holdError.textContent = message(error);
+                        } finally {
+                            button.disabled = false;
+                        }
+                    });
+                    document.getElementById('open-held').addEventListener('click', () => {
+                        heldError.textContent = '';
+                        heldDialog.showModal();
+                        refresh().catch((error) => { heldError.textContent = message(error); });
+                    });
+                    [holdDialog, heldDialog].forEach((dialog) => dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close()));
+                    refresh().catch(() => {});
+                })();
+
                 // Quét mã vạch: máy quét gõ mã rồi nhấn Enter như bàn phím.
                 const barcodeInput = document.getElementById('barcode-scan');
                 const barcodeFeedback = document.getElementById('barcode-feedback');
@@ -564,7 +762,17 @@
                     if (!code) {
                         return;
                     }
-                    const option = productsByBarcode.get(code.toLowerCase());
+                    let option = productsByBarcode.get(code.toLowerCase());
+                    // Tem gói hàng cân sẵn: 21 + mã mặt hàng (5 số) + số gam (5 số) + số kiểm tra.
+                    let packedGrams = 0;
+                    if (!option && /^21\d{11}$/.test(code)) {
+                        const sum = Array.from(code.slice(0, 12)).reduce((s, digit, i) => s + Number(digit) * (i % 2 ? 3 : 1), 0);
+                        const packed = lineTemplate.content.querySelector('option[value="' + Number(code.slice(2, 7)) + '"]');
+                        if ((10 - sum % 10) % 10 === Number(code[12]) && packed && packed.dataset.weighted === 'true') {
+                            option = packed;
+                            packedGrams = Number(code.slice(7, 12));
+                        }
+                    }
                     if (!option) {
                         showBarcodeFeedback('Không tìm thấy mã vạch ' + code + ' trong các mặt hàng còn bán được.', false);
                         return;
@@ -584,7 +792,14 @@
                         syncLineUnit(row);
                     }
                     const quantityInput = row.querySelector('.quantity-input');
-                    if (weighted) {
+                    if (packedGrams) {
+                        const total = Math.round((isNew ? 0 : Number(quantityInput.value || 0)) * 1000) + packedGrams;
+                        quantityInput.value = String(total / 1000);
+                        updateInvoiceTotals();
+                        const enough = total <= Number(option.dataset.stock || 0);
+                        showBarcodeFeedback(enough ? 'Đã thêm ' + name + ' gói ' + formatNumber(packedGrams / 1000) + ' kg.'
+                            : name + ': ' + formatNumber(total / 1000) + ' kg vượt tồn kho.', enough);
+                    } else if (weighted) {
                         // Hàng cân ký: không cộng dồn theo lần quét, thu ngân nhập số kg trên cân.
                         if (isNew) {
                             quantityInput.value = '';

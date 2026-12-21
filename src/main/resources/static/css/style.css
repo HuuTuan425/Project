@@ -5557,3 +5557,56 @@ body.auth-page {
 .export-line-table th:nth-child(3) { width: 18%; }
 .export-line-table th:nth-child(4) { width: 18%; }
 .export-line-table th:nth-child(5) { width: 70px; text-align: center; }
+
+/* Sao lưu, nhập Excel, in tem, ảnh mặt hàng, đổi hàng, tạm giữ hóa đơn, thuế */
+.panel-card { margin: 0 0 18px; padding: 20px 22px; border: 1px solid var(--color-border); border-radius: 14px; background: #fff; }
+.panel-card h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.panel-card p { margin: 0 0 12px; line-height: 1.55; }
+.panel-card .form-hint { margin: 10px 0 0; }
+.panel-card code { overflow-wrap: anywhere; }
+.panel-danger { border-color: #fecaca; }
+.panel-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.panel-actions form { margin: 0; }
+.restore-form { max-width: 460px; }
+.checkbox-label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.checkbox-label input[type="checkbox"] { width: auto; min-height: 0; margin: 0; }
+.checkbox-label[hidden] { display: none; }
+.import-message { display: block; margin-top: 4px; color: #b91c1c; }
+
+.label-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-bottom: 8px; }
+.label-toolbar .form-group { margin: 0; }
+.label-toolbar .form-group[hidden] { display: none; }
+.label-toolbar .label-search { flex: 1 1 220px; }
+.label-table .return-input { width: 130px; }
+.label-table .label-count { width: 90px; }
+
+.product-name-cell { display: flex; align-items: center; gap: 10px; }
+.product-thumb { flex: none; width: 40px; height: 40px; border: 1px solid var(--color-border); border-radius: 8px; object-fit: contain; background: #fff; }
+.product-image-field { display: flex; align-items: flex-start; gap: 14px; }
+.product-image-field > div { min-width: 0; flex: 1; }
+.product-image-preview { flex: none; width: 96px; height: 96px; border: 1px solid var(--color-border); border-radius: 10px; object-fit: contain; background: #fff; }
+.product-image-preview[hidden] { display: none; }
+.line-thumb { float: left; width: 38px; height: 38px; margin-right: 8px; border-radius: 6px; object-fit: contain; background: #fff; }
+.line-thumb + .product-select { width: calc(100% - 46px); min-width: 0; }
+
+.held-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.held-list li { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--color-border); border-radius: 10px; }
+.held-list li > div { flex: 1; min-width: 0; }
+.held-list small { display: block; margin-top: 3px; color: #64748b; }
+.held-list .held-empty { border: 0; color: #64748b; }
+
+.exchange-add { display: flex; gap: 10px; max-width: 520px; margin: 0 0 8px; }
+.exchange-add input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; }
+.exchange-unit { width: auto; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; }
+.exchange-payment { min-width: 0; }
+.exchange-payment [hidden], .invoice-payment-summary [hidden] { display: none !important; }
+
+.vat-buyer { padding: 14px 18px; }
+.vat-buyer summary { cursor: pointer; font-weight: 600; }
+.vat-buyer-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: end; gap: 12px; margin-top: 14px; }
+.vat-buyer-form .form-group { margin: 0; }
+.import-message.is-neutral { color: var(--color-text-muted, #64748b); }
+td.text-nowrap { white-space: nowrap; }
+.bulk-unit-row { display: flex; align-items: center; gap: 8px; }
+.bulk-unit-row input { flex: 1; min-width: 0; }
+#exchange-form .invoice-items + .invoice-items, #exchange-form .invoice-totals { margin-top: 24px; }

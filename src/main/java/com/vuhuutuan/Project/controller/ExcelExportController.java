@@ -51,6 +51,10 @@ public class ExcelExportController {
     private final CongNoService congNoService;
     private final ChiTietHoaDonRepository chiTietHoaDonRepository;
     private final ProductBatchRepository productBatchRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.repository.ThongTinXuatHoaDonRepository thongTinXuatHoaDonRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.repository.TraHangRepository traHangRepository;
 
     public ExcelExportController(HoaDonService hoaDonService, MatHangService matHangService,
                                  NhanSuService nhanSuService, CongNoService congNoService,
@@ -140,6 +144,72 @@ public class ExcelExportController {
                             money(row.getRevenue()));
                 });
         return file(excel, "bao-cao-doanh-thu-" + from + "-den-" + to + ".xlsx");
+    }
+
+    /** Chi tiết từng dòng hàng kèm thông tin người mua để nhập vào phần mềm hóa đơn điện tử. */
+    @GetMapping("/hoa-don/bao-cao/thue/excel")
+    @Transactional(readOnly = true)
+    public ResponseEntity<byte[]> vat(@RequestParam LocalDate tuNgay, @RequestParam LocalDate denNgay) {
+        LocalDate from = tuNgay.isAfter(denNgay) ? denNgay : tuNgay;
+        LocalDate to = tuNgay.isAfter(denNgay) ? tuNgay : denNgay;
+        DateTimeFormatter day = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        String period = "Từ " + from.format(day) + " đến " + to.format(day);
+        ExcelWriter excel = new ExcelWriter();
+        ExcelWriter.Sheet summary = excel.sheet("Thuế đầu ra", "THUẾ GTGT ĐẦU RA",
+                period + " · Tách từ giá bán đã gồm thuế · Xuất lúc " + LocalDateTime.now().format(STAMP),
+                "Thuế suất", "Bán ra", "Khách trả lại", "Tiền hàng chưa thuế", "Tiền thuế").widths(18, 18, 18, 22, 18);
+        double totalVat = 0;
+        for (var row : hoaDonService.vatReport(from, to)) {
+            summary.row(row.label(), money(row.salesGross()), money(row.returnGross()), money(row.net()), money(row.vat()));
+            totalVat += row.vat();
+        }
+        summary.row(bold("Cộng"), null, null, null, bold(money(totalVat)));
+
+        ExcelWriter.Sheet lines = excel.sheet("Chi tiết hóa đơn", "CHI TIẾT ĐỂ PHÁT HÀNH HÓA ĐƠN ĐIỆN TỬ",
+                period + " · Tiền đã trừ khuyến mãi và điểm thưởng · Không gồm hóa đơn đã hủy",
+                "Mã HĐ", "Thời gian", "Người mua", "Tên đơn vị", "Mã số thuế", "Địa chỉ", "Email", "Thanh toán",
+                "Tên hàng", "Đơn vị", "Số lượng", "Đơn giá chưa thuế", "Tiền hàng chưa thuế", "Thuế suất", "Tiền thuế",
+                "Cộng", "Có hàng trả lại", "Số HĐĐT")
+                .widths(10, 17, 22, 28, 15, 28, 22, 14, 32, 10, 11, 16, 18, 14, 14, 16, 14, 14);
+        List<HoaDon> invoices = hoaDonService.searchHistory(null, null, from.atStartOfDay(),
+                to.plusDays(1).atStartOfDay(), false,
+                PageRequest.of(0, MAX_INVOICES, Sort.by(Sort.Direction.ASC, "thoiGianThanhToan"))).getContent();
+        Map<Long, com.vuhuutuan.Project.model.ThongTinXuatHoaDon> buyers = new HashMap<>();
+        thongTinXuatHoaDonRepository.findAllById(invoices.stream().map(HoaDon::getMaHoaDon).toList())
+                .forEach(info -> buyers.put(info.getInvoiceId(), info));
+        java.util.Set<Long> returned = new java.util.HashSet<>(traHangRepository.findInvoiceIdsWithReturns());
+        for (HoaDon invoice : invoices) {
+            var buyer = buyers.get(invoice.getMaHoaDon());
+            double[] amounts = com.vuhuutuan.Project.service.ThueGtgt.allocate(invoice.getChiTiet(), invoice.getTongTien());
+            // Một mặt hàng xuất từ nhiều lô được gộp lại thành một dòng.
+            Map<String, double[]> merged = new java.util.LinkedHashMap<>();
+            Map<String, com.vuhuutuan.Project.model.ChiTietHoaDon> sample = new HashMap<>();
+            int index = 0;
+            for (var line : invoice.getChiTiet()) {
+                String key = line.getMatHang().getMaMatHang() + "|" + line.getThueSuat();
+                double[] sums = merged.computeIfAbsent(key, ignored -> new double[2]);
+                sums[0] += line.getSoLuong();
+                sums[1] += amounts[index++];
+                sample.putIfAbsent(key, line);
+            }
+            merged.forEach((key, sums) -> {
+                var line = sample.get(key);
+                MatHang product = line.getMatHang();
+                double quantity = sums[0] / product.getHeSoGia();
+                double vat = com.vuhuutuan.Project.service.ThueGtgt.vatOf(sums[1], line.getThueSuat());
+                double net = sums[1] - vat;
+                lines.row(invoice.getMaHoaDon(), invoice.getThoiGianThanhToan(),
+                        invoice.getKhachHang() == null ? "Khách lẻ" : invoice.getKhachHang().getHoTen(),
+                        buyer == null ? null : buyer.getCompanyName(), buyer == null ? null : buyer.getTaxCode(),
+                        buyer == null ? null : buyer.getAddress(), buyer == null ? null : buyer.getEmail(),
+                        invoice.getPhuongThucThanhToan() == null ? "" : invoice.getPhuongThucThanhToan().getDisplayName(),
+                        product.getTenMatHang(), product.getDonViGia(), quantity,
+                        quantity <= 0 ? 0.0 : Math.round(net / quantity * 100) / 100.0, money(net),
+                        line.getThueSuat() == null ? "Không tính thuế" : line.getThueSuat() + "%", money(vat), money(sums[1]),
+                        returned.contains(invoice.getMaHoaDon()) ? "Có" : null, buyer == null ? null : buyer.getIssuedNumber());
+            });
+        }
+        return file(excel, "thue-gtgt-" + from + "-den-" + to + ".xlsx");
     }
 
     @GetMapping("/mat-hang/excel")

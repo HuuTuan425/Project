@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Nhập mặt hàng từ Excel')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <h1>Nhập mặt hàng từ Excel</h1>
+                <div class="page-heading-actions"><a class="btn btn-secondary" th:href="@{/mat-hang}">Danh sách hàng hóa</a></div>
+            </div>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+
+            <th:block th:if="${plan == null}">
+                <div class="panel-card">
+                    <h2>1. Lấy tệp</h2>
+                    <p>Nhập hàng mới thì dùng tệp mẫu. Muốn sửa giá, thuế, danh mục cho nhiều mặt hàng cùng lúc thì tải danh sách đang có, sửa rồi nhập lại.</p>
+                    <div class="panel-actions">
+                        <a class="btn btn-secondary" th:href="@{/mat-hang/nhap-excel/mau/excel}">Tải tệp mẫu</a>
+                        <a class="btn btn-secondary" th:href="@{/mat-hang/nhap-excel/dang-co/excel}">Tải danh sách đang có</a>
+                    </div>
+                    <p class="form-hint" th:text="${'Các cột: ' + #strings.listJoin(columns, ', ') + '. Mã vạch bắt đầu bằng số 0 phải để ô dạng Văn bản (Text).'}"></p>
+                </div>
+                <div class="panel-card">
+                    <h2>2. Tải tệp lên để xem trước</h2>
+                    <form th:action="@{/mat-hang/nhap-excel}" method="post" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label for="import-file">Tệp Excel (.xlsx)</label>
+                            <input id="import-file" type="file" name="tep" accept=".xlsx" required>
+                        </div>
+                        <label class="checkbox-label"><input type="checkbox" name="capNhat" value="1"> Cập nhật cả mặt hàng đã có (trùng mã, mã vạch hoặc tên)</label>
+                        <div class="panel-actions"><button type="submit" class="btn btn-primary">Xem trước</button></div>
+                    </form>
+                    <p class="form-hint">Chưa lưu gì ở bước này. Tồn kho không nhập bằng Excel: hàng mới có tồn kho 0 và tăng khi nhận phiếu nhập.</p>
+                </div>
+            </th:block>
+
+            <th:block th:if="${plan != null}">
+                <p class="message info" th:text="${plan.fileName + ': thêm mới ' + plan.toAdd() + ', cập nhật ' + plan.toUpdate() + ', bỏ qua ' + plan.skipped() + ', lỗi ' + plan.errors() + '.'}"></p>
+                <p th:if="${!#lists.isEmpty(plan.newCategories)}" class="message info" th:text="${'Sẽ tạo danh mục mới: ' + #strings.listJoin(plan.newCategories, ', ')}"></p>
+                <p th:if="${plan.errors() > 0}" class="message error">Các dòng lỗi sẽ không được lưu. Có thể lưu phần còn lại, hoặc sửa tệp rồi tải lên lại.</p>
+                <div class="panel-actions">
+                    <form th:if="${plan.toAdd() + plan.toUpdate() > 0}" th:action="@{/mat-hang/nhap-excel/luu}" method="post">
+                        <button type="submit" class="btn btn-success" th:text="${'Lưu ' + (plan.toAdd() + plan.toUpdate()) + ' mặt hàng'}"></button>
+                    </form>
+                    <form th:action="@{/mat-hang/nhap-excel/huy}" method="post"><button type="submit" class="btn btn-secondary">Chọn tệp khác</button></form>
+                </div>
+                <div class="customer-table-scroll">
+                    <table class="customer-table align-middle import-table">
+                        <thead><tr><th class="text-center" scope="col">Dòng</th><th scope="col">Kết quả</th><th scope="col">Tên mặt hàng</th><th scope="col">Mã vạch</th><th scope="col">Danh mục</th><th scope="col">Đơn vị</th><th scope="col">Giá bán</th><th scope="col">Thuế</th></tr></thead>
+                        <tbody>
+                            <tr th:each="i : ${plan.items}">
+                                <td class="text-center" th:text="${i.row}"></td>
+                                <td>
+                                    <span th:switch="${i.action.name()}">
+                                        <span th:case="'THEM'" class="invoice-badge is-paid">Thêm mới</span>
+                                        <span th:case="'CAP_NHAT'" class="invoice-badge is-pending">Cập nhật</span>
+                                        <span th:case="'BO_QUA'" class="invoice-badge">Bỏ qua</span>
+                                        <span th:case="*" class="invoice-badge is-cancelled">Lỗi</span>
+                                    </span>
+                                    <small class="import-message" th:classappend="${i.action.name() == 'BO_QUA'} ? 'is-neutral'" th:if="${!#strings.isEmpty(i.message)}" th:text="${i.message}"></small>
+                                </td>
+                                <td th:text="${i.name}"></td>
+                                <td th:text="${i.barcode}"></td>
+                                <td th:text="${i.category}"></td>
+                                <td th:text="${i.weighted == true ? 'kg' : i.unit} + (${i.bulkUnit != null} ? ${' (' + i.bulkUnit + ' ' + i.bulkFactor + ')'} : '')"></td>
+                                <td class="text-nowrap" th:text="${i.price != null ? #numbers.formatDecimal(i.price, 0, 'POINT', 0, 'COMMA') + ' đ' : ''}"></td>
+                                <td th:text="${i.vat != null ? i.vat + '%' : ''}"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </th:block>
+        </section>
+    </div>
+</body>
+</html>

@@ -143,6 +143,31 @@ nhận sẽ được đánh dấu đã hủy.
 Biên nhận PDF dùng khổ giấy 80 mm và cần cài Arial hoặc Noto Sans trên máy chủ
 ứng dụng để hiển thị tiếng Việt.
 
+## Các chức năng mới từ bản 1.3.0
+
+* **Sao lưu dữ liệu** (Hệ thống → Sao lưu dữ liệu, chỉ quản trị viên): bấm “Tải bản
+  sao lưu” để lấy một tệp .zip, nên chép ra USB hoặc ổ đĩa mạng. Bản .exe tự lưu mỗi
+  ngày một bản vào `%APPDATA%\SieuThi\sao-luu` và giữ 14 bản; bản web không tự lưu.
+  Khôi phục sẽ thay toàn bộ dữ liệu hiện tại, nên làm lúc không có quầy nào bán hàng;
+  phải nhập mật khẩu và gõ KHOI PHUC. Tệp có thông tin khách hàng, không gửi cho
+  người ngoài.
+* **Nhập từ Excel** (Hàng hóa → Nhập từ Excel): tải tệp mẫu, điền, chọn tệp, xem trước
+  rồi bấm lưu. Muốn sửa hàng loạt thì tải danh sách đang có, sửa rồi nhập lại và tích
+  “Cập nhật cả mặt hàng đã có”. Tồn kho không nhập bằng Excel mà qua phiếu nhập.
+* **In tem mã vạch** (Hàng hóa → In tem mã vạch): chọn khổ tem, nhập số tem. Khi in chọn
+  tỷ lệ 100% (Actual size). Hàng chưa có mã vạch được tạo mã riêng. Hàng bán theo cân:
+  nhập số kg để in tem cho gói đã cân, quét ở quầy là ra đúng cân nặng.
+* **Tạm giữ hóa đơn**: ở màn hình bán hàng bấm “Tạm giữ”, sau đó bấm “Đang giữ” để lấy
+  lại ở bất kỳ quầy nào. Hóa đơn tạm giữ chưa trừ kho và tính theo giá lúc lấy lại.
+* **Đổi hàng**: mở hóa đơn cũ, bấm “Đổi hàng”, nhập hàng khách mang đến và hàng mới.
+  Phần mềm lập phiếu trả và hóa đơn mới, chỉ thu hoặc trả phần chênh lệch.
+* **Thuế GTGT**: chọn thuế suất ở trang sửa mặt hàng; giá bán là giá đã gồm thuế. Báo cáo
+  doanh thu có bảng thuế và nút xuất Excel. Phần mềm chưa tự phát hành hóa đơn điện tử:
+  cần dùng tệp Excel này với nhà cung cấp hóa đơn điện tử của siêu thị.
+* **Ảnh mặt hàng**: chọn ảnh ở trang sửa mặt hàng.
+* **Chặn dò mật khẩu**: sai 5 lần thì tài khoản phải chờ 1 phút, sai tiếp thì chờ lâu hơn,
+  tối đa 15 phút. Đặt lại mật khẩu thì vào được ngay.
+
 ### Tài liệu tham khảo
 
 * [Tài liệu chính thức của Apache Maven](https://maven.apache.org/guides/index.html)

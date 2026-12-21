@@ -17,6 +17,20 @@ public interface TraHangRepository extends JpaRepository<TraHang, Long> {
 
     boolean existsByInvoice(HoaDon invoice);
 
+    java.util.Optional<TraHang> findFirstByExchangeInvoice(HoaDon invoice);
+
+    @Query("select distinct t.invoice.maHoaDon from TraHang t")
+    List<Long> findInvoiceIdsWithReturns();
+
+    /** Tiền hoàn theo thuế suất của hàng trả lại: {thuế suất, tổng tiền hoàn}. */
+    @Query("""
+            select l.invoiceLine.thueSuat, sum(l.refundAmount) from ChiTietTraHang l
+            where l.traHang.createdAt >= :fromTime and l.traHang.createdAt < :untilTime
+            group by l.invoiceLine.thueSuat
+            """)
+    List<Object[]> sumRefundsByVatRate(@Param("fromTime") LocalDateTime fromTime,
+                                       @Param("untilTime") LocalDateTime untilTime);
+
     Page<TraHang> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
     Page<TraHang> findByCreatedByIdOrderByCreatedAtDesc(Long userId, Pageable pageable);

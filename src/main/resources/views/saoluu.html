@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Sao lưu dữ liệu')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <h1>Sao lưu dữ liệu</h1>
+            </div>
+            <p th:if="${successMessage}" class="message success" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+            <p th:if="${param.loi}" class="message error">Không tạo được bản sao lưu. Kiểm tra kết nối cơ sở dữ liệu rồi thử lại.</p>
+
+            <div class="panel-card">
+                <h2>Tải bản sao lưu về máy</h2>
+                <p>Gồm toàn bộ mặt hàng, ảnh, hóa đơn, kho, khách hàng, nhân viên. Nên chép tệp ra USB hoặc ổ đĩa mạng, vì tệp để cùng máy sẽ mất nếu hỏng ổ cứng.</p>
+                <a class="btn btn-primary" th:href="@{/sao-luu/tai-ve}">Tải bản sao lưu</a>
+                <p class="form-hint">Tệp có thông tin khách hàng và nhân viên, không gửi cho người ngoài.</p>
+            </div>
+
+            <div class="panel-card">
+                <h2>Bản lưu sẵn trên máy</h2>
+                <p th:if="${desktop}">Mỗi ngày phần mềm tự lưu một bản khi đang mở, giữ 14 bản gần nhất tại <code th:text="${directory}"></code></p>
+                <p th:unless="${desktop}">Bản web không tự sao lưu hằng ngày. Bản lưu trước khi khôi phục chỉ còn tới lần máy chủ khởi động lại, hãy tải về ngay nếu cần.</p>
+                <p th:if="${#lists.isEmpty(files)}" class="report-empty">Chưa có bản lưu nào.</p>
+                <div th:unless="${#lists.isEmpty(files)}" class="customer-table-scroll">
+                    <table class="customer-table align-middle">
+                        <thead><tr><th scope="col">Thời gian</th><th scope="col">Loại</th><th scope="col">Dung lượng</th><th class="text-center" scope="col">Thao tác</th></tr></thead>
+                        <tbody>
+                            <tr th:each="f : ${files}">
+                                <td th:text="${#temporals.format(f.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+                                <td th:text="${f.kind()}"></td>
+                                <td th:text="${f.sizeText()}"></td>
+                                <td><div class="customer-actions">
+                                    <a class="btn btn-sm btn-outline-primary" th:href="@{/sao-luu/ban-luu/tai-ve(ten=${f.name})}">Tải về</a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger use-stored" th:attr="data-name=${f.name}">Khôi phục</button>
+                                </div></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="panel-card panel-danger" id="restore">
+                <h2>Khôi phục dữ liệu</h2>
+                <p><strong>Toàn bộ dữ liệu hiện tại sẽ bị thay bằng dữ liệu trong bản sao lưu.</strong> Hóa đơn, phiếu nhập lập sau thời điểm sao lưu sẽ mất. Nếu phần mềm và trang web dùng chung cơ sở dữ liệu thì cả hai cùng thay đổi. Hãy ngừng bán hàng ở các quầy trước khi làm.</p>
+                <form id="restore-form" th:action="@{/sao-luu/khoi-phuc}" method="post" enctype="multipart/form-data" class="restore-form">
+                    <input type="hidden" name="banLuu" id="restore-stored">
+                    <p id="restore-stored-note" class="message info" hidden></p>
+                    <div class="form-group" id="restore-file-group">
+                        <label for="restore-file">Tệp sao lưu (.zip)</label>
+                        <input id="restore-file" type="file" name="tep" accept=".zip" th:attr="data-max=${maxUpload}">
+                    </div>
+                    <div class="form-group">
+                        <label for="restore-password">Mật khẩu của bạn</label>
+                        <input id="restore-password" type="password" name="matKhau" autocomplete="current-password" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="restore-confirm">Gõ <strong th:text="${confirmText}"></strong> để xác nhận</label>
+                        <input id="restore-confirm" type="text" name="xacNhan" autocomplete="off" required>
+                    </div>
+                    <p id="restore-problem" class="message error" role="alert" hidden></p>
+                    <button type="submit" class="btn btn-danger">Khôi phục dữ liệu</button>
+                </form>
+                <p class="form-hint">Phần mềm tự lưu dữ liệu hiện tại trước khi thay. Nếu có lỗi giữa chừng, dữ liệu hiện tại được giữ nguyên.</p>
+            </div>
+            <script>
+                (() => {
+                    const stored = document.getElementById('restore-stored');
+                    const note = document.getElementById('restore-stored-note');
+                    const fileGroup = document.getElementById('restore-file-group');
+                    const file = document.getElementById('restore-file');
+                    const problem = document.getElementById('restore-problem');
+                    document.querySelectorAll('.use-stored').forEach((button) => button.addEventListener('click', () => {
+                        stored.value = button.dataset.name;
+                        note.textContent = 'Sẽ khôi phục từ bản lưu ' + button.dataset.name;
+                        note.hidden = false;
+                        fileGroup.hidden = true;
+                        file.value = '';
+                        document.getElementById('restore').scrollIntoView({behavior: 'smooth'});
+                        document.getElementById('restore-password').focus({preventScroll: true});
+                    }));
+                    document.getElementById('restore-form').addEventListener('submit', (event) => {
+                        let text = '';
+                        if (!stored.value && !file.files.length) text = 'Hãy chọn tệp sao lưu.';
+                        else if (file.files.length && file.files[0].size > Number(file.dataset.max)) text = 'Tệp lớn hơn mức tải lên cho phép ('
+                            + Math.floor(Number(file.dataset.max) / 1048576) + ' MB). Hãy khôi phục bằng phần mềm cài trên máy.';
+                        problem.textContent = text;
+                        problem.hidden = !text;
+                        if (text) event.preventDefault();
+                    });
+                })();
+            </script>
+        </section>
+    </div>
+</body>
+</html>

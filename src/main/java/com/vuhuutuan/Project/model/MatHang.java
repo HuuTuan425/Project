@@ -17,6 +17,7 @@ public class MatHang {
 
     @Column(name = "ten_mat_hang")
     @NotBlank(message = "Tên mặt hàng không được để trống.")
+    @jakarta.validation.constraints.Size(max = 150, message = "Tên mặt hàng tối đa 150 ký tự.")
     private String tenMatHang;
 
     // Bắt buộc chọn danh mục: kiểm tra ở controller vì form gửi mã danh mục (danhMucId)
@@ -81,6 +82,18 @@ public class MatHang {
 
     @Column(name = "da_xoa_luc")
     private LocalDateTime deletedAt;
+
+    /** Thuế suất GTGT (%): 0, 5, 8, 10; để trống là không tính thuế. Giá bán đã gồm thuế. */
+    @Column(name = "thue_suat")
+    private Integer thueSuat;
+
+    public Integer getThueSuat() {
+        return thueSuat;
+    }
+
+    public void setThueSuat(Integer thueSuat) {
+        this.thueSuat = thueSuat;
+    }
 
     public Integer getTonKhoToiThieu() {
         return tonKhoToiThieu;

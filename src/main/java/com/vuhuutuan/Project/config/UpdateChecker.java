@@ -11,6 +11,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Bản cài đặt .exe: hỏi trang phát hành trên GitHub xem có bản mới hơn không để báo người dùng tải về.
@@ -24,7 +26,10 @@ public final class UpdateChecker {
     /** Chỉ nhận link tải từ đúng trang phát hành của phần mềm. */
     private static final String DOWNLOAD_PREFIX =
             "https://github.com/" + REPOSITORY + "/releases/download/";
-    private static final Duration CHECK_INTERVAL = Duration.ofHours(6);
+    private static final Duration CHECK_INTERVAL = Duration.ofMinutes(30);
+    /** Mở lại cửa sổ liên tục cũng không hỏi GitHub dày hơn mức này (GitHub giới hạn 60 lần mỗi giờ). */
+    private static final Duration MIN_INTERVAL = Duration.ofMinutes(2);
+    private static final Semaphore checkRequests = new Semaphore(0);
 
     public record Update(String version, String downloadUrl, String sha256) {
     }
@@ -39,7 +44,12 @@ public final class UpdateChecker {
         return available;
     }
 
-    /** Kiểm tra ở luồng riêng ngay khi mở phần mềm, rồi lặp lại mỗi 6 giờ. */
+    /** Hỏi lại sớm, ví dụ khi người dùng mở lại cửa sổ trong lúc phần mềm vẫn chạy ngầm. */
+    public static void checkSoon() {
+        checkRequests.release();
+    }
+
+    /** Kiểm tra ở luồng riêng ngay khi mở phần mềm, rồi lặp lại mỗi 30 phút hoặc khi có yêu cầu. */
     static void start() {
         String currentVersion = System.getProperty("app.version", "");
         if (parse(currentVersion) == null) {
@@ -58,7 +68,9 @@ public final class UpdateChecker {
                     logger.info("Chưa kiểm tra được bản mới: {}", exception.toString());
                 }
                 try {
-                    Thread.sleep(CHECK_INTERVAL);
+                    Thread.sleep(MIN_INTERVAL);
+                    checkRequests.tryAcquire(CHECK_INTERVAL.toSeconds(), TimeUnit.SECONDS);
+                    checkRequests.drainPermits();
                 } catch (InterruptedException exception) {
                     return;
                 }

@@ -83,6 +83,30 @@
                            th:text="${'Chưa thể tính lợi nhuận cho ' + summary.detailsWithoutCost + ' dòng hàng từ hóa đơn cũ chưa lưu giá vốn.'}"></small>
                     <small>Chỉ số lợi nhuận chưa trừ chi phí vận hành. Hóa đơn đã hủy không được tính vào doanh thu và lợi nhuận; tiền hoàn cho khách trả hàng được trừ vào doanh thu của ngày trả.</small>
                 </div>
+                <section class="report-chart" aria-labelledby="report-vat-title">
+                    <div class="best-sellers-heading">
+                        <h2 id="report-vat-title">Thuế GTGT đầu ra</h2>
+                        <a class="btn btn-secondary btn-sm" th:href="@{/hoa-don/bao-cao/thue/excel(tuNgay=${tuNgay},denNgay=${denNgay})}">Xuất Excel để phát hành hóa đơn điện tử</a>
+                    </div>
+                    <p th:if="${#lists.isEmpty(vatRows)}" class="report-empty">Chưa có mặt hàng nào khai thuế suất trong các hóa đơn này. Đặt thuế suất ở trang sửa mặt hàng hoặc nhập từ Excel.</p>
+                    <div th:unless="${#lists.isEmpty(vatRows)}" class="report-table-scroll">
+                        <table class="report-table align-middle">
+                            <thead class="table-light"><tr><th scope="col">Thuế suất</th><th scope="col">Bán ra</th><th scope="col">Khách trả lại</th><th scope="col">Tiền hàng chưa thuế</th><th scope="col">Tiền thuế</th></tr></thead>
+                            <tbody>
+                                <tr th:each="v : ${vatRows}">
+                                    <td th:text="${v.label()}"></td>
+                                    <td th:text="${#numbers.formatDecimal(v.salesGross, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                                    <td th:text="${#numbers.formatDecimal(v.returnGross, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                                    <td th:text="${#numbers.formatDecimal(v.net, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                                    <td th:text="${#numbers.formatDecimal(v.vat, 0, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                                </tr>
+                                <tr><td><strong>Cộng tiền thuế</strong></td><td></td><td></td><td></td>
+                                    <td><strong th:text="${#numbers.formatDecimal(vatTotal, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <small class="best-seller-note">Tách từ giá bán đã gồm thuế, theo thuế suất lúc bán. Số liệu để đối chiếu, kế toán kiểm tra trước khi kê khai.</small>
+                </section>
                 <section class="report-chart" aria-labelledby="report-chart-title">
                     <div class="best-sellers-heading">
                         <h2 id="report-chart-title"

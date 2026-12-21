@@ -71,9 +71,19 @@
                 <div></div>
                 <div class="invoice-payment-summary">
                     <div class="invoice-grand-total">
-                        <span>Tổng tiền hoàn cho khách</span>
+                        <span th:text="${traHang.exchangeInvoice != null ? 'Giá trị hàng trả' : 'Tổng tiền hoàn cho khách'}">Tổng tiền hoàn cho khách</span>
                         <strong th:text="${#numbers.formatDecimal(traHang.refundTotal, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
                     </div>
+                    <th:block th:if="${traHang.exchangeInvoice != null}">
+                        <div>
+                            <span>Hàng mới (hóa đơn <a th:href="@{/hoa-don/{id}(id=${traHang.exchangeInvoice.maHoaDon})}" th:text="${traHang.exchangeInvoice.maHoaDon}"></a>)</span>
+                            <strong th:text="${#numbers.formatDecimal(traHang.exchangeInvoice.tongTien, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                        </div>
+                        <div class="invoice-grand-total" th:with="chenh=${traHang.exchangeInvoice.tongTien - traHang.refundTotal}">
+                            <span th:text="${chenh >= 0 ? 'Thu thêm của khách' : 'Trả lại khách'}"></span>
+                            <strong th:text="${#numbers.formatDecimal(chenh >= 0 ? chenh : -chenh, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                        </div>
+                    </th:block>
                 </div>
             </section>
             <p class="form-hint">Hàng trả đã được nhập lại đúng lô đã bán. Nếu hàng bị hỏng, thủ kho lập phiếu xuất hủy cho phần hàng đó.</p>

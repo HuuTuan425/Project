@@ -34,6 +34,8 @@ import java.util.NoSuchElementException;
 public class MatHangController {
     @org.springframework.beans.factory.annotation.Autowired
     private com.vuhuutuan.Project.service.AuditService auditService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.AnhMatHangService anhMatHangService;
 
     private final MatHangService matHangService;
     private final DanhMucRepository danhMucRepository;
@@ -228,6 +230,7 @@ public class MatHangController {
                 .toList();
 
         model.addAttribute("dsMatHang", products);
+        model.addAttribute("anhMatHang", anhMatHangService.urls());
         model.addAttribute("nearestExpiry", nearestExpiry);
         model.addAttribute("q", search);
         model.addAttribute("loc", activeFilter);
@@ -267,10 +270,13 @@ public class MatHangController {
             BindingResult bindingResult,
             @RequestParam(required = false) Long danhMucId,
             @RequestParam(required = false) String from,
+            @RequestParam(name = "anh", required = false) org.springframework.web.multipart.MultipartFile imageFile,
             Model model,
             RedirectAttributes redirectAttributes
     ) {
         boolean fromPurchase = "nhap-hang".equals(from);
+        validateVat(matHang, bindingResult);
+        byte[] image = readImage(imageFile, bindingResult);
         resolveCategory(matHang, danhMucId, bindingResult);
         validatePromotion(matHang, bindingResult);
         validateBarcode(matHang, bindingResult);
@@ -283,6 +289,9 @@ public class MatHangController {
 
         matHang.setQuantityInStock(0);
         matHangService.save(matHang);
+        if (image != null) {
+            anhMatHangService.save(matHang.getMaMatHang(), image);
+        }
         auditService.log("Thêm mặt hàng", "MH " + matHang.getMaMatHang() + " · " + matHang.getTenMatHang(),
                 "Giá bán " + com.vuhuutuan.Project.service.AuditService.vnd(matHang.getGiaBanGoc()) + "/" + matHang.getDonViGia());
         if (fromPurchase) {
@@ -311,9 +320,13 @@ public class MatHangController {
             @Valid @ModelAttribute("matHang") MatHang matHang,
             BindingResult bindingResult,
             @RequestParam(required = false) Long danhMucId,
+            @RequestParam(name = "anh", required = false) org.springframework.web.multipart.MultipartFile imageFile,
+            @RequestParam(name = "xoaAnh", required = false) String removeImage,
             Model model,
             RedirectAttributes redirectAttributes
     ) {
+        validateVat(matHang, bindingResult);
+        byte[] image = readImage(imageFile, bindingResult);
         if (matHang.getMaMatHang() != null && !id.equals(matHang.getMaMatHang())) {
             bindingResult.reject("matHang", "Mã mặt hàng không hợp lệ.");
         }
@@ -332,11 +345,17 @@ public class MatHangController {
         validateUnits(matHang, bindingResult);
         if (bindingResult.hasErrors()) {
             addFormOptions(model);
+            model.addAttribute("anhHienTai", anhMatHangService.urls().get(id));
             return "mathang/form";
         }
 
         String oldPrice = com.vuhuutuan.Project.service.AuditService.vnd(persistedPrice);
         matHangService.save(matHang);
+        if (image != null) {
+            anhMatHangService.save(id, image);
+        } else if (removeImage != null) {
+            anhMatHangService.delete(id);
+        }
         auditService.log("Sửa mặt hàng", "MH " + id + " · " + matHang.getTenMatHang(),
                 java.util.Objects.equals(persistedPrice, matHang.getGiaBanGoc()) ? "Không đổi giá bán"
                         : "Giá bán " + oldPrice + " → " + com.vuhuutuan.Project.service.AuditService.vnd(matHang.getGiaBanGoc()));
@@ -369,6 +388,26 @@ public class MatHangController {
         if (danhMuc == null) {
             bindingResult.rejectValue("danhMuc", "required", "Vui lòng chọn danh mục.");
         }
+    }
+
+    private static void validateVat(MatHang matHang, BindingResult bindingResult) {
+        if (!com.vuhuutuan.Project.service.ThueGtgt.isValidRate(matHang.getThueSuat())) {
+            bindingResult.rejectValue("thueSuat", "invalid", "Thuế suất chỉ nhận 0%, 5%, 8% hoặc 10%.");
+        }
+    }
+
+    private static byte[] readImage(org.springframework.web.multipart.MultipartFile file, BindingResult bindingResult) {
+        if (file == null || file.isEmpty()) {
+            return null;
+        }
+        try {
+            return com.vuhuutuan.Project.service.AnhMatHangService.normalize(file.getBytes());
+        } catch (IllegalArgumentException exception) {
+            bindingResult.reject("anh", exception.getMessage());
+        } catch (java.io.IOException exception) {
+            bindingResult.reject("anh", "Không nhận được ảnh. Hãy chọn lại ảnh.");
+        }
+        return null;
     }
 
     private void validateUnits(MatHang matHang, BindingResult bindingResult) {

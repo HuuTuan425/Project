@@ -22,6 +22,8 @@ import java.nio.charset.StandardCharsets;
 public class ReceiptController {
     private final HoaDonService hoaDonService;
     private final ReceiptPdfService receiptPdfService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.TraHangService traHangService;
 
     public ReceiptController(HoaDonService hoaDonService, ReceiptPdfService receiptPdfService) {
         this.hoaDonService = hoaDonService;
@@ -43,7 +45,7 @@ public class ReceiptController {
             return ResponseEntity.status(403).build();
         }
 
-        byte[] receipt = receiptPdfService.create(invoice);
+        byte[] receipt = receiptPdfService.create(invoice, traHangService.exchangeOf(invoice));
         String filename = "hoa-don-" + invoice.getMaHoaDon() + ".pdf";
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)

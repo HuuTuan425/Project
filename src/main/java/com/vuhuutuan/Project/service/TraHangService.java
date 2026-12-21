@@ -110,8 +110,73 @@ public class TraHangService {
         return page;
     }
 
+    /** Phiếu trả hàng đã đổi lấy hóa đơn này; null nếu là hóa đơn bán thường. */
+    @Transactional(readOnly = true)
+    public TraHang exchangeOf(HoaDon invoice) {
+        return traHangRepository.findFirstByExchangeInvoice(invoice).orElse(null);
+    }
+
+    private record RefundPlan(Map<Long, BigDecimal> lineAmounts, BigDecimal total, boolean returnsEverything) {
+    }
+
+    /** Tiền hoàn: giá lúc bán × tỷ lệ khách thực trả (trừ phần giảm bằng điểm), làm tròn đến đồng. */
+    private RefundPlan planRefund(HoaDon invoice, Map<Long, Integer> quantities, Map<Long, Integer> returned) {
+        BigDecimal ratio = paidRatio(invoice);
+        Map<Long, BigDecimal> amounts = new LinkedHashMap<>();
+        BigDecimal refund = BigDecimal.ZERO;
+        Long lastLine = null;
+        boolean returnsEverything = true;
+        for (ChiTietHoaDon line : invoice.getChiTiet()) {
+            int quantity = quantities.getOrDefault(line.getId(), 0);
+            if (returned.getOrDefault(line.getId(), 0) + quantity < line.getSoLuong()) {
+                returnsEverything = false;
+            }
+            if (quantity > 0) {
+                BigDecimal amount = BigDecimal.valueOf(price(line)).multiply(BigDecimal.valueOf(quantity))
+                        .multiply(ratio).setScale(0, RoundingMode.HALF_UP);
+                amounts.put(line.getId(), amount);
+                refund = refund.add(amount);
+                lastLine = line.getId();
+            }
+        }
+        double refundedBefore = traHangRepository.findByInvoiceOrderByCreatedAtDesc(invoice).stream()
+                .mapToDouble(TraHang::getRefundTotal).sum();
+        BigDecimal paid = BigDecimal.valueOf(invoice.getTongTien() == null ? 0 : invoice.getTongTien());
+        BigDecimal stillRefundable = paid.subtract(BigDecimal.valueOf(refundedBefore)).max(BigDecimal.ZERO);
+        if (lastLine != null && (returnsEverything || refund.compareTo(stillRefundable) > 0)) {
+            // Trả hết hóa đơn: hoàn đúng phần còn lại để tổng tiền hoàn bằng đúng số khách đã trả.
+            amounts.merge(lastLine, stillRefundable.subtract(refund), BigDecimal::add);
+            refund = stillRefundable;
+        }
+        return new RefundPlan(amounts, refund, returnsEverything);
+    }
+
+    /** Tính trước tiền hoàn cho số lượng khách định trả, chưa lưu gì. */
+    @Transactional(readOnly = true)
+    public double quoteRefund(Long invoiceId, Map<Long, Integer> quantities) {
+        HoaDon invoice = hoaDonRepository.findById(invoiceId)
+                .orElseThrow(() -> new NoSuchElementException("Không tìm thấy hóa đơn số " + invoiceId + "."));
+        Map<Long, Integer> returned = returnedByLine(invoiceId);
+        for (ChiTietHoaDon line : invoice.getChiTiet()) {
+            int quantity = quantities.getOrDefault(line.getId(), 0);
+            int remaining = Math.max(0, line.getSoLuong() - returned.getOrDefault(line.getId(), 0));
+            if (quantity < 0 || quantity > remaining) {
+                throw new IllegalArgumentException("\"" + line.getMatHang().getTenMatHang()
+                        + "\" chỉ còn được trả tối đa " + line.getMatHang().formatSoLuong(remaining) + ".");
+            }
+        }
+        return planRefund(invoice, quantities, returned).total().doubleValue();
+    }
+
     @Transactional
     public TraHang createReturn(Long invoiceId, Map<Long, Integer> requested, String reason, String username) {
+        return createReturn(invoiceId, requested, reason, username, null);
+    }
+
+    /** refundMethod = null: hoàn theo đúng phương thức khách đã trả. */
+    @Transactional
+    public TraHang createReturn(Long invoiceId, Map<Long, Integer> requested, String reason, String username,
+                                PaymentMethod refundMethod) {
         String normalizedReason = reason == null ? "" : reason.trim();
         if (normalizedReason.isEmpty() || normalizedReason.length() > 500) {
             throw new IllegalArgumentException("Vui lòng nhập lý do trả hàng (tối đa 500 ký tự).");
@@ -174,45 +239,26 @@ public class TraHangService {
             batch.setRemainingQuantity(Math.addExact(batch.getRemainingQuantity(), entry.getValue()));
         }
 
-        // Tiền hoàn: giá lúc bán × tỷ lệ khách thực trả (trừ phần giảm bằng điểm), làm tròn đến đồng.
-        BigDecimal ratio = paidRatio(invoice);
+        RefundPlan plan = planRefund(invoice, quantities, returned);
+        BigDecimal refund = plan.total();
+        boolean returnsEverything = plan.returnsEverything();
         TraHang traHang = new TraHang();
         traHang.setInvoice(invoice);
         traHang.setCreatedAt(LocalDateTime.now());
         traHang.setCreatedBy(user);
         traHang.setReason(normalizedReason);
-        traHang.setRefundMethod(invoice.getPhuongThucThanhToan() == null
+        traHang.setRefundMethod(refundMethod != null ? refundMethod : invoice.getPhuongThucThanhToan() == null
                 ? PaymentMethod.TIEN_MAT : invoice.getPhuongThucThanhToan());
-        BigDecimal refund = BigDecimal.ZERO;
         for (Map.Entry<Long, Integer> entry : quantities.entrySet()) {
             ChiTietHoaDon line = linesById.get(entry.getKey());
-            BigDecimal amount = BigDecimal.valueOf(price(line)).multiply(BigDecimal.valueOf(entry.getValue()))
-                    .multiply(ratio).setScale(0, RoundingMode.HALF_UP);
             ChiTietTraHang detail = new ChiTietTraHang();
             detail.setTraHang(traHang);
             detail.setInvoiceLine(line);
             detail.setProduct(line.getMatHang());
             detail.setQuantity(entry.getValue());
             detail.setUnitPrice(price(line));
-            detail.setRefundAmount(amount.doubleValue());
+            detail.setRefundAmount(plan.lineAmounts().get(entry.getKey()).doubleValue());
             traHang.getLines().add(detail);
-            refund = refund.add(amount);
-        }
-
-        double refundedBefore = traHangRepository.findByInvoiceOrderByCreatedAtDesc(invoice).stream()
-                .mapToDouble(TraHang::getRefundTotal).sum();
-        BigDecimal paid = BigDecimal.valueOf(invoice.getTongTien() == null ? 0 : invoice.getTongTien());
-        BigDecimal stillRefundable = paid.subtract(BigDecimal.valueOf(refundedBefore)).max(BigDecimal.ZERO);
-        boolean returnsEverything = linesById.values().stream().allMatch(line ->
-                returned.getOrDefault(line.getId(), 0) + quantities.getOrDefault(line.getId(), 0) >= line.getSoLuong());
-        if (returnsEverything || refund.compareTo(stillRefundable) > 0) {
-            // Trả hết hóa đơn: hoàn đúng phần còn lại để tổng tiền hoàn bằng đúng số khách đã trả.
-            if (returnsEverything) {
-                BigDecimal difference = stillRefundable.subtract(refund);
-                ChiTietTraHang last = traHang.getLines().getLast();
-                last.setRefundAmount(BigDecimal.valueOf(last.getRefundAmount()).add(difference).doubleValue());
-            }
-            refund = stillRefundable;
         }
         traHang.setRefundTotal(refund.doubleValue());
 

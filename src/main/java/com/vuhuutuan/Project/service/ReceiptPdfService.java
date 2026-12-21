@@ -7,14 +7,13 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.font.PDType0Font;
+
 import org.springframework.stereotype.Service;
 
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+
 import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -29,10 +28,11 @@ public class ReceiptPdfService {
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final Locale VIETNAM = Locale.forLanguageTag("vi-VN");
 
-    public byte[] create(HoaDon invoice) throws IOException {
+    /** exchange: phiếu trả hàng nếu hóa đơn này là hàng khách đổi lấy; null nếu bán thường. */
+    public byte[] create(HoaDon invoice, com.vuhuutuan.Project.model.TraHang exchange) throws IOException {
         try (PDDocument document = new PDDocument();
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            ReceiptFonts fonts = loadFonts(document);
+            PdfFonts fonts = PdfFonts.load(document);
             ReceiptCanvas canvas = new ReceiptCanvas(document, fonts);
 
             canvas.center("HÓA ĐƠN BÁN HÀNG", 14, true, 5);
@@ -72,10 +72,20 @@ public class ReceiptPdfService {
                         + (invoice.getVoucherCode() == null ? "" : " (mã " + invoice.getVoucherCode() + ")"), 8, false, 3);
             }
             canvas.line("Điểm đã dùng: " + number(invoice.getDiemThuongDung()), 8, false, 3);
-            canvas.line("Tiền khách đưa: " + money(invoice.getTienKhachTra()), 8, false, 3);
+            if (exchange != null) {
+                canvas.line("Đổi hàng từ hóa đơn " + exchange.getInvoice().getMaHoaDon()
+                        + ", giá trị hàng cũ: " + money(exchange.getRefundTotal()), 8, false, 3);
+            }
+            canvas.line((exchange != null ? "Khách trả (gồm hàng cũ): " : "Tiền khách đưa: ")
+                    + money(invoice.getTienKhachTra()), 8, false, 3);
             canvas.line("Tiền thừa: " + money(invoice.getTienThua()), 8, false, 3);
             canvas.line("Điểm được cộng: " + number(invoice.getDiemThuongCong()), 8, false, 8);
             canvas.total("TỔNG THANH TOÁN", money(invoice.getTongTien()));
+            for (ThueGtgt.Row vat : invoice.getVatRows()) {
+                if (vat.rate() != null) {
+                    canvas.line("Đã gồm thuế GTGT " + vat.label() + ": " + money(vat.vat()), 8, false, 3);
+                }
+            }
             canvas.center("Hẹn gặp lại quý khách!", 9, true, 0);
 
             canvas.finish();
@@ -84,31 +94,6 @@ public class ReceiptPdfService {
         }
     }
 
-    private ReceiptFonts loadFonts(PDDocument document) throws IOException {
-        List<FontPair> candidates = List.of(
-                new FontPair(Path.of("C:\\Windows\\Fonts\\arial.ttf"),
-                        Path.of("C:\\Windows\\Fonts\\arialbd.ttf")),
-                new FontPair(Path.of("C:\\Windows\\Fonts\\segoeui.ttf"),
-                        Path.of("C:\\Windows\\Fonts\\segoeuib.ttf")),
-                new FontPair(Path.of("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
-                        Path.of("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")),
-                new FontPair(Path.of("/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"),
-                        Path.of("/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf")),
-                new FontPair(Path.of("/Library/Fonts/Arial Unicode.ttf"),
-                        Path.of("/Library/Fonts/Arial Unicode Bold.ttf"))
-        );
-        for (FontPair candidate : candidates) {
-            if (Files.isRegularFile(candidate.regular()) && Files.isRegularFile(candidate.bold())) {
-                return new ReceiptFonts(
-                        PDType0Font.load(document, candidate.regular().toFile()),
-                        PDType0Font.load(document, candidate.bold().toFile())
-                );
-            }
-        }
-        throw new IOException(
-                "Không tìm thấy font Unicode để xuất hóa đơn tiếng Việt. Cài Arial hoặc Noto Sans trên máy chạy ứng dụng."
-        );
-    }
 
     private String money(Double value) {
         NumberFormat format = NumberFormat.getNumberInstance(VIETNAM);
@@ -120,18 +105,13 @@ public class ReceiptPdfService {
         return NumberFormat.getIntegerInstance(VIETNAM).format(value == null ? 0 : value);
     }
 
-    private record FontPair(Path regular, Path bold) {
-    }
-
-    private record ReceiptFonts(PDFont regular, PDFont bold) {
-    }
 
     private static final class ReceiptCanvas {
         private final PDDocument document;
-        private final ReceiptFonts fonts;
+        private final PdfFonts fonts;
         private final List<ReceiptRow> rows = new ArrayList<>();
 
-        private ReceiptCanvas(PDDocument document, ReceiptFonts fonts) {
+        private ReceiptCanvas(PDDocument document, PdfFonts fonts) {
             this.document = document;
             this.fonts = fonts;
         }

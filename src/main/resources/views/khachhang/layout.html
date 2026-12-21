@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Quản lý siêu thị</title>
     <!-- Nhớ là phải có file style.css ở thư mục static/css nhé -->
-    <link rel="stylesheet" th:href="@{/css/style.css(v=34)}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=35)}">
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="alternate icon" th:href="@{/favicon.ico}">
     <script th:fragment="desktopHeartbeat" th:if="${desktopMode}">
@@ -45,7 +45,7 @@
             // Tải file Excel/PDF và gọi điện không chuyển trang nên không hiện vòng xoay.
             document.addEventListener('click', (event) => {
                 const link = event.target.closest?.('a[href]');
-                staysOnPage = !!link && (/\/(excel|pdf)$/.test(link.pathname) || !link.protocol.startsWith('http'));
+                staysOnPage = !!link && (/\/(excel|pdf|tai-ve)$/.test(link.pathname) || !link.protocol.startsWith('http'));
             }, true);
             document.addEventListener('submit', (event) => {
                 staysOnPage = false;
@@ -140,6 +140,16 @@
                        th:classappend="${currentPath == '/mat-hang/thiet-lap-gia'} ? 'active' : ''"
                        th:attr="aria-current=${currentPath == '/mat-hang/thiet-lap-gia'} ? 'page' : null">
                         <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.41l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/></svg>Thiết lập giá
+                    </a>
+                    <a th:if="${isAdmin or isWarehouse}" th:href="@{/mat-hang/nhap-excel}"
+                       th:classappend="${currentPath == '/mat-hang/nhap-excel'} ? 'active' : ''"
+                       th:attr="aria-current=${currentPath == '/mat-hang/nhap-excel'} ? 'page' : null">
+                        <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg>Nhập từ Excel
+                    </a>
+                    <a th:if="${isAdmin or isWarehouse}" th:href="@{/mat-hang/tem}"
+                       th:classappend="${currentPath == '/mat-hang/tem'} ? 'active' : ''"
+                       th:attr="aria-current=${currentPath == '/mat-hang/tem'} ? 'page' : null">
+                        <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14M7 5v14M10 5v14M14 5v14M17 5v14M21 5v14"/></svg>In tem mã vạch
                     </a>
                     </div>
                 </div>
@@ -302,6 +312,11 @@
                        th:classappend="${currentPath == '/tai-khoan' or #strings.startsWith(currentPath, '/tai-khoan/')} ? 'active' : ''"
                        th:attr="aria-current=${currentPath == '/tai-khoan' or #strings.startsWith(currentPath, '/tai-khoan/')} ? 'page' : null">
                         <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Tài khoản
+                    </a>
+                    <a th:if="${isAdmin}" th:href="@{/sao-luu}"
+                       th:classappend="${currentPath == '/sao-luu'} ? 'active' : ''"
+                       th:attr="aria-current=${currentPath == '/sao-luu'} ? 'page' : null">
+                        <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>Sao lưu dữ liệu
                     </a>
                     </div>
                 </div>

@@ -11,7 +11,7 @@
                 </a>
             </div>
             <form th:action="${matHang.maMatHang == null ? '/mat-hang/them' : '/mat-hang/sua/' + matHang.maMatHang}"
-                  th:object="${matHang}" method="post" class="customer-form product-form" novalidate>
+                  th:object="${matHang}" method="post" enctype="multipart/form-data" class="customer-form product-form" novalidate>
                 <input type="hidden" th:field="*{maMatHang}">
                 <input type="hidden" name="from" th:if="${from != null}" th:value="${from}">
                 <p th:if="${from == 'nhap-hang'}" class="message info">
@@ -88,6 +88,18 @@
                         <small class="field-error" th:errors="*{giaBanGoc}"></small>
                     </div>
                     <div class="form-group">
+                        <label for="thueSuat">Thuế GTGT (đã gồm trong giá bán)</label>
+                        <select id="thueSuat" th:field="*{thueSuat}">
+                            <option value="">Không tính thuế</option>
+                            <option value="0">0%</option>
+                            <option value="5">5%</option>
+                            <option value="8">8%</option>
+                            <option value="10">10%</option>
+                        </select>
+                        <small class="field-error" th:errors="*{thueSuat}"></small>
+                        <small class="field-hint">Hỏi kế toán nếu chưa rõ mức thuế của mặt hàng.</small>
+                    </div>
+                    <div class="form-group">
                         <label for="giaKhuyenMai">Giá khuyến mãi</label>
                         <input id="giaKhuyenMai" type="number" step="0.01" min="0.01" th:field="*{giaKhuyenMai}" placeholder="Để trống nếu không có">
                         <small class="field-error" th:errors="*{giaKhuyenMai}"></small>
@@ -113,6 +125,21 @@
                         <label for="tonKhoToiThieu">Tồn kho tối thiểu (<span id="min-stock-unit" th:text="${matHang.donViGia}">cái</span>) <span class="required-mark">*</span></label>
                         <input id="tonKhoToiThieu" type="number" step="1" min="0" th:field="*{tonKhoToiThieu}" placeholder="Ví dụ: 10" required>
                         <small class="field-error" th:errors="*{tonKhoToiThieu}"></small>
+                    </div>
+                    <div class="form-group">
+                        <label for="anh">Ảnh mặt hàng</label>
+                        <div class="product-image-field">
+                            <img id="anh-xem-truoc" class="product-image-preview" alt="Ảnh mặt hàng"
+                                 th:src="${anhHienTai}" th:hidden="${anhHienTai == null}">
+                            <div>
+                                <input id="anh" type="file" name="anh" accept="image/*">
+                                <label class="checkbox-label" th:if="${anhHienTai != null}">
+                                    <input type="checkbox" name="xoaAnh" value="1"> Xóa ảnh đang có
+                                </label>
+                                <small id="anh-loi" class="field-error" role="alert"></small>
+                                <small class="field-hint">Chụp bằng điện thoại cũng được, phần mềm tự thu nhỏ.</small>
+                            </div>
+                        </div>
                     </div>
                     <div class="form-group product-stock-field">
                         <label>Số lượng tồn</label>
@@ -147,6 +174,36 @@
                     unit.addEventListener('input', sync);
                     sync();
                 })();
+                // Thu nhỏ ảnh ngay trên máy trước khi gửi: nhanh hơn, và nhận được cả ảnh WebP, ảnh chụp xoay ngang.
+                document.getElementById('anh').addEventListener('change', async (event) => {
+                    const input = event.target;
+                    const error = document.getElementById('anh-loi');
+                    const preview = document.getElementById('anh-xem-truoc');
+                    const file = input.files[0];
+                    error.textContent = '';
+                    if (!file) return;
+                    try {
+                        const bitmap = await createImageBitmap(file, {imageOrientation: 'from-image'});
+                        const scale = Math.min(1, 480 / Math.max(bitmap.width, bitmap.height));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+                        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+                        const context = canvas.getContext('2d');
+                        context.fillStyle = '#fff';
+                        context.fillRect(0, 0, canvas.width, canvas.height);
+                        context.imageSmoothingQuality = 'high';
+                        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+                        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+                        const transfer = new DataTransfer();
+                        transfer.items.add(new File([blob], 'anh.jpg', {type: 'image/jpeg'}));
+                        input.files = transfer.files;
+                        preview.src = URL.createObjectURL(blob);
+                        preview.hidden = false;
+                    } catch (failure) {
+                        input.value = '';
+                        error.textContent = 'Không đọc được ảnh này. Hãy chọn ảnh JPG hoặc PNG.';
+                    }
+                });
                 document.getElementById('maVach').addEventListener('keydown', (event) => {
                     if (event.key === 'Enter') {
                         event.preventDefault();

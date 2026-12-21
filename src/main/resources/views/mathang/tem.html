@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('In tem mã vạch')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section>
+            <div class="page-heading">
+                <h1>In tem mã vạch và giá</h1>
+                <div class="page-heading-actions"><a class="btn btn-secondary" th:href="@{/mat-hang}">Danh sách hàng hóa</a></div>
+            </div>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+            <form id="label-form" th:action="@{/mat-hang/tem/pdf}" method="post" target="_blank" novalidate>
+                <div class="label-toolbar">
+                    <div class="form-group"><label for="label-layout">Khổ tem</label>
+                        <select id="label-layout" name="kho"><option th:each="l : ${layouts}" th:value="${l.name()}" th:text="${l.title()}"></option></select></div>
+                    <div class="form-group" id="label-skip-group" hidden><label for="label-skip">Bỏ qua số tem đã dùng</label>
+                        <input id="label-skip" type="number" name="boQua" min="0" max="23" value="0"></div>
+                    <div class="form-group label-search"><label for="label-search">Tìm mặt hàng</label>
+                        <input id="label-search" type="search" placeholder="Tên hoặc mã vạch"></div>
+                    <button type="submit" class="btn btn-primary" id="label-submit" disabled>In tem</button>
+                </div>
+                <p class="form-hint">Hàng chưa có mã vạch sẽ được tạo mã riêng của siêu thị khi in, quét được ngay ở quầy. Hàng bán theo cân: nhập số kg đã cân để in tem cho từng gói, quét tem là ra đúng cân nặng; để trống cân nặng thì in tem giá dán kệ.</p>
+                <div class="customer-table-scroll">
+                    <table class="customer-table align-middle label-table">
+                        <thead><tr><th scope="col">Mặt hàng</th><th scope="col">Mã vạch</th><th scope="col">Giá đang bán</th><th scope="col">Cân nặng (kg)</th><th scope="col">Số tem</th></tr></thead>
+                        <tbody>
+                            <tr th:each="p : ${products}" th:attr="data-search=${#strings.toLowerCase(p.tenMatHang + ' ' + (p.maVach != null ? p.maVach : ''))}">
+                                <td th:text="${p.tenMatHang}"></td>
+                                <td th:text="${p.maVach != null ? p.maVach : 'Chưa có'}"></td>
+                                <td th:text="${#numbers.formatDecimal(p.getGiaApDung(now), 0, 'POINT', 0, 'COMMA') + ' đ/' + p.donViGia}"></td>
+                                <td><input th:if="${p.banTheoCan}" type="number" min="0" max="99.999" step="0.001" class="return-input" th:name="${'kg_' + p.maMatHang}" th:attr="aria-label=${'Cân nặng ' + p.tenMatHang}" placeholder="VD 0.5">
+                                    <span th:unless="${p.banTheoCan}">-</span></td>
+                                <td><input type="number" min="0" max="1000" step="1" class="return-input label-count" th:name="${'sl_' + p.maMatHang}" th:value="${selected == p.maMatHang ? 1 : ''}" placeholder="0" th:attr="aria-label=${'Số tem ' + p.tenMatHang}"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </form>
+            <script>
+                (() => {
+                    const form = document.getElementById('label-form');
+                    const counts = Array.from(form.querySelectorAll('.label-count'));
+                    const submit = document.getElementById('label-submit');
+                    const layout = document.getElementById('label-layout');
+                    const total = () => counts.reduce((sum, input) => sum + Math.max(0, Number(input.value || 0)), 0);
+                    const sync = () => {
+                        const amount = total();
+                        submit.disabled = amount <= 0;
+                        submit.textContent = amount > 0 ? 'In ' + amount + ' tem' : 'In tem';
+                        document.getElementById('label-skip-group').hidden = layout.value !== 'A4_24';
+                    };
+                    counts.forEach((input) => input.addEventListener('input', sync));
+                    layout.value = localStorage.getItem('khoTem') || layout.value;
+                    if (!layout.value) layout.selectedIndex = 0;
+                    layout.addEventListener('change', () => { localStorage.setItem('khoTem', layout.value); sync(); });
+                    document.getElementById('label-search').addEventListener('input', (event) => {
+                        const text = event.target.value.trim().toLowerCase();
+                        form.querySelectorAll('tbody tr').forEach((row) => { row.hidden = !row.dataset.search.includes(text); });
+                    });
+                    form.addEventListener('keydown', (event) => { if (event.key === 'Enter' && event.target.id === 'label-search') event.preventDefault(); });
+                    // Chỉ gửi các ô đã nhập để yêu cầu gọn khi có hàng nghìn mặt hàng.
+                    form.addEventListener('submit', () => {
+                        const empty = Array.from(form.querySelectorAll('tbody input')).filter((input) => !input.value);
+                        empty.forEach((input) => { input.disabled = true; });
+                        setTimeout(() => empty.forEach((input) => { input.disabled = false; }), 500);
+                    });
+                    sync();
+                    const chosen = counts.find((input) => input.value);
+                    if (chosen) chosen.scrollIntoView({block: 'center'});
+                })();
+            </script>
+        </section>
+    </div>
+</body>
+</html>

@@ -52,6 +52,14 @@ public class TraHang {
     @Column(name = "diem_thu_hoi", nullable = false)
     private Integer pointsRevoked = 0;
 
+    /** Hóa đơn hàng mới khi khách đổi hàng; để trống nếu khách chỉ trả lại. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ma_hoa_don_doi")
+    private HoaDon exchangeInvoice;
+
+    public HoaDon getExchangeInvoice() { return exchangeInvoice; }
+    public void setExchangeInvoice(HoaDon exchangeInvoice) { this.exchangeInvoice = exchangeInvoice; }
+
     @OneToMany(mappedBy = "traHang", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id ASC")
     private List<ChiTietTraHang> lines = new ArrayList<>();

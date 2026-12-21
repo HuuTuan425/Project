@@ -78,8 +78,14 @@
                         <tr th:each="mh : ${dsMatHang}">
                             <td class="text-center" th:text="${mh.maMatHang}"></td>
                             <td>
-                                <span th:text="${mh.tenMatHang}"></span>
-                                <small class="product-barcode" th:if="${mh.maVach != null}" th:text="${'Mã vạch: ' + mh.maVach}"></small>
+                                <div class="product-name-cell">
+                                    <img th:if="${anhMatHang[mh.maMatHang] != null}" class="product-thumb" loading="lazy" alt=""
+                                         th:src="${anhMatHang[mh.maMatHang]}">
+                                    <div>
+                                        <span th:text="${mh.tenMatHang}"></span>
+                                        <small class="product-barcode" th:if="${mh.maVach != null}" th:text="${'Mã vạch: ' + mh.maVach}"></small>
+                                    </div>
+                                </div>
                             </td>
                             <td th:text="${mh.danhMuc != null ? mh.danhMuc.tenDanhMuc : 'Chưa phân loại'}"></td>
                             <td th:text="${#strings.isEmpty(mh.hangSanXuat) ? '-' : mh.hangSanXuat}"></td>

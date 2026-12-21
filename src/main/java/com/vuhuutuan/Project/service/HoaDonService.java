@@ -325,6 +325,7 @@ public class HoaDonService {
                 detail.setSoLuong(allocated);
                 detail.setGiaTaiThoiDiem(unitPrice.doubleValue());
                 detail.setGiaVonTaiThoiDiem(batch.getUnitCost());
+                detail.setThueSuat(product.getThueSuat());
                 details.add(detail);
                 remainingToAllocate -= allocated;
             }
@@ -374,6 +375,8 @@ public class HoaDonService {
         }
         invoice.setDiemThuongCong(earnedPoints);
         invoice.setTongTien(amountDue.doubleValue());
+        invoice.setVatAmount(ThueGtgt.breakdown(details, amountDue.doubleValue()).stream()
+                .mapToDouble(ThueGtgt.Row::vat).sum());
         invoice.setTienKhachTra(tendered.doubleValue());
         invoice.setTienThua(change.doubleValue());
         invoice.setChiTiet(details);
@@ -526,6 +529,41 @@ public class HoaDonService {
             throw new IllegalArgumentException("Hóa đơn cần ít nhất một mặt hàng.");
         }
         return quantities;
+    }
+
+    /** Thuế đầu ra theo từng mức thuế suất, đã trừ hàng khách trả lại trong kỳ. */
+    public record VatReportRow(Integer rate, double salesGross, double returnGross, double gross, double net, double vat) {
+        public String label() {
+            return rate == null ? "Không tính thuế" : rate + "%";
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public List<VatReportRow> vatReport(LocalDate from, LocalDate to) {
+        Map<Integer, double[]> byRate = new TreeMap<>(Comparator.nullsFirst(Comparator.naturalOrder()));
+        for (HoaDon invoice : paidInvoices(from, to)) {
+            if (invoice.getChiTiet() == null || invoice.getChiTiet().isEmpty()) {
+                continue;
+            }
+            for (ThueGtgt.Row row : ThueGtgt.breakdown(invoice.getChiTiet(), invoice.getTongTien())) {
+                double[] sums = byRate.computeIfAbsent(row.rate(), ignored -> new double[3]);
+                sums[0] += row.gross();
+                sums[2] += row.vat();
+            }
+        }
+        for (Object[] row : traHangRepository.sumRefundsByVatRate(from.atStartOfDay(), to.plusDays(1).atStartOfDay())) {
+            Integer rate = (Integer) row[0];
+            double refund = ((Number) row[1]).doubleValue();
+            double[] sums = byRate.computeIfAbsent(rate, ignored -> new double[3]);
+            sums[1] += refund;
+            sums[2] -= ThueGtgt.vatOf(refund, rate);
+        }
+        List<VatReportRow> rows = new ArrayList<>();
+        byRate.forEach((rate, sums) -> {
+            double gross = sums[0] - sums[1];
+            rows.add(new VatReportRow(rate, sums[0], sums[1], gross, gross - sums[2], sums[2]));
+        });
+        return rows;
     }
 
     @Transactional(readOnly = true)

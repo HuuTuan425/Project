@@ -32,6 +32,18 @@ public class ChiTietHoaDon {
     @JoinColumn(name = "ma_lo_hang")
     private ProductBatch loHang;
 
+    /** Thuế suất GTGT lúc bán (%); để trống là không tính thuế. */
+    @Column(name = "thue_suat")
+    private Integer thueSuat;
+
+    public Integer getThueSuat() {
+        return thueSuat;
+    }
+
+    public void setThueSuat(Integer thueSuat) {
+        this.thueSuat = thueSuat;
+    }
+
     // Hàm tính thành tiền (dùng để hiển thị ở giao diện)
     public Double getThanhTien() {
         Double donGia = giaTaiThoiDiem != null

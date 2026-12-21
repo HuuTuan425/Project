@@ -19,6 +19,15 @@ PDFBox. File Excel được tạo bằng bộ ghi XLSX tự viết, không cần
   MoMo và ZaloPay (chuyển sang cổng thanh toán, môi trường thử nghiệm).
 - **Trả hàng:** trả một phần hoặc toàn bộ hóa đơn, hoàn tiền theo giá đã giảm, nhập lại kho, thu hồi
   điểm thưởng.
+- **Đổi hàng:** trả hàng cũ và lấy hàng mới trong một lần, chỉ thu hoặc trả phần chênh lệch.
+- **Tạm giữ hóa đơn:** cất giỏ hàng để tính tiền cho khách sau, quầy nào cũng lấy lại được.
+- **Tem mã vạch:** in tem giá ra máy in tem hoặc giấy A4, tạo mã riêng cho hàng chưa có mã vạch,
+  tem cho gói hàng cân sẵn (quét là ra cân nặng).
+- **Nhập từ Excel:** thêm hoặc sửa hàng loạt mặt hàng, xem trước và báo lỗi từng dòng trước khi lưu.
+- **Ảnh mặt hàng:** hiện ở danh sách hàng và màn hình bán hàng.
+- **Thuế GTGT:** thuế suất từng mặt hàng (giá đã gồm thuế), tách thuế trên hóa đơn, báo cáo thuế đầu ra,
+  lưu thông tin công ty của khách và xuất Excel để phát hành hóa đơn điện tử (chưa nối trực tiếp với nhà cung cấp).
+- **Sao lưu và khôi phục:** tải toàn bộ dữ liệu thành một tệp .zip; bản .exe tự lưu mỗi ngày, giữ 14 bản.
 - **Chốt ca:** thu ngân đối chiếu tiền mặt cuối ca, ghi chênh lệch.
 - **Kho:** quản lý lô hàng (xuất theo hạn sử dụng gần nhất trước), kiểm kho, xuất hủy, tự động loại
   hàng hết hạn khỏi tồn kho.
@@ -30,7 +39,7 @@ PDFBox. File Excel được tạo bằng bộ ghi XLSX tự viết, không cần
 - **Nhật ký thao tác:** ghi lại ai làm gì, lúc nào (hủy hóa đơn, sửa giá, kiểm kho, khóa tài khoản...).
 - **Tài khoản:** 5 vai trò (quản trị viên, quản lý, thu ngân, thủ kho, nhân viên mua hàng), mỗi vai
   trò chỉ thấy các trang của mình; mật khẩu băm BCrypt, quên mật khẩu qua email (bản web gửi liên kết, bản .exe gửi mã 6 số), **ghi nhớ đăng nhập 30 ngày** (cookie có chữ ký,
-  tự mất hiệu lực khi đổi mật khẩu hoặc khóa tài khoản), chống CSRF.
+  tự mất hiệu lực khi đổi mật khẩu hoặc khóa tài khoản), tạm chặn khi nhập sai mật khẩu 5 lần, chống CSRF.
 
 ### Phân quyền tóm tắt
 

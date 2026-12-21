@@ -78,6 +78,9 @@ public class TraHangController {
         }
         traHang.getLines().forEach(line -> line.getProduct().getTenMatHang());
         traHang.getInvoice().getMaHoaDon();
+        if (traHang.getExchangeInvoice() != null) {
+            traHang.getExchangeInvoice().getTongTien();
+        }
         traHang.getCreatedBy().getFullName();
         model.addAttribute("traHang", traHang);
         return "trahang/chitiet";
@@ -102,30 +105,8 @@ public class TraHangController {
             Model model,
             RedirectAttributes redirectAttributes
     ) {
-        Map<Long, Integer> quantities = new LinkedHashMap<>();
         try {
-            // Hàng cân ký nhập theo kg, quy về gam như khi bán.
-            Map<Long, com.vuhuutuan.Project.model.MatHang> productsByLine = new java.util.HashMap<>();
-            traHangService.view(id).lines().forEach(l -> productsByLine.put(l.line().getId(), l.line().getMatHang()));
-            params.forEach((name, value) -> {
-                if (name.startsWith("tra_") && value != null && !value.isBlank()) {
-                    long lineId;
-                    try {
-                        lineId = Long.parseLong(name.substring(4));
-                    } catch (NumberFormatException exception) {
-                        throw new IllegalArgumentException("Dòng hàng trả không hợp lệ.");
-                    }
-                    var product = productsByLine.get(lineId);
-                    if (product == null) {
-                        throw new IllegalArgumentException("Dòng hàng trả không thuộc hóa đơn này.");
-                    }
-                    try {
-                        quantities.put(lineId, product.parseSoLuong(value, false));
-                    } catch (ArithmeticException exception) {
-                        throw new IllegalArgumentException("Số lượng trả quá lớn.");
-                    }
-                }
-            });
+            Map<Long, Integer> quantities = readReturnQuantities(traHangService, id, params);
             SessionUser user = currentUser(session);
             TraHang saved = traHangService.createReturn(id, quantities, params.get("lyDo"),
                     user == null ? "" : user.username());
@@ -147,6 +128,33 @@ public class TraHangController {
         model.addAttribute("view", traHangService.view(id));
         model.addAttribute("entered", params);
         return "trahang/form";
+    }
+
+    /** Đọc số lượng trả từ các ô "tra_{mã dòng}". Hàng cân ký nhập theo kg, quy về gam như khi bán. */
+    static Map<Long, Integer> readReturnQuantities(TraHangService service, Long invoiceId, Map<String, String> params) {
+        Map<Long, Integer> quantities = new LinkedHashMap<>();
+        Map<Long, com.vuhuutuan.Project.model.MatHang> productsByLine = new java.util.HashMap<>();
+        service.view(invoiceId).lines().forEach(l -> productsByLine.put(l.line().getId(), l.line().getMatHang()));
+        params.forEach((name, value) -> {
+            if (name.startsWith("tra_") && value != null && !value.isBlank()) {
+                long lineId;
+                try {
+                    lineId = Long.parseLong(name.substring(4));
+                } catch (NumberFormatException exception) {
+                    throw new IllegalArgumentException("Dòng hàng trả không hợp lệ.");
+                }
+                var product = productsByLine.get(lineId);
+                if (product == null) {
+                    throw new IllegalArgumentException("Dòng hàng trả không thuộc hóa đơn này.");
+                }
+                try {
+                    quantities.put(lineId, product.parseSoLuong(value, false));
+                } catch (ArithmeticException exception) {
+                    throw new IllegalArgumentException("Số lượng trả quá lớn.");
+                }
+            }
+        });
+        return quantities;
     }
 
     private static SessionUser currentUser(HttpSession session) {

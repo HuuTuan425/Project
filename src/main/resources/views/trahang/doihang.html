@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{khachhang/layout :: head('Đổi hàng')}"></head>
+<body>
+    <div th:replace="~{khachhang/layout :: page(~{::section})}">
+        <section class="invoice-detail" th:with="hd=${view.invoice}">
+            <header class="invoice-detail-header">
+                <div>
+                    <p class="invoice-eyebrow">Đổi hàng</p>
+                    <h1 th:text="${'Hóa đơn ' + hd.maHoaDon}"></h1>
+                </div>
+                <a class="btn btn-secondary" th:href="@{/hoa-don/{id}/tra-hang(id=${hd.maHoaDon})}">Chỉ trả hàng</a>
+            </header>
+            <p th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></p>
+            <div th:if="${hd.cancelled}" class="message error">Hóa đơn này đã bị hủy nên không thể đổi hàng.</div>
+            <div th:if="${!hd.cancelled and view.fullyReturned}" class="message info">Khách đã trả lại toàn bộ hàng của hóa đơn này.</div>
+
+            <form th:if="${!hd.cancelled and !view.fullyReturned}" id="exchange-form" method="post" novalidate
+                  th:action="@{/hoa-don/{id}/doi-hang(id=${hd.maHoaDon})}"
+                  th:attr="data-quote-url=@{/hoa-don/{id}/doi-hang/tinh-thu(id=${hd.maHoaDon})}">
+                <div class="invoice-items">
+                    <div class="invoice-section-heading">
+                        <h2>1. Hàng khách mang đến đổi</h2>
+                        <span th:text="${(hd.khachHang != null ? hd.khachHang.hoTen : 'Khách lẻ') + (hd.thoiGianThanhToan != null ? ' · mua ' + #temporals.format(hd.thoiGianThanhToan, 'dd/MM/yyyy HH:mm') : '')}"></span>
+                    </div>
+                    <div class="invoice-table-scroll">
+                        <table class="invoice-table return-table">
+                            <thead><tr><th scope="col">Mặt hàng</th><th scope="col">Giá trị / 1 đơn vị</th><th scope="col">Còn đổi được</th><th scope="col">Số lượng đổi</th></tr></thead>
+                            <tbody>
+                                <tr th:each="l : ${view.lines}" th:if="${l.remaining > 0}">
+                                    <td class="invoice-product-name" th:text="${l.line.matHang.tenMatHang}"></td>
+                                    <td th:text="${#numbers.formatDecimal(l.unitRefund * l.line.matHang.heSoGia, 0, 'POINT', 0, 'COMMA') + ' đ/' + l.line.matHang.donViGia}"></td>
+                                    <td th:text="${l.line.matHang.formatSoLuong(l.remaining)}"></td>
+                                    <td><input type="number" class="return-input" min="0" placeholder="0"
+                                               th:step="${l.line.matHang.banTheoCan ? '0.001' : '1'}"
+                                               th:max="${l.line.matHang.banTheoCan ? l.remaining / 1000.0 : l.remaining}"
+                                               th:name="${'tra_' + l.line.id}"
+                                               th:value="${entered != null ? entered.get('tra_' + l.line.id) : ''}"
+                                               th:attr="aria-label=${'Số lượng đổi của ' + l.line.matHang.tenMatHang}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="invoice-items">
+                    <div class="invoice-section-heading">
+                        <h2>2. Hàng mới khách lấy</h2>
+                        <span>Theo giá bán hôm nay</span>
+                    </div>
+                    <div class="exchange-add">
+                        <input id="new-scan" type="text" list="new-products" autocomplete="off"
+                               placeholder="Quét mã vạch hoặc gõ tên hàng rồi Enter" aria-label="Thêm hàng mới">
+                        <datalist id="new-products">
+                            <option th:each="p : ${products}" th:value="${p.tenMatHang}"></option>
+                        </datalist>
+                        <button type="button" class="btn btn-secondary" id="new-add">Thêm</button>
+                    </div>
+                    <small id="new-feedback" class="field-error" role="alert"></small>
+                    <div class="invoice-table-scroll">
+                        <table class="invoice-table return-table">
+                            <thead><tr><th scope="col">Mặt hàng</th><th scope="col">Đơn giá</th><th scope="col">Số lượng</th><th scope="col">Xóa</th></tr></thead>
+                            <tbody id="new-lines"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="invoice-totals">
+                    <div class="exchange-payment">
+                        <div class="form-group">
+                            <label for="exchange-reason">Lý do đổi <span class="required-mark">*</span></label>
+                            <input id="exchange-reason" type="text" name="lyDo" maxlength="450" required placeholder="Ví dụ: đổi cỡ, hàng lỗi"
+                                   th:value="${entered != null ? entered.get('lyDo') : ''}">
+                        </div>
+                        <div class="form-group">
+                            <label for="exchange-method">Thu / trả chênh lệch bằng</label>
+                            <select id="exchange-method" name="phuongThuc">
+                                <option th:each="m : ${methods}" th:value="${m}" th:text="${m.displayName}"
+                                        th:selected="${entered != null and entered.get('phuongThuc') == m.name()}"></option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="exchange-cash">
+                            <label for="exchange-cash-input">Tiền mặt khách đưa thêm</label>
+                            <input id="exchange-cash-input" name="tienKhachDua" type="number" min="0" step="1"
+                                   th:value="${entered != null ? entered.get('tienKhachDua') : ''}">
+                        </div>
+                        <label class="checkbox-label" id="exchange-confirm" hidden>
+                            <input type="checkbox" name="daXacNhan" value="1"> <span id="exchange-confirm-text"></span>
+                        </label>
+                    </div>
+                    <div class="invoice-payment-summary">
+                        <div><span>Hàng mới</span><strong id="sum-new">0 đ</strong></div>
+                        <div><span>Giá trị hàng cũ</span><strong id="sum-old">0 đ</strong></div>
+                        <div class="invoice-grand-total"><span id="sum-label">Chênh lệch</span><strong id="sum-difference">0 đ</strong></div>
+                        <div id="sum-change-row" hidden><span>Tiền thối lại</span><strong id="sum-change">0 đ</strong></div>
+                    </div>
+                </div>
+                <input type="hidden" name="chenhLech" id="exchange-expected">
+                <p id="exchange-problem" class="message error" role="alert" hidden></p>
+                <div class="invoice-actions">
+                    <button type="submit" class="btn btn-primary" id="exchange-submit" disabled>Xác nhận đổi hàng</button>
+                </div>
+                <p class="form-hint">Hàng cũ được nhập lại kho đúng lô đã bán, hàng mới được trừ kho trên hóa đơn mới. Hàng cũ bị hỏng thì thủ kho lập phiếu xuất hủy.</p>
+            </form>
+
+            <select id="product-data" hidden aria-hidden="true" th:if="${!hd.cancelled and !view.fullyReturned}">
+                <option th:each="p : ${products}" th:value="${p.maMatHang}" th:text="${p.tenMatHang}"
+                        th:attr="data-price=${prices[p.maMatHang]},data-barcode=${p.maVach},data-unit=${p.donViGia},data-weighted=${p.banTheoCan},data-bulk-unit=${p.coDonViLon ? p.donViLon : ''},data-bulk-factor=${p.coDonViLon ? p.heSoQuyDoi : 1}"></option>
+            </select>
+            <script th:if="${!view.invoice.cancelled and !view.fullyReturned}" th:inline="javascript">
+                (() => {
+                    const entered = /*[[${entered}]]*/ null;
+                    const form = document.getElementById('exchange-form');
+                    const products = Array.from(document.getElementById('product-data').options);
+                    const body = document.getElementById('new-lines');
+                    const scan = document.getElementById('new-scan');
+                    const feedback = document.getElementById('new-feedback');
+                    const problem = document.getElementById('exchange-problem');
+                    const submit = document.getElementById('exchange-submit');
+                    const method = document.getElementById('exchange-method');
+                    const cash = document.getElementById('exchange-cash-input');
+                    const money = (value) => Math.round(value).toLocaleString('vi-VN') + ' đ';
+                    let next = 0;
+                    let quote = null;
+                    let timer = null;
+                    let latest = 0;
+                    const showProblem = (text) => { problem.textContent = text; problem.hidden = !text; };
+                    const render = () => {
+                        const difference = quote ? quote.difference : 0;
+                        const isCash = method.value === 'TIEN_MAT';
+                        document.getElementById('sum-new').textContent = money(quote ? quote.newTotal : 0);
+                        document.getElementById('sum-old').textContent = '−' + money(quote ? quote.refund : 0);
+                        document.getElementById('sum-label').textContent = difference < 0 ? 'Trả lại khách' : 'Thu thêm của khách';
+                        document.getElementById('sum-difference').textContent = money(Math.abs(difference));
+                        document.getElementById('exchange-expected').value = quote ? difference : '';
+                        document.getElementById('exchange-cash').hidden = !isCash || difference <= 0;
+                        if (quote && difference <= 0) cash.value = '';
+                        document.getElementById('exchange-confirm').hidden = isCash;
+                        document.getElementById('exchange-confirm-text').textContent = difference < 0
+                            ? 'Đã chuyển trả khách ' + money(-difference) : 'Đã nhận đủ ' + money(difference);
+                        const change = Number(cash.value || 0) - difference;
+                        document.getElementById('sum-change-row').hidden = !isCash || difference <= 0 || change <= 0;
+                        document.getElementById('sum-change').textContent = money(change);
+                    };
+                    const load = async () => {
+                        const mine = ++latest;
+                        const params = new URLSearchParams();
+                        new FormData(form).forEach((value, key) => { if (/^(tra|moi|sl|dv)_/.test(key)) params.append(key, value); });
+                        let data;
+                        try {
+                            const response = await fetch(form.dataset.quoteUrl + '?' + params, {headers: {'Accept': 'application/json'}});
+                            data = await response.json();
+                        } catch (error) {
+                            data = {error: 'Không tính được chênh lệch. Kiểm tra kết nối rồi thử lại.'};
+                        }
+                        if (mine !== latest) return;
+                        quote = data.error ? null : data;
+                        showProblem(data.error || '');
+                        render();
+                        submit.disabled = !quote || !(quote.refund > 0) || body.rows.length === 0;
+                    };
+                    const update = () => {
+                        submit.disabled = true;
+                        latest++;
+                        clearTimeout(timer);
+                        timer = setTimeout(load, 300);
+                    };
+                    const addLine = (option, quantity, unit) => {
+                        const existing = body.querySelector('tr[data-product="' + option.value + '"]');
+                        const weighted = option.dataset.weighted === 'true';
+                        if (existing) {
+                            const input = existing.querySelector('input[type=number]');
+                            if (!weighted) input.value = Number(input.value || 0) + 1;
+                            else input.focus();
+                            update();
+                            return;
+                        }
+                        const index = next++;
+                        const row = document.createElement('tr');
+                        row.dataset.product = option.value;
+                        const cells = [0, 1, 2, 3].map(() => row.insertCell());
+                        cells[0].className = 'invoice-product-name';
+                        cells[0].textContent = option.text;
+                        cells[0].append(Object.assign(document.createElement('input'), {type: 'hidden', name: 'moi_' + index, value: option.value}));
+                        cells[1].textContent = money(Number(option.dataset.price)) + '/' + option.dataset.unit;
+                        const amount = Object.assign(document.createElement('input'), {type: 'number', name: 'sl_' + index,
+                            className: 'return-input', min: '0', step: weighted ? '0.001' : '1', value: quantity || (weighted ? '' : '1')});
+                        amount.setAttribute('aria-label', 'Số lượng ' + option.text);
+                        cells[2].append(amount);
+                        if (option.dataset.bulkUnit) {
+                            const units = Object.assign(document.createElement('select'), {name: 'dv_' + index, className: 'exchange-unit'});
+                            units.setAttribute('aria-label', 'Đơn vị ' + option.text);
+                            units.add(new Option(option.dataset.unit, ''));
+                            units.add(new Option(option.dataset.bulkUnit + ' (' + option.dataset.bulkFactor + ')', 'lon'));
+                            units.value = unit || '';
+                            units.addEventListener('change', update);
+                            cells[2].append(' ', units);
+                        } else {
+                            cells[2].append(' ' + option.dataset.unit);
+                        }
+                        const remove = Object.assign(document.createElement('button'), {type: 'button', className: 'remove-line', textContent: '×'});
+                        remove.setAttribute('aria-label', 'Xóa ' + option.text);
+                        remove.addEventListener('click', () => { row.remove(); update(); });
+                        cells[3].append(remove);
+                        amount.addEventListener('input', update);
+                        amount.addEventListener('keydown', (event) => { if (event.key === 'Enter') event.preventDefault(); });
+                        body.append(row);
+                        if (weighted && !quantity) amount.focus();
+                        update();
+                    };
+                    const addFromScan = () => {
+                        const text = scan.value.trim().toLowerCase();
+                        if (!text) return;
+                        const exact = products.find((p) => (p.dataset.barcode || '').toLowerCase() === text)
+                            || products.find((p) => p.text.toLowerCase() === text);
+                        const found = exact ? [exact] : products.filter((p) => p.text.toLowerCase().includes(text));
+                        if (found.length !== 1) {
+                            feedback.textContent = found.length ? 'Có ' + found.length + ' mặt hàng giống tên này, hãy gõ rõ hơn.' : 'Không tìm thấy mặt hàng còn bán được.';
+                            return;
+                        }
+                        feedback.textContent = '';
+                        scan.value = '';
+                        addLine(found[0]);
+                    };
+                    scan.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); addFromScan(); } });
+                    document.getElementById('new-add').addEventListener('click', addFromScan);
+                    form.querySelectorAll('input[name^="tra_"]').forEach((input) => input.addEventListener('input', update));
+                    method.addEventListener('change', render);
+                    cash.addEventListener('input', render);
+                    form.addEventListener('submit', (event) => {
+                        let text = '';
+                        if (!quote) text = 'Đang tính chênh lệch, hãy bấm lại sau giây lát.';
+                        else if (!document.getElementById('exchange-reason').value.trim()) text = 'Hãy nhập lý do đổi hàng.';
+                        else if (quote.difference > 0 && method.value === 'TIEN_MAT' && Number(cash.value || 0) < quote.difference) text = 'Tiền khách đưa chưa đủ ' + money(quote.difference) + '.';
+                        else if (method.value !== 'TIEN_MAT' && !form.elements.daXacNhan.checked) text = 'Hãy xác nhận đã chuyển hoặc nhận tiền chênh lệch.';
+                        if (text) { event.preventDefault(); showProblem(text); return; }
+                        submit.disabled = true;
+                    });
+                    if (entered) {
+                        Object.keys(entered).filter((key) => key.startsWith('moi_')).forEach((key) => {
+                            const option = products.find((p) => p.value === entered[key]);
+                            const index = key.slice(4);
+                            if (option) addLine(option, entered['sl_' + index], entered['dv_' + index]);
+                        });
+                    }
+                    render();
+                    // Giữ thông báo lỗi máy chủ vừa báo; chỉ tính lại khi đã có số lượng.
+                    if (entered) update();
+                })();
+            </script>
+        </section>
+    </div>
+</body>
+</html>

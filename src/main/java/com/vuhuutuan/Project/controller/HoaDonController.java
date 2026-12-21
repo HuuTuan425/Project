@@ -65,6 +65,11 @@ public class HoaDonController {
     @Value("${bank.account-name:}")
     private String bankAccountName;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.repository.ThongTinXuatHoaDonRepository thongTinXuatHoaDonRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.vuhuutuan.Project.service.AnhMatHangService anhMatHangService;
+
     public HoaDonController(
             HoaDonService hoaDonService,
             KhachHangService khachHangService,
@@ -411,6 +416,9 @@ public class HoaDonController {
         }
         model.addAttribute("summary", hoaDonService.summarize(from, to));
         model.addAttribute("revenueChart", hoaDonService.revenueChart(from, to));
+        var vatRows = hoaDonService.vatReport(from, to);
+        model.addAttribute("vatRows", vatRows.stream().anyMatch(row -> row.rate() != null) ? vatRows : List.of());
+        model.addAttribute("vatTotal", vatRows.stream().mapToDouble(HoaDonService.VatReportRow::vat).sum());
 
         // Mặt hàng bán chạy: xếp theo doanh thu hoặc số lượng, lấy 10 mặt hàng đầu.
         boolean byQuantity = "so-luong".equals(bestSellerSort);
@@ -473,11 +481,64 @@ public class HoaDonController {
             model.addAttribute("returnView", returnView);
             model.addAttribute("canReturn", !invoice.isCancelled() && !returnView.fullyReturned()
                     && (isAdmin(session) || isManager(session) || isCashier(session)));
+            model.addAttribute("exchange", traHangService.exchangeOf(invoice));
+            model.addAttribute("vatInfo", thongTinXuatHoaDonRepository.findById(id).orElse(null));
             return "hoadon/chitiet";
         } catch (NoSuchElementException exception) {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
             return "redirect:/hoa-don";
         }
+    }
+
+    /** Khách cần hóa đơn VAT: lưu tên công ty, mã số thuế để phát hành hóa đơn điện tử. */
+    @PostMapping("/{id}/thong-tin-thue")
+    public String luuThongTinThue(
+            @PathVariable Long id,
+            @RequestParam String tenDonVi,
+            @RequestParam(defaultValue = "") String maSoThue,
+            @RequestParam(defaultValue = "") String diaChi,
+            @RequestParam(defaultValue = "") String email,
+            @RequestParam(defaultValue = "") String soHoaDon,
+            HttpSession session,
+            RedirectAttributes redirectAttributes
+    ) {
+        try {
+            var invoice = hoaDonService.findById(id);
+            if (!isAdmin(session) && !isManager(session)
+                    && (invoice.getThuNgan() == null
+                    || !invoice.getThuNgan().getUsername().equalsIgnoreCase(currentUsername(session)))) {
+                return "redirect:/khong-co-quyen";
+            }
+            String taxCode = maSoThue.replaceAll("\\s", "");
+            if (tenDonVi.isBlank()) {
+                throw new IllegalArgumentException("Hãy nhập tên công ty hoặc người mua.");
+            }
+            if (!taxCode.isEmpty() && !taxCode.matches("\\d{10}(-\\d{3})?|\\d{12}")) {
+                throw new IllegalArgumentException("Mã số thuế phải có 10 số, 10 số-3 số (chi nhánh) hoặc 12 số.");
+            }
+            if (!email.isBlank() && !email.trim().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+                throw new IllegalArgumentException("Email nhận hóa đơn không đúng.");
+            }
+            if (tenDonVi.length() > 255 || diaChi.length() > 255 || email.length() > 150 || soHoaDon.length() > 50) {
+                throw new IllegalArgumentException("Thông tin nhập quá dài.");
+            }
+            var info = new com.vuhuutuan.Project.model.ThongTinXuatHoaDon();
+            info.setInvoiceId(id);
+            info.setCompanyName(tenDonVi.trim());
+            info.setTaxCode(taxCode.isEmpty() ? null : taxCode);
+            info.setAddress(diaChi.isBlank() ? null : diaChi.trim());
+            info.setEmail(email.isBlank() ? null : email.trim());
+            info.setIssuedNumber(soHoaDon.isBlank() ? null : soHoaDon.trim());
+            info.setUpdatedAt(LocalDateTime.now());
+            thongTinXuatHoaDonRepository.save(info);
+            auditService.log("Thông tin hóa đơn VAT", "HĐ " + id, info.getCompanyName()
+                    + (info.getTaxCode() == null ? "" : " · MST " + info.getTaxCode())
+                    + (info.getIssuedNumber() == null ? "" : " · số HĐĐT " + info.getIssuedNumber()));
+            redirectAttributes.addFlashAttribute("successMessage", "Đã lưu thông tin hóa đơn VAT của khách.");
+        } catch (IllegalArgumentException | NoSuchElementException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+        }
+        return "redirect:/hoa-don/" + id;
     }
 
     @PostMapping("/{id}/huy")
@@ -521,6 +582,7 @@ public class HoaDonController {
         }
         model.addAttribute("khachHangs", customers);
         model.addAttribute("matHangs", products);
+        model.addAttribute("anhMatHang", anhMatHangService.urls());
         model.addAttribute("giaMatHangs", productPrices);
         model.addAttribute("paymentMethods", Arrays.asList(PaymentMethod.values()));
         model.addAttribute("bankBin", bankBin);

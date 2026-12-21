@@ -60,7 +60,7 @@ public class DesktopLauncher {
     }
 
     /** Thư mục dữ liệu riêng của phần mềm, không bị xóa khi cài bản mới: %APPDATA%\SieuThi. */
-    static Path dataDir() {
+    public static Path dataDir() {
         String appData = System.getenv("APPDATA");
         return Path.of(appData != null ? appData : System.getProperty("user.home"), "SieuThi");
     }
@@ -99,6 +99,7 @@ public class DesktopLauncher {
         System.setProperty("spring.config.additional-location", "optional:file:" + config);
         System.setProperty("logging.file.name", dir.resolve("logs").resolve("sieuthi.log").toString());
         System.setProperty("server.port", String.valueOf(PORT));
+        System.setProperty("MAX_UPLOAD_SIZE", "1GB");
         installTrayIcon();
         UpdateChecker.start();
         openWindow(writeLoadingPage(dir).toUri().toString());

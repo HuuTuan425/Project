@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Đăng nhập</title>
-    <link rel="stylesheet" th:href="@{/css/style.css(v=34)}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=35)}">
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="alternate icon" th:href="@{/favicon.ico}">
     <script th:replace="~{khachhang/layout :: desktopHeartbeat}"></script>
@@ -72,6 +72,21 @@
                 </div>
                 <div class="login-error-slot" aria-live="polite">
                     <p th:if="${param.error}" class="message error">Tên đăng nhập hoặc mật khẩu không đúng</p>
+                    <p th:if="${waitSeconds}" class="message error" id="login-wait" th:data-seconds="${waitSeconds}">Nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau ít phút hoặc bấm “Quên mật khẩu?”</p>
+                    <script th:if="${waitSeconds}">
+                        (() => {
+                            const message = document.getElementById('login-wait');
+                            let left = Math.min(900, parseInt(message.dataset.seconds, 10) || 60);
+                            const show = () => {
+                                message.textContent = left > 0
+                                    ? 'Nhập sai mật khẩu quá nhiều lần. Thử lại sau ' + Math.floor(left / 60) + ':'
+                                        + String(left % 60).padStart(2, '0') + ' hoặc bấm “Quên mật khẩu?”'
+                                    : 'Bạn có thể đăng nhập lại.';
+                            };
+                            show();
+                            const timer = setInterval(() => { left--; show(); if (left <= 0) clearInterval(timer); }, 1000);
+                        })();
+                    </script>
                     <p th:if="${param.locked}" class="message error">Tài khoản bị khóa</p>
                     <p th:if="${param.deleted}" class="message error">Tài khoản đã bị xóa</p>
                     <p th:if="${param.roleChanged}" class="message error">Quyền tài khoản vừa thay đổi. Vui lòng đăng nhập lại</p>

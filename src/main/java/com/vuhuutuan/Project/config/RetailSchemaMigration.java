@@ -60,6 +60,21 @@ public class RetailSchemaMigration implements ApplicationRunner {
             // Mức tồn kho tối thiểu riêng của từng mặt hàng (theo đơn vị tính giá: kg với hàng cân ký)
             ensureColumn(statement, metadata, catalog, "mat_hang", "ton_kho_toi_thieu",
                     "ALTER TABLE mat_hang ADD COLUMN ton_kho_toi_thieu INT NOT NULL DEFAULT 10");
+            // Tên hàng thực tế thường dài hơn 40 ký tự
+            widenColumn(statement, metadata, catalog, "mat_hang", "ten_mat_hang", 150);
+            // Thuế GTGT: giá bán đã gồm thuế, lưu thuế suất lúc bán để đổi thuế suất sau này không làm sai hóa đơn cũ
+            ensureColumn(statement, metadata, catalog, "mat_hang", "thue_suat",
+                    "ALTER TABLE mat_hang ADD COLUMN thue_suat INT NULL");
+            ensureColumn(statement, metadata, catalog, "chi_tiet_hoa_don", "thue_suat",
+                    "ALTER TABLE chi_tiet_hoa_don ADD COLUMN thue_suat INT NULL");
+            ensureColumn(statement, metadata, catalog, "hoa_don", "tien_thue",
+                    "ALTER TABLE hoa_don ADD COLUMN tien_thue DOUBLE NULL");
+            // Đổi hàng: phiếu trả hàng nối với hóa đơn hàng mới
+            ensureColumn(statement, metadata, catalog, "tra_hang", "ma_hoa_don_doi",
+                    "ALTER TABLE tra_hang ADD COLUMN ma_hoa_don_doi BIGINT NULL");
+            ensureForeignKey(statement, metadata, catalog, "tra_hang", "fk_tra_hang_hoa_don_doi",
+                    "ALTER TABLE tra_hang ADD CONSTRAINT fk_tra_hang_hoa_don_doi "
+                            + "FOREIGN KEY (ma_hoa_don_doi) REFERENCES hoa_don(ma_hoa_don)");
             // Khuyến mãi áp dụng trên hóa đơn
             ensureColumn(statement, metadata, catalog, "hoa_don", "giam_gia_khuyen_mai",
                     "ALTER TABLE hoa_don ADD COLUMN giam_gia_khuyen_mai DOUBLE NULL");
@@ -344,6 +359,17 @@ public class RetailSchemaMigration implements ApplicationRunner {
         if (!columnExists(metadata, catalog, table, column)) {
             statement.executeUpdate(ddl);
         }
+    }
+
+    private void widenColumn(Statement statement, DatabaseMetaData metadata, String catalog,
+                             String table, String column, int length) throws SQLException {
+        try (ResultSet columns = metadata.getColumns(catalog, null, table, column)) {
+            if (!columns.next() || columns.getInt("COLUMN_SIZE") >= length) {
+                return;
+            }
+        }
+        statement.executeUpdate("ALTER TABLE " + table + " MODIFY COLUMN " + column
+                + " VARCHAR(" + length + ") NOT NULL");
     }
 
     private void ensureIndex(

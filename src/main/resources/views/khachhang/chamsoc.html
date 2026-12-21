@@ -53,13 +53,103 @@
                            th:title="${'Gọi ' + card.customer.soDienThoai}" aria-label="Gọi điện">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                         </a>
-                        <a class="care-action is-chat" th:href="${'https://zalo.me/' + card.phoneDigits()}"
+                        <a class="care-action is-chat" th:attr="data-name=${card.customer.hoTen},data-points=${card.customer.diemThuong != null ? card.customer.diemThuong : 0}" th:href="${'https://zalo.me/' + card.phoneDigits()}"
                            target="_blank" rel="noopener" th:title="${'Nhắn Zalo ' + card.customer.soDienThoai}" aria-label="Nhắn tin Zalo">
                             <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0068ff"/><path d="M14 8h20a10 10 0 0 1 10 10v12a10 10 0 0 1-10 10H19c-3 2.500-7 3.500-11 3 2-1.500 2.600-3 2.400-5A10 10 0 0 1 4 30V18A10 10 0 0 1 14 8z" fill="#fff"/><g fill="none" stroke="#0068ff" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"><path d="M9.500 18.500h7.500l-7.500 11h7.500M27.200 22.300v7.200M31 17.500v12"/><circle cx="23.700" cy="25.900" r="3.500"/><circle cx="37.300" cy="25.900" r="3.500"/></g></svg>
                         </a>
                     </div>
                 </li>
             </ul>
+
+            <dialog class="app-dialog" id="zalo-dialog" aria-labelledby="zalo-title" th:if="${!#lists.isEmpty(cards)}" th:attr="data-segment=${nhom}">
+                <div class="app-dialog-header"><h2 id="zalo-title">Nhắn Zalo</h2>
+                    <p>Lời nhắn được sao chép sẵn. Khi Zalo mở, bấm vào ô chat rồi dán (Ctrl+V) và gửi.</p></div>
+                <div class="app-dialog-body">
+                    <div class="form-group"><label for="zalo-template">Lời nhắn mẫu</label>
+                        <select id="zalo-template">
+                            <option value="cam-on">Cảm ơn khách mới</option>
+                            <option value="nhac-diem">Nhắc điểm thưởng</option>
+                            <option value="moi-ghe">Mời ghé mua sắm</option>
+                            <option value="hoi-tham">Hỏi thăm khách lâu chưa quay lại</option>
+                        </select></div>
+                    <div class="form-group"><label for="zalo-text">Nội dung (sửa được)</label>
+                        <textarea id="zalo-text" rows="7" maxlength="1000"></textarea></div>
+                    <label class="checkbox-label"><input type="checkbox" id="zalo-remember"> Lưu nội dung này làm mẫu cho lần sau (trên máy này)</label>
+                    <p><button type="button" class="link-button" id="zalo-reset" hidden>Về mẫu ban đầu</button></p>
+                    <p class="field-error" id="zalo-error" role="alert"></p>
+                </div>
+                <div class="app-dialog-actions">
+                    <button type="button" class="btn btn-secondary" id="zalo-close">Đóng</button>
+                    <button type="button" class="btn btn-secondary" id="zalo-copy">Chỉ sao chép</button>
+                    <a class="btn btn-primary" id="zalo-open" target="_blank" rel="noopener">Sao chép và mở Zalo</a>
+                </div>
+            </dialog>
+            <script th:if="${!#lists.isEmpty(cards)}">
+                (() => {
+                    // {ten}: tên khách, {diem}: điểm thưởng. Dòng có {diem} được bỏ khi khách chưa có điểm.
+                    const defaults = {
+                        'cam-on': 'Chào anh/chị {ten},\nSiêu thị cảm ơn anh/chị đã đăng ký thành viên và mua sắm tại cửa hàng.\nMỗi 10.000 đ mua hàng được cộng 1 điểm, 1 điểm giảm 1.000 đ cho lần mua sau.\nHiện anh/chị đang có {diem} điểm.\nRất mong được phục vụ anh/chị lần tới ạ!',
+                        'nhac-diem': 'Chào anh/chị {ten},\nCảm ơn anh/chị đã luôn ủng hộ siêu thị.\nAnh/chị đang có {diem} điểm thưởng, mỗi điểm giảm 1.000 đ khi thanh toán.\nLần tới ghé mua, anh/chị nhớ báo số điện thoại để dùng điểm nhé ạ!',
+                        'moi-ghe': 'Chào anh/chị {ten},\nSiêu thị mới về thêm hàng, mời anh/chị ghé xem ạ.\nAnh/chị đang có {diem} điểm thưởng, dùng để giảm tiền khi thanh toán được ạ.\nCần đặt trước món gì, anh/chị nhắn lại giúp em nhé!',
+                        'hoi-tham': 'Chào anh/chị {ten},\nLâu rồi siêu thị chưa được đón anh/chị, anh/chị dạo này khỏe không ạ?\nAnh/chị vẫn còn {diem} điểm thưởng chưa dùng.\nNếu lần trước có điều gì chưa hài lòng, anh/chị góp ý giúp em để siêu thị phục vụ tốt hơn ạ!'
+                    };
+                    const bySegment = {'khach-moi': 'cam-on', 'khach-quen': 'nhac-diem', 'thinh-thoang': 'moi-ghe', 'lau-chua-mua': 'hoi-tham'};
+                    const get = (id) => document.getElementById(id);
+                    const dialog = get('zalo-dialog'), template = get('zalo-template'), text = get('zalo-text');
+                    const remember = get('zalo-remember'), error = get('zalo-error');
+                    const storageKey = () => 'loi-nhan-zalo-' + template.value;
+                    const saved = () => { try { return localStorage.getItem(storageKey()); } catch (ignored) { return null; } };
+                    let customer = {name: '', points: '0'};
+                    const fill = () => {
+                        const own = saved();
+                        text.value = (own || defaults[template.value]).split('\n')
+                            .filter((line) => customer.points !== '0' || !line.includes('{diem}')).join('\n')
+                            .replaceAll('{ten}', () => customer.name).replaceAll('{diem}', () => customer.points);
+                        get('zalo-reset').hidden = !own;
+                        remember.checked = false;
+                        error.textContent = '';
+                    };
+                    /** Đổi tên và điểm của khách này về {ten}, {diem} để mẫu dùng được cho khách khác. */
+                    const toTemplate = () => {
+                        const name = customer.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        let result = text.value;
+                        if (name) result = result.replace(new RegExp('(?<![\\p{L}\\d])' + name + '(?![\\p{L}\\d])', 'gu'), '{ten}');
+                        if (customer.points !== '0') result = result.replace(new RegExp('(?<![\\d.,])' + customer.points + ' điểm', 'g'), '{diem} điểm');
+                        return result;
+                    };
+                    const copy = () => {
+                        if (remember.checked && text.value.trim()) {
+                            try { localStorage.setItem(storageKey(), toTemplate()); } catch (ignored) { /* máy chặn lưu trữ */ }
+                            get('zalo-reset').hidden = false;
+                        }
+                        text.focus();
+                        text.select();
+                        // execCommand chạy ngay nên không bị hụt khi cửa sổ Zalo mở lên.
+                        const done = document.execCommand('copy');
+                        if (!done && navigator.clipboard) navigator.clipboard.writeText(text.value).catch(() => {
+                            error.textContent = 'Không tự sao chép được. Hãy bấm Ctrl+C để sao chép.';
+                        });
+                        else if (!done) error.textContent = 'Không tự sao chép được. Hãy bấm Ctrl+C để sao chép.';
+                        return done;
+                    };
+                    document.querySelectorAll('.care-action.is-chat').forEach((link) => link.addEventListener('click', (event) => {
+                        event.preventDefault();
+                        customer = {name: (link.dataset.name || '').trim(), points: link.dataset.points || '0'};
+                        get('zalo-title').textContent = 'Nhắn Zalo cho ' + customer.name;
+                        get('zalo-open').href = link.href;
+                        get('zalo-copy').textContent = 'Chỉ sao chép';
+                        template.value = bySegment[dialog.dataset.segment] || 'cam-on';
+                        fill();
+                        dialog.showModal();
+                    }));
+                    template.addEventListener('change', fill);
+                    get('zalo-reset').addEventListener('click', () => { localStorage.removeItem(storageKey()); fill(); });
+                    get('zalo-copy').addEventListener('click', (event) => { if (copy()) event.target.textContent = 'Đã sao chép'; });
+                    text.addEventListener('input', () => { get('zalo-copy').textContent = 'Chỉ sao chép'; });
+                    get('zalo-open').addEventListener('click', () => { copy(); setTimeout(() => dialog.close(), 0); });
+                    get('zalo-close').addEventListener('click', () => dialog.close());
+                })();
+            </script>
         </section>
     </div>
 </body>

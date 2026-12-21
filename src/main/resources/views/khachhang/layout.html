@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Quản lý siêu thị</title>
     <!-- Nhớ là phải có file style.css ở thư mục static/css nhé -->
-    <link rel="stylesheet" th:href="@{/css/style.css(v=31)}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=32)}">
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="alternate icon" th:href="@{/favicon.ico}">
     <script th:fragment="desktopHeartbeat" th:if="${desktopMode}">
@@ -32,10 +32,10 @@
                     timer = setTimeout(hide, 60000); // phòng khi trang không chuyển được
                 }, delay);
             };
-            // Tải file Excel/PDF và gọi điện không chuyển trang nên không hiện vòng xoay.
+            // Tải file Excel/PDF/bộ cài và gọi điện không chuyển trang nên không hiện vòng xoay.
             document.addEventListener('click', (event) => {
                 const link = event.target.closest?.('a[href]');
-                staysOnPage = !!link && (/\/(excel|pdf)$/.test(link.pathname) || !link.protocol.startsWith('http'));
+                staysOnPage = !!link && (/\/(excel|pdf|[^/]+\.exe)$/.test(link.pathname) || !link.protocol.startsWith('http'));
             }, true);
             document.addEventListener('submit', () => { staysOnPage = false; }, true);
             window.addEventListener('beforeunload', () => {
@@ -314,6 +314,13 @@
                 </div>
             </header>
             <main class="app-main">
+                <div th:if="${availableUpdate != null}" class="update-banner" role="status">
+                    <div>
+                        <strong th:text="${'Đã có bản mới ' + availableUpdate.version()}"></strong>
+                        <span>Tải xong, chuột phải biểu tượng phần mềm ở khay hệ thống, chọn Thoát, rồi chạy file vừa tải.</span>
+                    </div>
+                    <a class="btn btn-primary" th:href="${availableUpdate.downloadUrl()}">Tải bản cập nhật</a>
+                </div>
                 <div class="container">
                     <p th:if="${passwordChangedMessage}" class="message success" th:text="${passwordChangedMessage}"></p>
                     <div th:replace="${content}"></div>

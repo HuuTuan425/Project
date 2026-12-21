@@ -11,7 +11,10 @@
 # Nếu có file packaging\sieuthi.properties (đã điền CSDL, không đưa lên Git) thì file đó được đóng gói kèm
 # và dùng luôn ở lần chạy đầu, người dùng không phải nhập.
 
-param([string]$Version = "1.1.3")
+# Ra bản mới: tăng số phiên bản bên dưới, chạy script, rồi tạo bản phát hành trên GitHub với tag v<phiên bản>
+# (ví dụ v1.2.0) và đính kèm file .exe. Phần mềm đã cài sẽ tự báo có bản mới.
+
+param([string]$Version = "1.2.0")
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -47,6 +50,7 @@ Write-Host "3/3 Tạo file cài đặt bằng jpackage (mất vài phút)..."
     --dest $output `
     --icon (Join-Path $root "src\main\resources\static\favicon.ico") `
     --java-options "-Dapp.desktop=true" `
+    --java-options "-Dapp.version=$Version" `
     --java-options "-Dapp.desktop.config=`$APPDIR\sieuthi.properties" `
     --java-options "-Dfile.encoding=UTF-8" `
     --win-per-user-install `

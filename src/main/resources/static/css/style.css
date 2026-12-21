@@ -5495,3 +5495,28 @@ body.auth-page {
 @keyframes page-loading-spin {
     to { transform: rotate(360deg); }
 }
+
+/* Bản cài đặt .exe: thông báo có bản mới */
+.update-banner {
+    display: flex;
+    width: min(1320px, calc(100% - 40px));
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 auto 14px;
+    padding: 12px 18px;
+    border: 1px solid #fed7aa;
+    border-radius: 12px;
+    background: #fff7ed;
+    color: #9a3412;
+    font-size: 0.92rem;
+}
+
+.update-banner strong {
+    display: block;
+}
+
+.update-banner .btn {
+    flex-shrink: 0;
+}

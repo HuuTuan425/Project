@@ -98,6 +98,7 @@ public class DesktopLauncher {
         System.setProperty("logging.file.name", dir.resolve("logs").resolve("sieuthi.log").toString());
         System.setProperty("server.port", String.valueOf(PORT));
         installTrayIcon();
+        UpdateChecker.start();
         openWindow(writeLoadingPage(dir).toUri().toString());
         return true;
     }

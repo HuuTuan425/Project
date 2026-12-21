@@ -1,6 +1,7 @@
 package com.vuhuutuan.Project.controller;
 
 import com.vuhuutuan.Project.config.DesktopLauncher;
+import com.vuhuutuan.Project.config.UpdateChecker;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,6 +25,12 @@ public class DesktopController {
         @ModelAttribute("desktopMode")
         public boolean desktopMode() {
             return DesktopLauncher.isDesktop();
+        }
+
+        /** Bản mới hơn trên trang phát hành (null nếu không có); bản web không bao giờ có. */
+        @ModelAttribute("availableUpdate")
+        public UpdateChecker.Update availableUpdate() {
+            return UpdateChecker.available();
         }
     }
 }

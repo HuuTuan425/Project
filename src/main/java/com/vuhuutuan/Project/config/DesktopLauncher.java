@@ -454,6 +454,7 @@ public class DesktopLauncher {
                 browsers.add(Path.of(base, "Google", "Chrome", "Application", "chrome.exe"));
             }
         }
+        lightTitleBar(dataDir().resolve("window"));
         for (Path browser : browsers) {
             if (Files.exists(browser)) {
                 try {
@@ -477,6 +478,39 @@ public class DesktopLauncher {
             new ProcessBuilder("rundll32", "url.dll,FileProtocolHandler", url).start();
         } catch (IOException exception) {
             showError("Không mở được cửa sổ phần mềm. Hãy mở trình duyệt và vào " + URL);
+        }
+    }
+
+    /**
+     * Thanh tiêu đề cửa sổ màu sáng thay vì đen: Windows để chế độ tối thì Edge tô thanh này màu đen.
+     * Ghi vào hồ sơ riêng của cửa sổ phần mềm: giao diện sáng, bỏ tông xanh mặc định của Edge.
+     */
+    private static void lightTitleBar(Path profile) {
+        try {
+            Path preferences = profile.resolve("Default").resolve("Preferences");
+            tools.jackson.databind.node.ObjectNode root = null;
+            if (Files.exists(preferences)) {
+                if (BanMatMang.JSON.readTree(Files.readString(preferences)) instanceof tools.jackson.databind.node.ObjectNode existing) {
+                    root = existing;
+                }
+            }
+            if (root == null) {
+                root = BanMatMang.JSON.createObjectNode();
+            }
+            tools.jackson.databind.node.ObjectNode browser = root.withObjectProperty("browser");
+            tools.jackson.databind.node.ObjectNode theme = browser.withObjectProperty("theme");
+            if (theme.path("color_scheme2").asInt(-1) == 1
+                    && browser.path("mai_ds_default_theme_type").asInt(-1) == 0
+                    && !browser.path("default_blue_theme_enrolled").asBoolean(true)) {
+                return; // đã đặt rồi
+            }
+            theme.put("color_scheme2", 1);
+            browser.put("default_blue_theme_enrolled", false);
+            browser.put("mai_ds_default_theme_type", 0);
+            Files.createDirectories(preferences.getParent());
+            BanMatMang.writeAtomically(preferences, BanMatMang.JSON.writeValueAsBytes(root));
+        } catch (Exception exception) {
+            logger.debug("Không đặt được màu thanh tiêu đề", exception);
         }
     }
 

@@ -76,6 +76,8 @@ public class DesktopLauncher {
     private static final String STARTING = "Đang khởi động phần mềm, vui lòng chờ trong giây lát…";
 
     private static volatile boolean ready;
+    /** Đang chờ mạng và máy đã có sẵn dữ liệu để bán khi mất mạng: màn hình chờ hiện nút vào bán. */
+    private static volatile boolean offlineSelling;
     private static volatile boolean windowSeen;
     private static TrayIcon trayIcon;
     /** Giữ khóa suốt lúc chạy để bấm mở nhiều lần không khởi động thêm phần mềm thứ hai. */
@@ -147,6 +149,8 @@ public class DesktopLauncher {
         System.setProperty("MAX_UPLOAD_SIZE", "1GB");
         // Chạy ngầm cả ngày: chỉ giữ một kết nối chờ sẵn, và không đọc lại các trang giao diện mỗi lần mở.
         System.setProperty("spring.datasource.hikari.minimum-idle", "1");
+        // Mất mạng thì báo lỗi sau 10 giây thay vì 30, để thu ngân chuyển sang bán khi mất mạng sớm.
+        System.setProperty("spring.datasource.hikari.connection-timeout", "10000");
         System.setProperty("spring.thymeleaf.cache", "true");
         // Mở cửa sổ trước, chuẩn bị các câu truy vấn sau (xem warmUp): bước này chiếm gần nửa thời gian khởi động.
         System.setProperty("spring.data.jpa.repositories.bootstrap-mode", "lazy");
@@ -207,6 +211,7 @@ public class DesktopLauncher {
             return;
         }
         ready = true;
+        BanMatMang.markSpringReady();
         writeStatus("", true);
         if (trayIcon != null) {
             trayIcon.setToolTip(TITLE + " – đang chạy");
@@ -247,16 +252,18 @@ public class DesktopLauncher {
      */
     private static void waitForDatabase() {
         boolean waited = false;
+        long started = System.currentTimeMillis();
         while (true) {
             // Đọc lại cấu hình mỗi lần để người dùng sửa địa chỉ ngay trong lúc chờ là có tác dụng luôn.
-            InetSocketAddress address = databaseAddress(
-                    load(dataDir().resolve("sieuthi.properties")).getProperty("spring.datasource.url", ""));
+            InetSocketAddress address = databaseAddress(databaseUrl());
             if (address == null) {
+                stopOfflineSelling();
                 return;
             }
             // Tạo lại địa chỉ mỗi lần vì tên máy chủ chỉ tra được khi đã có mạng.
             try (Socket socket = new Socket()) {
                 socket.connect(new InetSocketAddress(address.getHostString(), address.getPort()), 5000);
+                stopOfflineSelling();
                 if (waited) {
                     showStatus(STARTING);
                 }
@@ -266,11 +273,30 @@ public class DesktopLauncher {
                     logger.warn("Chưa nối được cơ sở dữ liệu, đang chờ mạng: {}", exception.toString());
                     waited = true;
                 }
-                showStatus("Chưa kết nối được cơ sở dữ liệu. Hãy kiểm tra Internet (Wi-Fi hoặc dây mạng); "
+                // Chờ vài giây cho mạng kịp lên (máy vừa bật), rồi mới cho bán khi mất mạng.
+                if (!offlineSelling && System.currentTimeMillis() - started > 6000 && BanMatMang.canSell()) {
+                    offlineSelling = BanMatMang.startStandalone(PORT);
+                }
+                showStatus(offlineSelling
+                        ? "Chưa có Internet. Vẫn bán được: bấm nút bên dưới. Có mạng lại thì hóa đơn tự gửi lên."
+                        : "Chưa kết nối được cơ sở dữ liệu. Hãy kiểm tra Internet (Wi-Fi hoặc dây mạng); "
                         + "có mạng lại thì phần mềm tự mở tiếp.");
                 sleep(2000);
             }
         }
+    }
+
+    /** Có mạng lại: tắt máy chủ tạm để phần mềm đầy đủ dùng cổng. */
+    private static void stopOfflineSelling() {
+        if (offlineSelling) {
+            offlineSelling = false;
+            BanMatMang.stopStandalone();
+        }
+    }
+
+    /** Địa chỉ cơ sở dữ liệu trong cấu hình của máy (rỗng nếu chưa cấu hình). */
+    static String databaseUrl() {
+        return load(dataDir().resolve("sieuthi.properties")).getProperty("spring.datasource.url", "");
     }
 
     /** Lấy máy chủ và cổng từ jdbc:mysql://may-chu:4000/ten_csdl?...; null nếu không đọc được. */
@@ -468,18 +494,23 @@ public class DesktopLauncher {
                         border-top-color:#f97316;border-radius:50%;animation:s 0.9s linear infinite}
                   @keyframes s{to{transform:rotate(360deg)}}
                   p{color:#6b7280;max-width:460px;margin:0 auto;padding:0 16px;line-height:1.5}
+                  .sell{display:inline-block;margin-top:20px;padding:12px 22px;border-radius:10px;background:#ea580c;
+                        color:#fff;font-weight:600;text-decoration:none;font-size:16px}
+                  .sell[hidden]{display:none}
                 </style></head>
                 <body><div class="box">
                   <img class="logo" src="__ICON__" alt="">
                   <h2>Quản lý siêu thị</h2>
                   <p id="tt">__STARTING__</p>
+                  <a class="sell" id="sell" href="__URL__ban-mat-mang" hidden>Bán hàng khi mất mạng</a>
                   <div class="spin"></div>
                 </div>
                 <script>
                   // Phần mềm ghi tình trạng vào trang-thai.js; đọc lại liên tục, sẵn sàng thì vào ngay.
-                  function trangThai(text, ready) {
+                  function trangThai(text, ready, offline) {
                     if (ready) { location.replace("__URL__desktop/khung"); return; }
                     document.getElementById("tt").textContent = text;
+                    document.getElementById("sell").hidden = !offline;
                   }
                   (function check() {
                     const script = document.createElement("script");
@@ -510,7 +541,8 @@ public class DesktopLauncher {
     private static void writeStatus(String text, boolean isReady) {
         Path target = dataDir().resolve("trang-thai.js");
         Path temporary = dataDir().resolve("trang-thai.tmp");
-        String script = "trangThai(\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\", " + isReady + ");";
+        String script = "trangThai(\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\", " + isReady
+                + ", " + offlineSelling + ");";
         for (int attempt = 0; attempt < 20; attempt++) {
             try {
                 Files.writeString(temporary, script, StandardCharsets.UTF_8);

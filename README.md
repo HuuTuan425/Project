@@ -36,6 +36,11 @@ PDFBox. File Excel được tạo bằng bộ ghi XLSX tự viết, không cần
 - **Lương vào sổ:** ghi tổng bảng lương của tháng vào Sổ thu chi, mỗi tháng một lần.
 - **Bản .exe mở nhanh:** chạy sẵn ở khay hệ thống khi mở máy (tắt được), đóng cửa sổ vẫn chạy ngầm; chưa có
   Internet thì màn hình chờ báo rõ và tự vào khi có mạng.
+- **Bán hàng khi mất mạng (bản .exe):** lúc có mạng, máy tự lưu sẵn danh sách hàng, giá, mã QR tài khoản và
+  tài khoản thu ngân. Mất Internet (hoặc mở máy lúc chưa có mạng) vẫn quét mã, tính tiền, in hóa đơn; hóa đơn lưu
+  trên máy và tự gửi lên khi có mạng lại, đúng giờ bán và đúng giá đã thu.
+- **Màn hình khách:** cửa sổ riêng (kéo sang màn hình thứ hai) cho khách xem từng món, tổng tiền, tiền thừa
+  và mã QR chuyển khoản; bán xong hiện lời cảm ơn.
 - **Chốt ca:** thu ngân đối chiếu tiền mặt cuối ca, ghi chênh lệch.
 - **Kho:** quản lý lô hàng (xuất theo hạn sử dụng gần nhất trước), kiểm kho, xuất hủy, tự động loại
   hàng hết hạn khỏi tồn kho.

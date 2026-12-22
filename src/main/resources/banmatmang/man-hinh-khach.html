@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Màn hình khách</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: "Segoe UI", Arial, sans-serif; background: #fff7ed; color: #1f2937; overflow: hidden; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 18px 32px;
+           background: #ea580c; color: #fff; }
+  header h1 { margin: 0; font-size: clamp(22px, 2.6vw, 36px); }
+  #clock { font-size: clamp(18px, 2vw, 28px); font-variant-numeric: tabular-nums; }
+  main { height: calc(100% - 78px); }
+  .screen { height: 100%; display: none; }
+  .screen.on { display: flex; }
+  #idle, #thanks { flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+  #idle h2, #thanks h2 { font-size: clamp(34px, 5vw, 72px); margin: 0 0 12px; color: #c2410c; }
+  #idle p, #thanks p { font-size: clamp(18px, 2.2vw, 30px); margin: 6px 0; color: #4b5563; }
+  #thanks .big { font-size: clamp(28px, 3.6vw, 52px); color: #111827; font-weight: 700; }
+  #cart { gap: 24px; padding: 24px 32px; }
+  .items { flex: 1 1 60%; min-width: 0; background: #fff; border-radius: 16px; padding: 8px 20px;
+           overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  table { width: 100%; border-collapse: collapse; font-size: clamp(16px, 1.7vw, 24px); }
+  th { text-align: left; color: #6b7280; font-weight: 600; padding: 10px 8px; border-bottom: 2px solid #fed7aa; }
+  td { padding: 10px 8px; border-bottom: 1px solid #f3f4f6; vertical-align: top; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .scroll { overflow: hidden; flex: 1; }
+  tr.new td { animation: flash 1.2s ease-out; }
+  @keyframes flash { from { background: #fed7aa; } to { background: transparent; } }
+  .side { flex: 0 0 min(40%, 520px); display: flex; flex-direction: column; gap: 18px; }
+  .box { background: #fff; border-radius: 16px; padding: 20px 24px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  .row { display: flex; justify-content: space-between; font-size: clamp(16px, 1.6vw, 24px); margin: 6px 0; }
+  .row.discount strong { color: #c2410c; }
+  .total { border-top: 2px dashed #fed7aa; margin-top: 12px; padding-top: 12px; }
+  .total span { font-size: clamp(20px, 2vw, 30px); font-weight: 600; }
+  .total strong { font-size: clamp(34px, 4.4vw, 64px); color: #c2410c; line-height: 1.1; }
+  .qr { text-align: center; }
+  .qr img { width: min(100%, 300px); background: #fff; }
+  .qr p { margin: 6px 0; font-size: clamp(15px, 1.5vw, 22px); }
+  .qr .amount { font-weight: 700; color: #c2410c; font-size: clamp(18px, 1.9vw, 28px); }
+  [hidden] { display: none !important; }
+  #full { position: fixed; inset: auto 16px 16px auto; padding: 10px 16px; border: 0; border-radius: 10px;
+          background: rgba(17,24,39,.75); color: #fff; font-size: 15px; cursor: pointer; }
+</style>
+</head>
+<body>
+<header><h1 id="store">Xin chào quý khách</h1><div id="clock"></div></header>
+<main>
+  <section class="screen on" id="idle">
+    <h2>Xin chào quý khách</h2>
+    <p>Cảm ơn quý khách đã mua sắm tại cửa hàng.</p>
+  </section>
+  <section class="screen" id="cart">
+    <div class="items">
+      <table><thead><tr><th>Mặt hàng</th><th class="num">SL</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th></tr></thead></table>
+      <div class="scroll" id="scroll"><table><tbody id="lines"></tbody></table></div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <div class="row"><span>Tạm tính</span><strong id="subtotal"></strong></div>
+        <div class="row discount" id="discount-row"><span>Giảm giá</span><strong id="discount"></strong></div>
+        <div class="row total"><span>Cần trả</span><strong id="total"></strong></div>
+        <div class="row" id="cash-row"><span>Khách đưa</span><strong id="cash"></strong></div>
+        <div class="row" id="change-row"><span>Tiền thừa</span><strong id="change"></strong></div>
+      </div>
+      <div class="box qr" id="qr-box">
+        <img id="qr" alt="Mã QR chuyển khoản">
+        <p class="amount" id="qr-amount"></p>
+        <p id="qr-note"></p>
+      </div>
+    </div>
+  </section>
+  <section class="screen" id="thanks">
+    <h2>Cảm ơn quý khách!</h2>
+    <p class="big" id="thanks-total"></p>
+    <p id="thanks-change"></p>
+    <p id="thanks-note">Hẹn gặp lại quý khách.</p>
+  </section>
+</main>
+<button id="full" type="button">Bấm để hiện toàn màn hình</button>
+<script>
+  const money = (value) => Math.round(Number(value) || 0).toLocaleString('vi-VN') + ' đ';
+  const show = (id) => document.querySelectorAll('.screen').forEach((screen) => screen.classList.toggle('on', screen.id === id));
+  const clock = () => {
+    document.getElementById('clock').textContent = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  };
+  clock();
+  setInterval(clock, 10000);
+
+  let thanksUntil = 0;
+  let lastNames = [];
+  const render = (state) => {
+    if (!state || !state.type) return;
+    if (state.store) document.getElementById('store').textContent = state.store;
+    if (state.type === 'done') {
+      document.getElementById('thanks-total').textContent = 'Đã thanh toán ' + money(state.total);
+      document.getElementById('thanks-change').textContent = state.change > 0 ? 'Tiền thừa trả khách: ' + money(state.change) : '';
+      if (state.thanks) document.getElementById('thanks-note').textContent = state.thanks;
+      show('thanks');
+      thanksUntil = Date.now() + 10000;
+      lastNames = [];
+      return;
+    }
+    const lines = state.type === 'cart' && Array.isArray(state.lines) ? state.lines : [];
+    if (!lines.length) {
+      // Vừa bán xong: giữ lời cảm ơn vài giây rồi mới về màn hình chào.
+      if (Date.now() < thanksUntil) return;
+      show('idle');
+      lastNames = [];
+      return;
+    }
+    thanksUntil = 0;
+    show('cart');
+    const body = document.getElementById('lines');
+    body.innerHTML = '';
+    lines.forEach((line, index) => {
+      const row = document.createElement('tr');
+      if (lastNames[index] !== line.name + '|' + line.qty) row.className = 'new';
+      [line.name, line.qty, line.price, money(line.total)].forEach((value, column) => {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        if (column > 0) cell.className = 'num';
+        row.append(cell);
+      });
+      body.append(row);
+    });
+    lastNames = lines.map((line) => line.name + '|' + line.qty);
+    // Hàng vừa quét nằm cuối: cuộn xuống để khách luôn thấy.
+    const scroll = document.getElementById('scroll');
+    scroll.scrollTop = scroll.scrollHeight;
+    document.getElementById('subtotal').textContent = money(state.subtotal);
+    document.getElementById('discount-row').hidden = !(state.discount > 0);
+    document.getElementById('discount').textContent = '−' + money(state.discount);
+    document.getElementById('total').textContent = money(state.total);
+    const hasCash = state.cash > 0;
+    document.getElementById('cash-row').hidden = !hasCash;
+    document.getElementById('change-row').hidden = !hasCash;
+    document.getElementById('cash').textContent = money(state.cash);
+    document.getElementById('change').textContent = money(Math.max(0, state.change || 0));
+    const transfer = state.transfer;
+    document.getElementById('qr-box').hidden = !(transfer && transfer.qr);
+    if (transfer && transfer.qr) {
+      const image = document.getElementById('qr');
+      if (image.getAttribute('src') !== transfer.qr) image.src = transfer.qr;
+      document.getElementById('qr-amount').textContent = (transfer.typeAmount ? 'Nhập số tiền: ' : 'Số tiền: ') + money(transfer.amount);
+      document.getElementById('qr-note').textContent = transfer.note || '';
+    }
+  };
+
+  const channel = 'BroadcastChannel' in window ? new BroadcastChannel('man-hinh-khach') : null;
+  if (channel) {
+    channel.addEventListener('message', (event) => render(event.data));
+    channel.postMessage({ type: 'hello' });
+  }
+  const full = document.getElementById('full');
+  full.addEventListener('click', () => document.documentElement.requestFullscreen?.().catch(() => {}));
+  document.addEventListener('fullscreenchange', () => { full.hidden = Boolean(document.fullscreenElement); });
+  // Thu ngân bấm đúp vào màn hình khách cũng bật/tắt toàn màn hình.
+  document.addEventListener('dblclick', () => {
+    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {});
+  });
+</script>
+</body>
+</html>

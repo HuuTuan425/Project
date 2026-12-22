@@ -20,16 +20,26 @@ public class AccountViewAdvice {
         this.khachNoService = khachNoService;
     }
 
+    /**
+     * Bán khi mất mạng, màn hình khách và khung cửa sổ phần mềm không dùng ảnh và menu: không đọc cơ sở dữ liệu,
+     * để mất mạng thì các trang này vẫn trả lời ngay (đọc CSDL lúc mất mạng phải chờ 10 giây rồi lỗi).
+     */
+    private static boolean withoutDatabase(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return SessionAuthInterceptor.isOfflinePath(path) || path.startsWith("/desktop/");
+    }
+
     @ModelAttribute("currentPhoto")
-    public String currentPhoto(HttpSession session) {
+    public String currentPhoto(HttpSession session, HttpServletRequest request) {
         SessionUser user = getUser(session);
-        return user == null ? "" : anhNhanVienService.urls().getOrDefault(user.id(), "");
+        return user == null || withoutDatabase(request) ? "" : anhNhanVienService.urls().getOrDefault(user.id(), "");
     }
 
     @ModelAttribute("showDebtMenu")
-    public boolean showDebtMenu(HttpSession session) {
+    public boolean showDebtMenu(HttpSession session, HttpServletRequest request) {
         SessionUser user = getUser(session);
-        return user != null && (user.isAdmin() || user.isManager() || user.isCashier()) && khachNoService.showMenu();
+        return user != null && !withoutDatabase(request)
+                && (user.isAdmin() || user.isManager() || user.isCashier()) && khachNoService.showMenu();
     }
 
     @ModelAttribute("isAdmin")

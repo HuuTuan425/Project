@@ -5662,3 +5662,46 @@ img.account-avatar, img.care-avatar { object-fit: cover; }
 #batch-filter { flex: 0 1 300px; min-width: 0; min-height: 40px; padding: 8px 12px; border: 1px solid #d9e1ec; border-radius: 10px; font: inherit; }
 /* Bảng rộng cuộn trong khung của nó, không đẩy cả trang rộng ra trên điện thoại */
 .invoice-detail > * { min-width: 0; }
+
+/* Bản .exe: thanh báo mất mạng ở trên khung phần mềm */
+.desktop-shell:has(.offline-bar:not([hidden])) iframe {
+    height: calc(100% - 52px);
+}
+
+.offline-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    height: 52px;
+    padding: 0 16px;
+    background: #fef2f2;
+    border-bottom: 1px solid #fecaca;
+    color: #7f1d1d;
+    font-size: 15px;
+}
+
+.offline-bar[hidden] {
+    display: none;
+}
+
+.offline-bar button {
+    padding: 7px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #ea580c;
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.customer-display-button svg {
+    width: 16px;
+    height: 16px;
+    margin-right: 4px;
+    vertical-align: -3px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+}

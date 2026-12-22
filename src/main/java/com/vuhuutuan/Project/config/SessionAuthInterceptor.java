@@ -39,6 +39,10 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
         if (path.isEmpty()) {
             path = "/";
         }
+        // Bán khi mất mạng và màn hình khách không được đụng tới cơ sở dữ liệu; tự kiểm tra đăng nhập.
+        if (isOfflinePath(path)) {
+            return true;
+        }
         if (!path.startsWith("/css/") && !path.startsWith("/favicon")) {
             restoreRememberedLogin(request, response);
         }
@@ -116,6 +120,11 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
         }
         session.setAttribute(SESSION_USER_ATTRIBUTE, new SessionUser(
                 account.getId(), account.getUsername(), account.getRole(), account.getPasswordHash()));
+    }
+
+    public static boolean isOfflinePath(String path) {
+        return path.equals("/man-hinh-khach") || path.equals("/man-hinh-khach/gui.js")
+                || path.equals("/ban-mat-mang") || path.startsWith("/ban-mat-mang/");
     }
 
     private boolean isPublicPath(String path) {

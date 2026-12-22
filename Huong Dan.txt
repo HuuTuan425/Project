@@ -239,3 +239,23 @@ Khi đang chạy ngầm, phần mềm dùng khoảng 400-500 MB bộ nhớ.
 - Ghi lương vào sổ: Nhân viên > Bảng lương > Ghi vào Sổ thu chi. Mỗi tháng ghi một lần; ghi nhầm thì hủy khoản đó
   trong Sổ thu chi rồi ghi lại.
 - Mọi máy cần cập nhật cùng lên bản này: bản cũ không hỏi quản lý duyệt và chưa trừ hàng trả lại vào công nợ.
+
+## Các chức năng mới từ bản 1.6.0
+
+- Bán hàng khi mất mạng (chỉ bản cài trên máy tính):
+  + Lúc có mạng, phần mềm tự chép về máy danh sách hàng, giá, mã QR tài khoản ngân hàng và tài khoản thu ngân
+    (5 phút một lần). Máy mới cài cần mở phần mềm lúc có mạng ít nhất 1 phút trước khi dùng được chức năng này.
+  + Đang bán mà mất mạng: trên cùng cửa sổ hiện thanh đỏ "Mất kết nối Internet", bấm "Bán hàng khi mất mạng".
+    Đang bấm Lưu hóa đơn mà mất mạng thì phần mềm báo và có nút chuyển giỏ hàng đang lập sang trang bán khi mất mạng.
+  + Mở máy lúc chưa có mạng: màn hình chờ hiện nút "Bán hàng khi mất mạng", đăng nhập bằng tài khoản thu ngân như thường.
+  + Lúc mất mạng chỉ bán khách lẻ, trả tiền mặt hoặc chuyển khoản; không có khuyến mãi, điểm thưởng, mã giảm giá,
+    mua nợ. Chuyển khoản: khách quét mã QR rồi tự nhập số tiền, thu ngân xem tiền về trên điện thoại rồi đánh dấu.
+  + Hóa đơn lưu trên máy (thư mục %APPDATA%\SieuThi\ban-mat-mang). Có mạng lại phần mềm tự gửi lên trong vòng
+    khoảng 15 giây, đúng giờ bán và đúng giá đã thu. Hóa đơn gửi lên có ghi chú "Bán lúc mất mạng" và có trong
+    Nhật ký thao tác.
+  + Hóa đơn "Chưa gửi được" (thường do kho trên phần mềm không đủ hàng): quản lý kiểm kho hoặc nhập lại hàng,
+    phần mềm tự thử lại sau 10 phút, hoặc bấm "Gửi lại ngay".
+  + Đừng gỡ phần mềm hay xóa thư mục trên khi còn hóa đơn chưa gửi.
+- Màn hình khách: ở trang Lập hóa đơn bấm "Màn hình khách". Cửa sổ mới hiện từng món, tổng tiền, tiền thừa và mã QR
+  khi khách chuyển khoản; bán xong hiện lời cảm ơn. Có màn hình thứ hai thì phần mềm hỏi quyền rồi tự đặt cửa sổ sang
+  đó (không thì kéo sang), bấm nút "Bấm để hiện toàn màn hình" hoặc bấm đúp để hiện toàn màn hình.

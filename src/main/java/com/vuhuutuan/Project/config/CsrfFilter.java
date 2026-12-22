@@ -27,7 +27,10 @@ public class CsrfFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
-        if (SAFE_METHODS.contains(request.getMethod()) || csrfTokenService.isValid(request)) {
+        // Bán khi mất mạng: chống giả mạo bằng vé trong đầu X-Ve và kiểm tra Origin (xem BanMatMang).
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        if (SAFE_METHODS.contains(request.getMethod()) || SessionAuthInterceptor.isOfflinePath(path)
+                || csrfTokenService.isValid(request)) {
             filterChain.doFilter(request, response);
             return;
         }

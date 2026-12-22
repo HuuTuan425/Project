@@ -137,8 +137,41 @@ public class HoaDonService {
                     "Hóa đơn " + paymentMethod.getDisplayName() + " phải được thanh toán qua cổng thanh toán.");
         }
         return saveInvoice(customerId, requestedLines, requestedPoints, paymentMethod,
-                cashTendered, nonCashPaymentConfirmed, cashierUsername, null, null, voucherCode, split);
+                cashTendered, nonCashPaymentConfirmed, cashierUsername, null, null, voucherCode, split, null);
 
+    }
+
+    /**
+     * Hóa đơn bán lúc mất mạng (bản .exe): khách đã trả tiền theo giá trên máy lúc đó, nên ghi đúng giờ bán
+     * và đúng giá đã thu, không tính khuyến mãi. Mã "MATMANG-..." chống ghi trùng khi gửi lại.
+     */
+    public record OfflineSale(String id, LocalDateTime soldAt, Map<Long, Double> prices) {
+    }
+
+    public static final String OFFLINE_PREFIX = "MATMANG-";
+
+    @Transactional
+    public HoaDon createOfflineInvoice(
+            List<InvoiceLineForm> requestedLines,
+            PaymentMethod paymentMethod,
+            Double cashTendered,
+            String cashierUsername,
+            OfflineSale sale
+    ) {
+        if (paymentMethod != PaymentMethod.TIEN_MAT && paymentMethod != PaymentMethod.CHUYEN_KHOAN) {
+            throw new IllegalArgumentException("Lúc mất mạng chỉ nhận tiền mặt hoặc chuyển khoản.");
+        }
+        if (sale == null || sale.id() == null || !sale.id().matches("[0-9a-f]{32}") || sale.soldAt() == null) {
+            throw new IllegalArgumentException("Hóa đơn lúc mất mạng thiếu mã hoặc giờ bán.");
+        }
+        String transId = OFFLINE_PREFIX + sale.id();
+        var existing = hoaDonRepository.findByPaymentTransId(transId);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+        return saveInvoice(null, requestedLines, 0, paymentMethod, cashTendered,
+                paymentMethod == PaymentMethod.CHUYEN_KHOAN, cashierUsername, null, transId, null,
+                PaymentSplit.NONE, sale);
     }
 
     /**
@@ -168,7 +201,7 @@ public class HoaDonService {
             return existing.get();
         }
         return saveInvoice(customerId, requestedLines, requestedPoints, paymentMethod,
-                null, true, cashierUsername, BigDecimal.valueOf(paidAmount), transId, voucherCode, PaymentSplit.NONE);
+                null, true, cashierUsername, BigDecimal.valueOf(paidAmount), transId, voucherCode, PaymentSplit.NONE, null);
 
     }
 
@@ -245,12 +278,18 @@ public class HoaDonService {
 
     /** Giá 1 đơn vị lưu kho và thành tiền từng mặt hàng; hàng cân ký làm tròn thành tiền tới đồng. */
     private static Pricing price(Map<Long, Integer> quantities, Map<Long, MatHang> products, LocalDateTime time) {
+        return price(quantities, products, time, null);
+    }
+
+    /** fixedPrices: giá đã thu theo đơn vị tính giá (đ/kg với hàng cân ký), dùng cho hóa đơn lúc mất mạng. */
+    private static Pricing price(Map<Long, Integer> quantities, Map<Long, MatHang> products, LocalDateTime time,
+                                 Map<Long, Double> fixedPrices) {
         Map<Long, BigDecimal> unitPrices = new LinkedHashMap<>();
         Map<Long, BigDecimal> lineTotals = new LinkedHashMap<>();
         BigDecimal subtotal = BigDecimal.ZERO;
         for (Map.Entry<Long, Integer> entry : quantities.entrySet()) {
             MatHang product = products.get(entry.getKey());
-            Double priceValue = product.getGiaApDung(time);
+            Double priceValue = fixedPrices != null ? fixedPrices.get(entry.getKey()) : product.getGiaApDung(time);
             if (priceValue == null || !Double.isFinite(priceValue) || priceValue <= 0) {
                 throw new IllegalArgumentException(
                         "Mặt hàng \"" + product.getTenMatHang() + "\" chưa có giá bán hợp lệ.");
@@ -278,7 +317,8 @@ public class HoaDonService {
             BigDecimal expectedAmount,
             String paymentTransId,
             String voucherCode,
-            PaymentSplit split
+            PaymentSplit split,
+            OfflineSale offline
     ) {
         if (paymentMethod == null) {
             throw new IllegalArgumentException("Vui lòng chọn phương thức thanh toán.");
@@ -327,7 +367,8 @@ public class HoaDonService {
         }
 
         // Cột DATETIME làm tròn lên có thể thành giờ tương lai và lọt khỏi số liệu ca đang xem.
-        LocalDateTime paidAt = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        LocalDateTime paidAt = (offline != null ? offline.soldAt() : LocalDateTime.now())
+                .truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
         HoaDon invoice = new HoaDon();
         invoice.setKhachHang(customer);
         invoice.setThuNgan(cashier);
@@ -336,7 +377,7 @@ public class HoaDonService {
         invoice.setDiemThuongDung(requestedPoints);
 
         List<ChiTietHoaDon> details = new ArrayList<>();
-        Pricing pricing = price(quantitiesByProduct, lockedProducts, paidAt);
+        Pricing pricing = price(quantitiesByProduct, lockedProducts, paidAt, offline == null ? null : offline.prices());
         BigDecimal subtotal = pricing.subtotal();
         for (Map.Entry<Long, Integer> entry : quantitiesByProduct.entrySet()) {
             MatHang product = lockedProducts.get(entry.getKey());
@@ -382,8 +423,8 @@ public class HoaDonService {
             product.setQuantityInStock(product.getQuantityInStock() - requestedQuantity);
         }
 
-        KhuyenMaiService.Result promotions = khuyenMaiService.evaluate(
-                quantitiesByProduct, pricing.unitPrices(), subtotal, voucherCode, paidAt);
+        KhuyenMaiService.Result promotions = offline != null ? KhuyenMaiService.Result.none()
+                : khuyenMaiService.evaluate(quantitiesByProduct, pricing.unitPrices(), subtotal, voucherCode, paidAt);
         khuyenMaiService.consume(promotions, paidAt);
         BigDecimal afterPromotions = subtotal.subtract(promotions.discount());
 

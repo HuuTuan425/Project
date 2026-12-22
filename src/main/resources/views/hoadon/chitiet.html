@@ -47,8 +47,8 @@
 ></dd>
                 </div>
                 <div class="invoice-meta-item" th:if="${hoaDon.paymentTransId != null}">
-                    <dt>Mã giao dịch</dt>
-                    <dd th:text="${hoaDon.paymentTransId}"></dd>
+                    <dt th:text="${hoaDon.paymentTransId.startsWith('MATMANG-')} ? 'Ghi chú' : 'Mã giao dịch'">Mã giao dịch</dt>
+                    <dd th:text="${hoaDon.paymentTransId.startsWith('MATMANG-')} ? 'Bán lúc mất mạng, gửi lên khi có mạng lại' : ${hoaDon.paymentTransId}"></dd>
                 </div>
             </dl>
 
@@ -216,6 +216,12 @@
                     link.addEventListener('click', (event) => { event.preventDefault(); print(); });
                     if (link.dataset.justSold === 'true' && localStorage.getItem('inHoaDonNgay') === '1') print();
                 })();
+            </script>
+            <script th:if="${justSold}" src="/man-hinh-khach/gui.js"></script>
+            <script th:if="${justSold}" th:inline="javascript">
+                // Màn hình khách: báo đã thanh toán và tiền thừa.
+                window.ManHinhKhach?.sendNow({ type: 'done', total: /*[[${hoaDon.tongTien}]]*/ 0,
+                    change: /*[[${hoaDon.tienThua != null ? hoaDon.tienThua : 0}]]*/ 0 });
             </script>
 
             <form th:if="${(isAdmin or isManager) and !hoaDon.cancelled}"

@@ -6,12 +6,16 @@
     <!-- Bản cài đặt .exe: các trang mở trong khung này nên thanh tiêu đề không hiện vòng xoay.
          Tiêu đề là ký tự không nhìn thấy: để trống thì cửa sổ sẽ hiện địa chỉ trang. -->
     <title>&#8206;</title>
-    <link rel="stylesheet" th:href="@{/css/style.css(v=42)}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v=43)}">
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg(v=2)}">
     <link rel="alternate icon" th:href="@{/favicon.ico(v=2)}">
     <script th:replace="~{khachhang/layout :: desktopHeartbeat}"></script>
 </head>
 <body class="desktop-shell">
+    <div class="offline-bar" id="offline-bar" hidden>
+        <span><strong>Mất kết nối Internet.</strong> Phần mềm chưa lưu được hóa đơn lên máy chủ, nhưng vẫn bán được.</span>
+        <button type="button" id="offline-sell">Bán hàng khi mất mạng</button>
+    </div>
     <iframe id="appFrame" title="Quản lý siêu thị" th:src="${framePath}"></iframe>
     <script>
         // Đưa con trỏ vào trang bên trong để gõ phím và quét mã vạch được ngay.
@@ -19,6 +23,32 @@
         const focusFrame = () => appFrame.contentWindow.focus();
         appFrame.addEventListener('load', focusFrame);
         window.addEventListener('focus', focusFrame);
+        // Mất mạng: hiện thanh báo ở trên cùng, bấm vào là sang trang bán khi mất mạng (giỏ đang lập chuyển theo).
+        (() => {
+            const bar = document.getElementById('offline-bar');
+            let misses = 0;
+            const onOfflinePage = () => {
+                try { return appFrame.contentWindow.location.pathname.startsWith('/ban-mat-mang'); } catch (error) { return false; }
+            };
+            const check = async () => {
+                let online = true;
+                try {
+                    const status = await (await fetch('/ban-mat-mang/trang-thai', { cache: 'no-store' })).json();
+                    online = status.online;
+                } catch (error) {
+                    online = true; // phần mềm đang khởi động lại, không phải mất mạng
+                }
+                // Hai lần liên tiếp mới báo, tránh nháy khi mạng chập chờn một chút.
+                misses = online ? 0 : misses + 1;
+                bar.hidden = misses < 2 || onOfflinePage();
+            };
+            document.getElementById('offline-sell').addEventListener('click', () => {
+                bar.hidden = true;
+                appFrame.src = '/ban-mat-mang';
+            });
+            check();
+            setInterval(check, 5000);
+        })();
     </script>
 </body>
 </html>

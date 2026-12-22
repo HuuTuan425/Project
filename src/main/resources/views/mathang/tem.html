@@ -16,7 +16,7 @@
                     <div class="form-group" id="label-skip-group" hidden><label for="label-skip">Bỏ qua số tem đã dùng</label>
                         <input id="label-skip" type="number" name="boQua" min="0" max="23" value="0"></div>
                     <div class="form-group label-search"><label for="label-search">Tìm mặt hàng</label>
-                        <input id="label-search" type="search" placeholder="Tên hoặc mã vạch"></div>
+                        <div class="scan-field"><input id="label-search" type="search" placeholder="Tên hoặc mã vạch"></div></div>
                     <button type="submit" class="btn btn-primary" id="label-submit" disabled>In tem</button>
                 </div>
                 <p class="form-hint">Hàng chưa có mã vạch sẽ được tạo mã riêng của siêu thị khi in, quét được ngay ở quầy. Hàng bán theo cân: nhập số kg đã cân để in tem cho từng gói, quét tem là ra đúng cân nặng; để trống cân nặng thì in tem giá dán kệ.</p>
@@ -36,9 +36,11 @@
                     </table>
                 </div>
             </form>
+            <script th:src="@{/js/quet-camera.js(v=2)}"></script>
             <script>
                 (() => {
                     const form = document.getElementById('label-form');
+                    QuetCamera.button(document.getElementById('label-search'), { title: 'Tìm mặt hàng để in tem' });
                     const counts = Array.from(form.querySelectorAll('.label-count'));
                     const submit = document.getElementById('label-submit');
                     const layout = document.getElementById('label-layout');

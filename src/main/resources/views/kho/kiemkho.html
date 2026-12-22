@@ -23,9 +23,16 @@
                 </div>
                 <div>
                     <label for="stocktake-search">Tìm mặt hàng</label>
-                    <input id="stocktake-search" type="search" placeholder="Nhập tên mặt hàng...">
+                    <div class="scan-field">
+                        <input id="stocktake-search" type="search" placeholder="Tên hoặc mã vạch...">
+                    </div>
                 </div>
+                <label class="checkbox-label scan-add-one">
+                    <input type="checkbox" id="stocktake-add-one">
+                    Mỗi lần quét mã thì cộng thêm 1 vào số thực tế
+                </label>
             </div>
+            <p class="scan-result" id="stocktake-scan-result" role="status" aria-live="polite" hidden></p>
 
             <form th:action="@{/kho/kiem-kho}" method="post" id="stocktake-form">
                 <div class="customer-table-scroll">
@@ -42,7 +49,7 @@
                         </thead>
                         <tbody>
                             <tr th:each="p : ${products}" class="stocktake-row"
-                                th:attr="data-name=${#strings.toLowerCase(p.tenMatHang)},data-category=${p.danhMuc != null ? p.danhMuc.maDanhMuc : ''},data-stock=${p.quantityInStock},data-factor=${p.heSoGia},data-unit=${p.donViGia}">
+                                th:attr="data-name=${#strings.toLowerCase(p.tenMatHang)},data-barcode=${p.maVach},data-weighted=${p.banTheoCan},data-category=${p.danhMuc != null ? p.danhMuc.maDanhMuc : ''},data-stock=${p.quantityInStock},data-factor=${p.heSoGia},data-unit=${p.donViGia}">
                                 <td th:text="${p.maMatHang}"></td>
                                 <td class="customer-name-cell" th:text="${p.tenMatHang}"></td>
                                 <td th:text="${p.danhMuc != null ? p.danhMuc.tenDanhMuc : '-'}"></td>
@@ -95,6 +102,7 @@
                     <button type="button" class="btn btn-primary" id="stocktake-dialog-ok">Xác nhận cân bằng kho</button>
                 </div>
             </dialog>
+            <script th:src="@{/js/quet-camera.js(v=2)}"></script>
             <script>
                 (() => {
                     const rows = Array.from(document.querySelectorAll('.stocktake-row'));
@@ -105,7 +113,8 @@
                         const keyword = search.value.trim().toLowerCase();
                         rows.forEach((row) => {
                             const matchCategory = !category.value || row.dataset.category === category.value;
-                            const matchName = !keyword || row.dataset.name.includes(keyword);
+                            const matchName = !keyword || row.dataset.name.includes(keyword)
+                                || (row.dataset.barcode || '').toLowerCase().includes(keyword);
                             row.hidden = !(matchCategory && matchName);
                         });
                     };
@@ -133,6 +142,67 @@
                     category.addEventListener('change', applyFilter);
                     search.addEventListener('input', applyFilter);
                     rows.forEach((row) => row.querySelector('.stocktake-input').addEventListener('input', updateDiffs));
+                    // Quét mã (bằng camera hoặc máy quét): nhảy tới dòng mặt hàng đó.
+                    const scanResult = document.getElementById('stocktake-scan-result');
+                    const addOne = document.getElementById('stocktake-add-one');
+                    const nameOf = (row) => row.querySelector('.customer-name-cell').textContent;
+                    const goToCode = (code, fromCamera) => {
+                        const row = rows.find((item) => QuetCamera.same(item.dataset.barcode, code));
+                        if (!row) {
+                            const text = 'Không có mặt hàng nào mã ' + code + '.';
+                            scanResult.textContent = text;
+                            scanResult.className = 'scan-result is-error';
+                            scanResult.hidden = false;
+                            return { text, error: true };
+                        }
+                        search.value = '';
+                        category.value = '';
+                        applyFilter();
+                        const input = row.querySelector('.stocktake-input');
+                        const canCount = row.dataset.weighted !== 'true' && Number(row.dataset.factor || 1) === 1;
+                        let text;
+                        if (addOne.checked && canCount) {
+                            input.value = String(Number(input.value || 0) + 1);
+                            updateDiffs();
+                            text = nameOf(row) + ': đã đếm ' + input.value;
+                        } else {
+                            text = nameOf(row) + (input.value !== '' ? ': đang ghi ' + input.value : ': nhập số đếm được');
+                        }
+                        scanResult.textContent = text;
+                        scanResult.className = 'scan-result is-ok';
+                        scanResult.hidden = false;
+                        row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                        QuetCamera.flash(row);
+                        if (!fromCamera && !(addOne.checked && canCount)) {
+                            input.focus();
+                            input.select();
+                        }
+                        return text;
+                    };
+                    search.addEventListener('keydown', (event) => {
+                        if (event.key !== 'Enter') return;
+                        event.preventDefault();
+                        const code = search.value.trim();
+                        if (code && rows.some((item) => QuetCamera.same(item.dataset.barcode, code))) {
+                            goToCode(code, false);
+                        }
+                    });
+                    let lastScanned = null;
+                    QuetCamera.button(search, {
+                        title: 'Kiểm kho: quét mã từng mặt hàng',
+                        continuous: true,
+                        onCode: (code) => {
+                            const answer = goToCode(code, true);
+                            if (typeof answer === 'string') lastScanned = code;
+                            return answer;
+                        },
+                        onClose: () => {
+                            // Quét xong mà không cộng tự động: đưa con trỏ vào ô số đếm của món cuối cùng.
+                            if (!lastScanned || addOne.checked) return;
+                            const row = rows.find((item) => QuetCamera.same(item.dataset.barcode, lastScanned));
+                            if (row) row.querySelector('.stocktake-input').focus();
+                        }
+                    });
                     const form = document.getElementById('stocktake-form');
                     const dialog = document.getElementById('stocktake-dialog');
                     const dialogLead = document.getElementById('stocktake-dialog-lead');

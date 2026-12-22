@@ -49,15 +49,18 @@
                 <div class="invoice-section-heading">
                     <h2>Mặt hàng trong phiếu</h2>
                     <span th:text="${#lists.size(purchaseOrder.lines) + ' mặt hàng'}"></span>
+                    <span id="receive-scan-slot" th:if="${canReceiveOrders and purchaseOrder.status.name() != 'RECEIVED'}"></span>
                 </div>
+                <p class="scan-result" id="receive-scan-result" role="status" aria-live="polite" hidden></p>
                 <div class="invoice-table-scroll">
                     <table class="invoice-table purchase-detail-table">
                         <thead><tr><th>Mặt hàng</th><th>Đặt</th><th>Đã nhận</th><th>Còn thiếu</th>
                             <th>Giá nhập</th><th>Thành tiền</th><th>Hạn sử dụng</th>
                             <th th:if="${canReceiveOrders and purchaseOrder.status.name() != 'RECEIVED'}">Thực nhận đợt này</th></tr></thead>
                         <tbody>
-                            <tr th:each="line, row : ${purchaseOrder.lines}">
-                                <td><strong th:text="${line.product.tenMatHang}"></strong></td>
+                            <tr th:each="line, row : ${purchaseOrder.lines}" class="purchase-detail-row"
+                                th:attr="data-barcode=${line.product.maVach}">
+                                <td><strong class="purchase-detail-name" th:text="${line.product.tenMatHang}"></strong></td>
                                 <td th:text="${line.product.formatSoLuong(line.quantity)}"></td>
                                 <td th:text="${line.product.formatSoLuong(line.receivedQuantity)}"></td>
                                 <td>
@@ -105,7 +108,34 @@
                     <button type="button" class="btn btn-success" id="confirm-receive">Đúng, đã nhận hàng</button>
                 </div>
             </dialog>
+            <script th:if="${canReceiveOrders and purchaseOrder.status.name() != 'RECEIVED'}" th:src="@{/js/quet-camera.js(v=2)}"></script>
             <script th:if="${canReceiveOrders and purchaseOrder.status.name() != 'RECEIVED'}">
+                // Quét mã một món hàng: nhảy tới dòng đó để nhập số thực nhận.
+                (() => {
+                    const slot = document.getElementById('receive-scan-slot');
+                    const result = document.getElementById('receive-scan-result');
+                    const rows = Array.from(document.querySelectorAll('.purchase-detail-row'));
+                    QuetCamera.button(slot, {
+                        label: 'Quét mã hàng',
+                        className: 'btn btn-sm btn-secondary',
+                        title: 'Nhận hàng: quét mã món cần kiểm',
+                        onCode: (code) => {
+                            const row = rows.find((item) => QuetCamera.same(item.dataset.barcode, code));
+                            result.hidden = false;
+                            if (!row) {
+                                result.className = 'scan-result is-error';
+                                result.textContent = 'Mã ' + code + ' không có trong phiếu nhập này.';
+                                return;
+                            }
+                            result.className = 'scan-result is-ok';
+                            result.textContent = row.querySelector('.purchase-detail-name').textContent + ': nhập số thực nhận.';
+                            row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                            QuetCamera.flash(row);
+                            const input = row.querySelector('.purchase-receive-input');
+                            if (input) { input.focus(); input.select(); }
+                        }
+                    });
+                })();
                 const receiveForm = document.getElementById('purchase-receive-form');
                 const receiveDialog = document.getElementById('receive-confirmation');
                 document.querySelectorAll('input[name="receivedQuantities"]').forEach((input) => {

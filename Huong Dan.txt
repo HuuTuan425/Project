@@ -259,3 +259,19 @@ Khi đang chạy ngầm, phần mềm dùng khoảng 400-500 MB bộ nhớ.
 - Màn hình khách: ở trang Lập hóa đơn bấm "Màn hình khách". Cửa sổ mới hiện từng món, tổng tiền, tiền thừa và mã QR
   khi khách chuyển khoản; bán xong hiện lời cảm ơn. Có màn hình thứ hai thì phần mềm hỏi quyền rồi tự đặt cửa sổ sang
   đó (không thì kéo sang), bấm nút "Bấm để hiện toàn màn hình" hoặc bấm đúp để hiện toàn màn hình.
+
+## Các chức năng mới từ bản 1.7.0
+
+- Quét mã vạch bằng camera điện thoại (không cần mua máy quét cầm tay):
+  + Mở trang web của phần mềm trên điện thoại (trang có https, ví dụ trang trên Render), đăng nhập như thường.
+    Mở bằng địa chỉ máy tính trong mạng wifi cửa hàng (http://192.168...) thì điện thoại không cho dùng camera.
+  + Lần đầu điện thoại hỏi có cho trang dùng camera không: bấm "Cho phép".
+  + Kiểm kho: bấm "Quét" cạnh ô tìm mặt hàng, đưa mã vạch vào khung. Phần mềm nhảy tới đúng mặt hàng. Đánh dấu ô
+    "Mỗi lần quét mã thì cộng thêm 1" để đếm từng gói: mỗi gói đưa vào khung một lần, đưa ra khỏi khung rồi mới đưa
+    gói tiếp theo. Quét xong bấm "Xong".
+  + Nhận hàng (trang chi tiết phiếu nhập): bấm "Quét mã hàng", quét món vừa nhận để nhảy tới ô số thực nhận.
+  + Lập đơn nhập hàng: bấm "Quét mã để thêm". Món chưa có trong đơn thì thêm dòng, đã có thì cộng thêm 1.
+  + Thêm/sửa mặt hàng, Danh sách mặt hàng, In tem: bấm "Quét" để điền mã vạch hoặc tìm theo mã vạch.
+  + Mã bị rách, mờ không quét được: gõ mã vào ô "Không quét được? Gõ mã vào đây" ở dưới camera.
+  + Chỗ tối: bấm nút "Đèn" (nếu điện thoại có đèn flash) để bật đèn.
+- Ô tìm ở Danh sách mặt hàng nay tìm được theo mã vạch (trước đây gõ hoặc quét mã vạch không ra kết quả).

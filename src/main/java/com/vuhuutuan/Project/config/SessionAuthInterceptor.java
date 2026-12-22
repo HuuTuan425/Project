@@ -43,7 +43,7 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
         if (isOfflinePath(path)) {
             return true;
         }
-        if (!path.startsWith("/css/") && !path.startsWith("/favicon")) {
+        if (!path.startsWith("/css/") && !path.startsWith("/js/") && !path.startsWith("/favicon")) {
             restoreRememberedLogin(request, response);
         }
         if (isPublicPath(path)) {
@@ -135,6 +135,7 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
                 || path.equals("/quen-mat-khau")
                 || path.equals("/dat-lai-mat-khau")
                 || path.startsWith("/css/")
+                || path.startsWith("/js/")
                 || path.startsWith("/favicon")
                 || path.equals("/error")
                 || path.equals("/desktop/heartbeat")

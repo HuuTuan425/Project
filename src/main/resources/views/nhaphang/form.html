@@ -64,7 +64,7 @@
                                         <select class="purchase-product" th:field="*{lines[__${row.index}__].productId}">
                                             <option value="">-- Chọn mặt hàng --</option>
                                             <option th:each="mh : ${matHangs}" th:value="${mh.maMatHang}" th:text="${mh.tenMatHang}"
-                                                    th:attr="data-unit=${mh.donViGia},data-weighted=${mh.banTheoCan},data-bulk-unit=${mh.coDonViLon ? mh.donViLon : ''},data-bulk-factor=${mh.coDonViLon ? mh.heSoQuyDoi : 1}"></option>
+                                                    th:attr="data-unit=${mh.donViGia},data-weighted=${mh.banTheoCan},data-bulk-unit=${mh.coDonViLon ? mh.donViLon : ''},data-bulk-factor=${mh.coDonViLon ? mh.heSoQuyDoi : 1},data-barcode=${mh.maVach}"></option>
                                         </select>
                                     </td>
                                     <td class="purchase-quantity-cell">
@@ -80,7 +80,10 @@
                             </tbody>
                         </table>
                     </div>
-                    <button id="add-purchase-line" type="button" class="btn purchase-add-line">＋ Thêm mặt hàng</button>
+                    <div class="purchase-add-actions">
+                        <button id="add-purchase-line" type="button" class="btn purchase-add-line">＋ Thêm mặt hàng</button>
+                    </div>
+                    <p class="scan-result" id="purchase-scan-result" role="status" aria-live="polite" hidden></p>
                     <div class="purchase-grand-total">
                         <span>Tổng tiền dự kiến</span>
                         <strong id="purchase-total">0 đ</strong>
@@ -97,7 +100,7 @@
                         <select class="purchase-product" name="lines[__index__].productId">
                             <option value="">-- Chọn mặt hàng --</option>
                             <option th:each="mh : ${matHangs}" th:value="${mh.maMatHang}" th:text="${mh.tenMatHang}"
-                                                    th:attr="data-unit=${mh.donViGia},data-weighted=${mh.banTheoCan},data-bulk-unit=${mh.coDonViLon ? mh.donViLon : ''},data-bulk-factor=${mh.coDonViLon ? mh.heSoQuyDoi : 1}"></option>
+                                                    th:attr="data-unit=${mh.donViGia},data-weighted=${mh.banTheoCan},data-bulk-unit=${mh.coDonViLon ? mh.donViLon : ''},data-bulk-factor=${mh.coDonViLon ? mh.heSoQuyDoi : 1},data-barcode=${mh.maVach}"></option>
                         </select>
                     </td>
                     <td class="purchase-quantity-cell">
@@ -111,6 +114,7 @@
                     <td><button type="button" class="purchase-remove-line" aria-label="Xóa dòng hàng">×</button></td>
                 </tr>
             </template>
+            <script th:src="@{/js/quet-camera.js(v=2)}"></script>
             <script>
                 const container = document.getElementById('purchase-lines');
                 const template = document.getElementById('purchase-line-template');
@@ -184,6 +188,51 @@
                     updatePurchaseTotal();
                 });
                 updatePurchaseTotal();
+
+                // Quét mã: món chưa có thì thêm dòng, đã có thì cộng thêm 1.
+                (() => {
+                    const result = document.getElementById('purchase-scan-result');
+                    const addButton = document.getElementById('add-purchase-line');
+                    const show = (text, error) => {
+                        result.textContent = text;
+                        result.className = 'scan-result ' + (error ? 'is-error' : 'is-ok');
+                        result.hidden = false;
+                        return { text, error };
+                    };
+                    const addScanned = (code) => {
+                        const option = Array.from(template.content.querySelectorAll('.purchase-product option'))
+                            .find((item) => QuetCamera.same(item.dataset.barcode, code));
+                        if (!option) {
+                            return show('Chưa có mặt hàng mã ' + code + '. Bấm "Tạo mặt hàng mới" để thêm trước.', true);
+                        }
+                        const lines = Array.from(container.querySelectorAll('.purchase-line'));
+                        let row = lines.find((line) => line.querySelector('.purchase-product').value === option.value);
+                        const quantity = () => row.querySelector('.purchase-quantity');
+                        if (row) {
+                            quantity().value = String(Number(quantity().value || 0) + 1);
+                        } else {
+                            row = lines.find((line) => !line.querySelector('.purchase-product').value);
+                            if (!row) {
+                                addButton.click();
+                                row = container.querySelector('.purchase-line:last-child');
+                            }
+                            const select = row.querySelector('.purchase-product');
+                            select.value = option.value;
+                            select.dispatchEvent(new Event('change', { bubbles: true }));
+                            if (!Number(quantity().value)) quantity().value = '1';
+                        }
+                        updatePurchaseTotal();
+                        row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                        QuetCamera.flash(row);
+                        return show(option.textContent + ': số lượng ' + quantity().value);
+                    };
+                    QuetCamera.button(addButton, {
+                        label: 'Quét mã để thêm',
+                        title: 'Lập đơn nhập: quét mã từng món',
+                        continuous: true,
+                        onCode: addScanned
+                    });
+                })();
             </script>
         </section>
     </div>

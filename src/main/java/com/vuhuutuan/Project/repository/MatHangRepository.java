@@ -21,11 +21,13 @@ public interface MatHangRepository extends JpaRepository<MatHang, Long> {
     @Query("""
             select m from MatHang m
             where m.deletedAt is null
-            and (:productId is null or m.maMatHang = :productId)
             and (:query is null
-                or lower(m.tenMatHang) like :query
-                or lower(coalesce(m.hangSanXuat, '')) like :query
-                or lower(coalesce(m.maVach, '')) like :query)
+                or (:productId is not null
+                    and (m.maMatHang = :productId or coalesce(m.maVach, '') like :query))
+                or (:productId is null
+                    and (lower(m.tenMatHang) like :query
+                        or lower(coalesce(m.hangSanXuat, '')) like :query
+                        or lower(coalesce(m.maVach, '')) like :query)))
             order by m.maMatHang
             """)
     List<MatHang> searchProducts(

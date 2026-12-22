@@ -39,10 +39,12 @@
                     </div>
                     <div class="form-group">
                         <label for="maVach">Mã vạch</label>
-                        <input id="maVach" type="text" th:field="*{maVach}" maxlength="50" inputmode="numeric"
-                               autocomplete="off" placeholder="Quét hoặc nhập mã trên bao bì">
+                        <div class="scan-field">
+                            <input id="maVach" type="text" th:field="*{maVach}" maxlength="50" inputmode="numeric"
+                                   autocomplete="off" placeholder="Quét hoặc nhập mã trên bao bì">
+                        </div>
                         <small class="field-error" th:errors="*{maVach}"></small>
-                        <small class="field-hint">Đặt con trỏ vào ô rồi quét bằng máy quét mã vạch.</small>
+                        <small class="field-hint">Đặt con trỏ vào ô rồi quét bằng máy quét mã vạch, hoặc bấm Quét để dùng camera điện thoại.</small>
                     </div>
                     <div class="form-group">
                         <label for="donViTinh">Đơn vị tính <span class="required-mark">*</span></label>
@@ -152,6 +154,7 @@
                     <a th:href="${from == 'nhap-hang' ? '/nhap-hang/tao' : '/mat-hang'}" class="btn btn-secondary">Hủy</a>
                 </div>
             </form>
+            <script th:src="@{/js/quet-camera.js(v=2)}"></script>
             <script>
                 (() => {
                     const weighted = document.getElementById('banTheoCan');
@@ -204,6 +207,7 @@
                         error.textContent = 'Không đọc được ảnh này. Hãy chọn ảnh JPG hoặc PNG.';
                     }
                 });
+                QuetCamera.button(document.getElementById('maVach'), { title: 'Quét mã vạch trên bao bì' });
                 document.getElementById('maVach').addEventListener('keydown', (event) => {
                     if (event.key === 'Enter') {
                         event.preventDefault();

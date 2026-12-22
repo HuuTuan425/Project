@@ -41,8 +41,10 @@
                 </div>
                 <div>
                     <label for="product-search">Tìm kiếm mặt hàng</label>
-                    <input id="product-search" type="search" name="q" th:value="${q}"
-                           placeholder="Tìm theo mã, tên, hãng sản xuất hoặc quét mã vạch...">
+                    <div class="scan-field">
+                        <input id="product-search" type="search" name="q" th:value="${q}"
+                               placeholder="Tìm theo mã, tên, hãng sản xuất hoặc quét mã vạch...">
+                    </div>
                 </div>
                 <button type="submit" class="btn btn-primary">Tìm kiếm</button>
                 <a th:if="${not #strings.isEmpty(q) or loc != 'tat-ca' or dm != null}" th:href="@{/mat-hang}"
@@ -156,7 +158,9 @@
             <form id="product-delete-form" method="post" hidden>
                 <input type="hidden" name="_csrf" th:value="${csrfToken}">
             </form>
+            <script th:src="@{/js/quet-camera.js(v=2)}"></script>
             <script>
+                QuetCamera.button(document.getElementById('product-search'), { title: 'Tìm mặt hàng theo mã vạch', submit: true });
                 const productDeleteDialog = document.getElementById('product-delete-confirmation');
                 const productDeleteForm = document.getElementById('product-delete-form');
                 const productDeleteName = document.getElementById('product-delete-name');

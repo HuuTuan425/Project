@@ -41,6 +41,8 @@ PDFBox. File Excel được tạo bằng bộ ghi XLSX tự viết, không cần
   trên máy và tự gửi lên khi có mạng lại, đúng giờ bán và đúng giá đã thu.
 - **Màn hình khách:** cửa sổ riêng (kéo sang màn hình thứ hai) cho khách xem từng món, tổng tiền, tiền thừa
   và mã QR chuyển khoản; bán xong hiện lời cảm ơn.
+- **Quét mã vạch bằng camera điện thoại:** nút "Quét" ở Kiểm kho, Nhận hàng, Lập đơn nhập, Thêm mặt hàng,
+  Danh sách mặt hàng và In tem. Chạy trên Android và iPhone (cần trang https), có ô gõ tay khi mã bị mờ.
 - **Chốt ca:** thu ngân đối chiếu tiền mặt cuối ca, ghi chênh lệch.
 - **Kho:** quản lý lô hàng (xuất theo hạn sử dụng gần nhất trước), kiểm kho, xuất hủy, tự động loại
   hàng hết hạn khỏi tồn kho.
